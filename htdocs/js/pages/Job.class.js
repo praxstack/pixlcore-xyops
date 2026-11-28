@@ -472,8 +472,8 @@ Page.Job = class Job extends Page.PageUtils {
 			var has_output_data = !!(job.data && first_key(job.data));
 			if (has_input_data || has_output_data) {
 				html += '<div class="box_grid double">';
-					html += '<div class="box_unit"><div class="box_title"><span>Input Data</span>' + (has_input_data ? '<div class="button icon right ghost" title="Copy input data to clipboard" onClick="$P().copyJobData(this)" data-path="input.data"><i class="mdi mdi-clipboard-text-outline"></i></div>' : '') + '</div>' + this.getJobDataDisplay( job.input ? job.input.data : null ) + '</div>';
-					html += '<div class="box_unit"><div class="box_title"><span>Output Data</span>' + (has_output_data ? '<div class="button icon right ghost" title="Copy output data to clipboard" onClick="$P().copyJobData(this)" data-path="data"><i class="mdi mdi-clipboard-text-outline"></i></div>' : '') + '</div>' + this.getJobDataDisplay( job.data || null ) + '</div>';
+					html += '<div class="box_unit"><div class="box_title"><span>Input Data</span>' + (has_input_data ? '<div class="button icon right ghost" title="Copy input data to clipboard" onClick="$P().copyJobData(this,event)" data-path="input.data"><i class="mdi mdi-clipboard-text-outline"></i></div>' : '') + '</div>' + this.getJobDataDisplay( job.input ? job.input.data : null ) + '</div>';
+					html += '<div class="box_unit"><div class="box_title"><span>Output Data</span>' + (has_output_data ? '<div class="button icon right ghost" title="Copy output data to clipboard" onClick="$P().copyJobData(this,event)" data-path="data"><i class="mdi mdi-clipboard-text-outline"></i></div>' : '') + '</div>' + this.getJobDataDisplay( job.data || null ) + '</div>';
 				html += '</div>';
 			}
 		}
@@ -1021,13 +1021,34 @@ Page.Job = class Job extends Page.PageUtils {
 		this.div.find('#d_event_params').show().find( '> .box_content').html( html );
 	}
 	
-	copyJobData(elem) {
+	copyJobData(elem, event) {
 		// copy job input or output data to clipboard
-		var payload = JSON.stringify( get_path( this.job, $(elem).data('path') ), null, "\t" );
-		copyToClipboard( payload );
-		$(elem).find('i.mdi').removeClass().addClass([ 'mdi', 'mdi-clipboard-check-outline' ]);
-		// $(elem).css('color', 'var(--green)');
-		app.showMessage('info', "The data was copied to your clipboard.");
+		var path = $(elem).data('path');
+		var payload = JSON.stringify( get_path( this.job, path ), null, "\t" );
+		
+		if (event.altKey) {
+			// altKey == download
+			var blob = new Blob([payload], { type: "application/json" });
+			
+			var link = document.createElement("a");
+			link.href = URL.createObjectURL(blob);
+			link.download = "xyops-job-" + path.replace(/\W+/, '-') + "-" + this.job.id + '.json';
+			
+			document.body.appendChild(link);
+			link.click();
+			
+			document.body.removeChild(link);
+			URL.revokeObjectURL(link.href);
+			
+			$(elem).find('i.mdi').removeClass().addClass([ 'mdi', 'mdi-clipboard-check-outline' ]);
+			app.showMessage('info', "The data was downloaded to your machine.");
+		}
+		else {
+			// no key == clipboard
+			copyToClipboard( payload );
+			$(elem).find('i.mdi').removeClass().addClass([ 'mdi', 'mdi-clipboard-check-outline' ]);
+			app.showMessage('info', "The data was copied to your clipboard.");
+		}
 	}
 	
 	getJobDataDisplay(json) {
@@ -1758,6 +1779,26 @@ Page.Job = class Job extends Page.PageUtils {
 		};
 		
 		html += this.getBasicGrid( grid_args, function(item, idx) {
+			var date = self.getRelativeDateTime(item.date, true);
+			var elapsed = '<i class="mdi mdi-clock-check-outline">&nbsp;</i>' + get_text_from_ms_round( Math.floor(item.elapsed_ms), true);
+			var result = self.getNiceActionResult(item);
+			
+			// Show the error and its labels as text. Rejected action options may still be malformed.
+			if (item.code === 'api') {
+				var condition = self.getJobActionCondition(item.condition);
+				var source = (typeof(item.source) == 'string') && item.source;
+				return [
+					condition ? encode_entities(condition.title) : 'n/a',
+					'Invalid action',
+					source ? encode_entities(ucfirst(source)) : 'n/a',
+					encode_entities(item.description || 'Invalid action'),
+					date,
+					elapsed,
+					result,
+					'n/a'
+				];
+			}
+			
 			var disp = self.getJobActionDisplayArgs(item, true); // condition, type, text, desc, icon
 			
 			var link = '';
@@ -1772,9 +1813,9 @@ Page.Job = class Job extends Page.PageUtils {
 				'<i class="mdi mdi-' + disp.icon + '">&nbsp;</i>' + disp.type,
 				self.getNiceActionSource(item.source || 'event') + ((item.count > 1) ? ` (x${commify(item.count)})` : ''),
 				disp.desc,
-				self.getRelativeDateTime(item.date, true),
-				'<i class="mdi mdi-clock-check-outline">&nbsp;</i>' + get_text_from_ms_round( Math.floor(item.elapsed_ms), true),
-				self.getNiceActionResult(item),
+				date,
+				elapsed,
+				result,
 				'<b>' + view_details + '</b>'
 			];
 		}); // grid
@@ -1787,6 +1828,8 @@ Page.Job = class Job extends Page.PageUtils {
 		// popup dialog to show action results
 		var self = this;
 		var action = this.actions[idx];
+		if (!action || (action.code === 'api')) return; // validation errors are shown inline
+		
 		var disp = self.getJobActionDisplayArgs(action); // condition, type, text, desc, icon
 		var details = action.details || "";
 		var nice_date = this.getRelativeDateTime(action.date, true).replace(/\&nbsp;<\/i>/g, '</i>');
