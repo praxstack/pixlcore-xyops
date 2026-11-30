@@ -224,9 +224,15 @@ Page.Terminal = class TermPage extends Page.PageUtils {
 			ansiColor( colors.gray, 'OS: ' ) +
 				ansiColor( colors.cyan, ansiBold(os.platform + ' ' + os.distro + ' ' + os.release) ) + 
 				ansiColor( colors.gray, ' (' + os.arch + ')' )
-		].join(eol) + eol + eol;
+		];
 		
-		this.term.write(welcome);
+		if (info.features?.termSend) welcome.push(
+			ansiColor( colors.gray, `Drag n' drop files to upload, or type ` ) +
+				ansiColor( colors.teal, ansiBold('xysend FILE') ) +
+				ansiColor( colors.gray, ' to download.' )
+		);
+		
+		this.term.write( welcome.join(eol) + eol + eol );
 	}
 	
 	comm_termWrite(socket, data) {
@@ -237,6 +243,17 @@ Page.Terminal = class TermPage extends Page.PageUtils {
 	comm_termStats(socket, data) {
 		// terminal has new stats for us!
 		this.termStats = data.data;
+	}
+	
+	comm_termFile(socket, data) {
+		// trigger file download (sent from server)
+		this.allowDeactivate = true;
+		window.location = data.url;
+		
+		var file = data.file;
+		app.showMessage('info', "Your requested file is downloading: " + encode_entities(file.name) + " (" + get_text_from_bytes(file.size) + ")");
+		
+		setTimeout( () => { delete this.allowDeactivate; }, 1000 );
 	}
 	
 	comm_termClose(socket, data) {
@@ -358,11 +375,13 @@ Page.Terminal = class TermPage extends Page.PageUtils {
 	
 	onBeforeUnload() {
 		// Request confirmation while a terminal session is active.
+		if (this.allowDeactivate) return false;
 		if (this.termID) return 'Close this terminal session?';
 	}
 	
 	onDeactivate() {
 		// do not allow page to deactivate (standalone)
+		if (this.allowDeactivate) return true;
 		return false;
 	}
 	
