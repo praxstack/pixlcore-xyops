@@ -189,12 +189,12 @@ exports.tests = [
 			event_id = created.data.event.id;
 			
 			// Hold one job on the conductor so live target updates can be checked
-			// before any dispatch. The administrator creates this delayed fixture.
-			let delayed = await this.request.json( this.api_url + '/app/run_event/v1', {
-				id: event_id, state: 'start_delay', until: Tools.timeNow() + 60
-			});
-			assert.equal( delayed.data.code, 0, "created delayed job fixture" );
-			job_id = delayed.data.id;
+			// before any dispatch. Runtime state cannot be supplied via run_event,
+			// so create this delayed fixture using the internal launcher.
+			job_id = await new Promise( (resolve, reject) => this.xy.launchJob({
+				...Tools.copyHash(event, true), id: event_id, source: 'user', username: 'admin',
+				state: 'start_delay', until: Tools.timeNow() + 60
+			}, function(err, id) { if (err) reject(err); else resolve(id); }) );
 			assert.equal( this.xy.activeJobs[job_id].state, 'start_delay', "fixture remains on the conductor before dispatch" );
 			var original_params = Tools.copyHash(this.xy.activeJobs[job_id].params, true);
 			
@@ -379,13 +379,13 @@ exports.tests = [
 		try {
 			var allowed = this.xy.requireWorkflowPrivileges(user, {
 				nodes: [eventNode('nested_workflow')]
-			}, function() {});
+			}, null, function() {});
 			assert.ok( allowed, "recursive allowed workflow passes, including a safe cycle" );
 			
 			var error = null;
 			var denied = this.xy.requireWorkflowPrivileges(user, {
 				nodes: [eventNode('allowed_event', ['forbidden_group'])]
-			}, function(data) { error = data; });
+			}, null, function(data) { error = data; });
 			assert.ok( !denied && error, "forbidden Event Node target override is rejected" );
 			
 			// Runtime targeting checks use the same recursive walk, covering saved
@@ -398,7 +398,7 @@ exports.tests = [
 				[{ type: 'job', data: { category: 'allowed_cat', targets: ['allowed_group'], server: 'outside_server' } }]
 			]) {
 				error = null;
-				denied = this.xy.requireWorkflowPrivileges(user, { nodes }, function(data) { error = data; });
+				denied = this.xy.requireWorkflowPrivileges(user, { nodes }, null, function(data) { error = data; });
 				assert.ok( !denied && error && (error.code == 'access'), "runtime targeting in workflow nodes is rejected" );
 			}
 			
@@ -410,14 +410,14 @@ exports.tests = [
 				[{ type: 'job', data: { category: 'allowed_cat', targets: ['allowed_group', 'forbidden_group'] } }]
 			]) {
 				error = null;
-				denied = this.xy.requireWorkflowPrivileges(user, { nodes }, function(data) { error = data; });
+				denied = this.xy.requireWorkflowPrivileges(user, { nodes }, null, function(data) { error = data; });
 				assert.ok( !denied && error && (error.code == 'access'), "mixed workflow targets are rejected" );
 			}
 			
 			error = null;
 			denied = this.xy.requireWorkflowPrivileges(user, {
 				nodes: [eventNode('forbidden_workflow')]
-			}, function(data) { error = data; });
+			}, null, function(data) { error = data; });
 			assert.ok( !denied && error, "forbidden Job Node category in a nested workflow is rejected" );
 		}
 		finally {

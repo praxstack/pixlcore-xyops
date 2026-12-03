@@ -47,6 +47,7 @@ function createReplayFixture(opts = {}) {
 	const queued = [], reads = [], loaded = [], launched = [], finished = [];
 	let released = 0;
 	const engine = Object.assign(new Workflows(), {
+		copyEventForJob: API.prototype.copyEventForJob,
 		activeJobs: { [job.id]: job }, jobDetails: { [job.id]: details },
 		plugins: [{ id: 'plugin', title: 'Plugin' }],
 		events: [{ id: 'child_event', title: 'Child', plugin: 'plugin', params: {}, triggers: [], targets }],
@@ -275,13 +276,14 @@ exports.tests = [
 			const loaded = [];
 			const api = Object.assign(new API(), {
 				events, storage: { concurrency: 2 }, getComputedUser(user) { return user; },
+				config: { getPath() { return []; } }, // no universal job actions in this fixture
 				unbase: { get(index, id, callback) {
 					loaded.push(id);
 					setImmediate(() => callback(null, records[id]));
 				} }
 			});
 			const user = { privileges: {}, categories: ['allowed'], groups: ['allowed_group'] };
-			const error = await new Promise(resolve => api.verifyDeepWorkflowAccess(user, workflow, resolve));
+			const error = await new Promise(resolve => api.verifyDeepWorkflowAccess(user, workflow, null, resolve));
 			assert.deepEqual(loaded.sort(), ['a', 'b', 'c'], 'loads each unique replay, even through a workflow cycle');
 			if (denied) assert.match(error && error.message, /privileges.*replayed jobs/, 'rejects inaccessible ' + denied + ' replay');
 			else assert.ok(!error, 'all replayed jobs are accessible');

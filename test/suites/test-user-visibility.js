@@ -25,7 +25,7 @@ function makeEngine(users, roles = []) {
 		// Use local authentication so the login hook can check its SSO policy.
 		config: new Config({ SSO: { enabled: false } }),
 		usermgr: { normalizeUsername: username => username.toLowerCase(), sanitizeUser() {} },
-		emit() {}, logActivity() {}, logUserActivity() {}, logDebug() {}, logError() {},
+		emit() {}, logActivity() {}, logUserActivity() {}, logDebug() {}, logAPI() {}, logError() {},
 		requireMaster() { return true; },
 		getClientInfo(args, data) { return data; },
 		getInternalJobs() { return {}; },
@@ -199,7 +199,7 @@ exports.tests = [
 		
 		// Settings use their own save and broadcast path instead of afterUserChange.
 		var response = await new Promise( resolve => {
-			engine.api_user_settings({ params: { full_name: 'Updated Target' } }, resolve);
+			engine.api_user_settings({ request: { method: 'POST' }, params: { full_name: 'Updated Target' } }, resolve);
 		} );
 		assert.equal(response.code, 0);
 		assert.equal(users[0].full_name, 'Updated Target');

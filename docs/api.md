@@ -8,7 +8,15 @@ This document details the xyOps REST API and API Key system.  All API calls expe
 https://SERVER/api/app/NAME/v1
 ```
 
-Replace `NAME` with the specific API function you are calling (see below for list).  All requests should be HTTP GET or HTTP POST as the API dictates, and should be directed at your xyOps primary server.  Example URL:
+Replace `NAME` with the specific API function you are calling (see below for list).  Direct requests to your xyOps primary server, using the HTTP method documented for the endpoint.
+
+State-changing endpoints accept HTTP POST, PUT, or DELETE for compatibility.  POST remains the method shown in the examples; PUT and DELETE use the same request body and perform the same operation.  Read-only endpoints and the documented token-authenticated GET exceptions retain their existing methods.
+
+Other methods, including GET, HEAD, PATCH, and OPTIONS, cannot perform these state changes.  Rejected methods return `405 Method Not Allowed` with an `Allow: POST, PUT, DELETE` response header.  CORS preflight OPTIONS requests may receive a separate response without invoking the endpoint.
+
+Session-authenticated POST, PUT, and DELETE requests must satisfy the configured CSRF validation, using the `X-CSRF-Token` header or `csrf_token` body parameter.  API Key authentication and privilege checks are unchanged.
+
+Example URL:
 
 ```
 http://sample.west.xyops.io/api/app/search_jobs/v1
@@ -26,7 +34,7 @@ API Keys are randomly generated alphanumeric strings, and are 24 characters in l
 muJm8T6QSzqQzuO6MvbOdtlB
 ```
 
-To authenticate with an API Key, include an `X-API-Key` HTTP request header (recommended), or an `api_key` JSON property in the HTTP POST request body.  For HTTP GET requests, use the header.
+To authenticate with an API Key, include an `X-API-Key` HTTP request header (recommended), or an `api_key` JSON property in the request body.  For HTTP GET requests, use the header.
 
 API Keys passed as `api_key` query string parameters are disabled by default, since URLs can expose credentials in logs and browser history.
 
@@ -63,6 +71,8 @@ Example error response:
 ## Alerts
 
 Alert APIs manage alert definitions. Use these endpoints to list, fetch, create, update, and delete alerts that evaluate monitor data and trigger actions (email, web hooks, snapshots, and more). Alerts run on the conductor and evaluate incoming monitor samples from servers; results appear in monitoring views and the activity log. Editing alerts typically requires appropriate privileges; read operations only require a valid session or API Key.
+
+Creating, updating, testing, or deleting alert definitions, changing invocation ticket associations, and deleting invocations also require an account without category or server-group restrictions. This includes restrictions inherited from Roles and applies to Users and API Keys; administrators bypass the restriction. Read endpoints remain available, with invocation results filtered by server-group access.
 
 See [Alerts](alerts.md) for details on the xyOps alert system.
 
@@ -157,7 +167,7 @@ See [Alert](data.md#alert) for details on the alert properties.
 POST /api/app/create_alert/v1
 ```
 
-This creates a new alert definition.  The [create_alerts](privileges.md#create_alerts) privilege is required, as well as a valid user session or API Key.   The request must be sent as an HTTP POST with a JSON body.  See [Alert](data.md#alert) for details on the input properties.  The `id`, `username`, `created` and `modified` properties may be omitted, as they are automatically generated.  Here is an example request:
+This creates a new alert definition.  The [create_alerts](privileges.md#create_alerts) privilege is required, as well as a valid user session or API Key.   The request must be sent as HTTP POST, PUT, or DELETE with a JSON body.  See [Alert](data.md#alert) for details on the input properties.  The `id`, `username`, `created` and `modified` properties may be omitted, as they are automatically generated.  Here is an example request:
 
 ```json
 {
@@ -192,7 +202,7 @@ See [Alert](data.md#alert) for details on the alert properties.
 POST /api/app/update_alert/v1
 ```
 
-This updates an existing alert definition, specified by its ID.  The [edit_alerts](privileges.md#edit_alerts) privilege is required, as well as a valid user session or API Key.  The request must be sent as an HTTP POST with a JSON body.  See [Alert](data.md#alert) for details on the input properties.  The request is "shallow-merged" into the existing alert, so you can provide a sparse set of properties to update.  Here is an example request:
+This updates an existing alert definition, specified by its ID.  The [edit_alerts](privileges.md#edit_alerts) privilege is required, as well as a valid user session or API Key.  The request must be sent as HTTP POST, PUT, or DELETE with a JSON body.  See [Alert](data.md#alert) for details on the input properties.  The request is "shallow-merged" into the existing alert, so you can provide a sparse set of properties to update.  Here is an example request:
 
 ```json
 {
@@ -254,7 +264,7 @@ In addition to the [Standard Response Format](#standard-response-format), this A
 POST /api/app/delete_alert/v1
 ```
 
-This deletes an alert definition, specified by its ID. The [delete_alerts](privileges.md#delete_alerts) privilege is required, as well as a valid user session or API Key. The request must be sent as an HTTP POST with a JSON body. The input parameters are as follows:
+This deletes an alert definition, specified by its ID. The [delete_alerts](privileges.md#delete_alerts) privilege is required, as well as a valid user session or API Key. The request must be sent as HTTP POST, PUT, or DELETE with a JSON body. The input parameters are as follows:
 
 | Property Name | Type | Description |
 |---------------|------|-------------|
@@ -474,7 +484,7 @@ See [Bucket](data.md#bucket) for details on the properties in the `bucket` objec
 POST /api/app/create_bucket/v1
 ```
 
-This creates a new storage bucket.  The [create_buckets](privileges.md#create_buckets) privilege is required, as well as a valid user session or API Key.   The request must be sent as an HTTP POST with a JSON body.  See [Bucket](data.md#bucket) for details on the input properties.  The `id`, `username`, `created` and `modified` properties may be omitted, as they are automatically generated.  Here is an example request:
+This creates a new storage bucket.  The [create_buckets](privileges.md#create_buckets) privilege is required, as well as a valid user session or API Key.   The request must be sent as HTTP POST, PUT, or DELETE with a JSON body.  See [Bucket](data.md#bucket) for details on the input properties.  The `id`, `username`, `created` and `modified` properties may be omitted, as they are automatically generated.  Here is an example request:
 
 ```json
 {
@@ -509,7 +519,7 @@ See [Bucket](data.md#bucket) for details on the bucket properties.
 POST /api/app/update_bucket/v1
 ```
 
-This updates an existing storage bucket, specified by its ID.  The [edit_buckets](privileges.md#edit_buckets) privilege is required, as well as a valid user session or API Key.  The request must be sent as an HTTP POST with a JSON body.  See [Bucket](data.md#bucket) for details on the input properties.  The request is "shallow-merged" into the existing bucket, so you can provide a sparse set of properties to update.  Here is an example request:
+This updates an existing storage bucket, specified by its ID.  The [edit_buckets](privileges.md#edit_buckets) privilege is required, as well as a valid user session or API Key.  The request must be sent as HTTP POST, PUT, or DELETE with a JSON body.  See [Bucket](data.md#bucket) for details on the input properties.  The request is "shallow-merged" into the existing bucket, so you can provide a sparse set of properties to update.  Here is an example request:
 
 ```json
 {
@@ -537,7 +547,7 @@ The above example would update the `title` and `data` of the bucket with ID `bme
 POST /api/app/delete_bucket/v1
 ```
 
-This deletes a storage bucket, including all data and files, specified by its ID. The [delete_buckets](privileges.md#delete_buckets) privilege is required, as well as a valid user session or API Key. The request must be sent as an HTTP POST with a JSON body. The input parameters are as follows:
+This deletes a storage bucket, including all data and files, specified by its ID. The [delete_buckets](privileges.md#delete_buckets) privilege is required, as well as a valid user session or API Key. The request must be sent as HTTP POST, PUT, or DELETE with a JSON body. The input parameters are as follows:
 
 | Property Name | Type | Description |
 |---------------|------|-------------|
@@ -605,7 +615,7 @@ This API is designed to be called from within jobs (i.e. Event Plugin scripts), 
 POST /api/app/upload_bucket_files/v1
 ```
 
-This API allows you to upload files into a storage bucket.  Unlike most of the other APIs, this one handles files, so it requires a `multipart/form-data` style request.  The `id` should be an actual HTTP POST parameter, or it can be supplied inside a `json` wrapper parameter.  The [edit_buckets](privileges.md#edit_buckets) privilege is required, as well as a valid user session or API Key.  The input parameters are as follows:
+This API allows you to upload files into a storage bucket.  Unlike most of the other APIs, this one handles files, so it requires a `multipart/form-data` style request.  The `id` should be a request body field, or it can be supplied inside a `json` wrapper parameter.  The [edit_buckets](privileges.md#edit_buckets) privilege is required, as well as a valid user session or API Key.  The input parameters are as follows:
 
 | Property Name | Type | Description |
 |---------------|------|-------------|
@@ -643,7 +653,7 @@ Example response:
 POST /api/app/delete_bucket_file/v1
 ```
 
-This API deletes a file from a storage bucket. The [edit_buckets](privileges.md#edit_buckets) privilege is required, as well as a valid user session or API Key. The request must be sent as an HTTP POST with a JSON body. The input parameters are as follows:
+This API deletes a file from a storage bucket. The [edit_buckets](privileges.md#edit_buckets) privilege is required, as well as a valid user session or API Key. The request must be sent as HTTP POST, PUT, or DELETE with a JSON body. The input parameters are as follows:
 
 | Property Name | Type | Description |
 |---------------|------|-------------|
@@ -708,6 +718,8 @@ Emptying is permanent and cannot be undone.
 ## Categories
 
 Category APIs organize events into logical groups for navigation, access control and search. Use them to list, fetch, create, update, reorder, and delete categories. Assigning an event to a category affects user visibility (via roles) and search filtering. Editing categories typically requires privileges; reading only requires a valid session or API Key.
+
+Category- or group-limited accounts retain access within their permitted scope. Creating, updating, and bulk-updating categories enforce the [action-target access checks](actions.md#access-to-action-targets) on the effective default actions, including actions retained by partial updates.
 
 ### get_categories
 
@@ -797,7 +809,7 @@ In addition to the [Standard Response Format](#standard-response-format), this w
 POST /api/app/create_category/v1
 ```
 
-Create a new category. Requires the [create_categories](privileges.md#create_categories) privilege and category-level access to the specified ID (for category-limited accounts), plus a valid user session or API Key. Send as HTTP POST with JSON. See [Category](data.md#category) for property details. The `id` may be omitted and will be auto-generated; `username`, `created`, `modified`, `revision`, and `sort_order` are set by the server.
+Create a new category. Requires the [create_categories](privileges.md#create_categories) privilege and category-level access to the specified ID (for category-limited accounts), plus a valid user session or API Key. Send as HTTP POST, PUT, or DELETE with JSON. See [Category](data.md#category) for property details. The `id` may be omitted and will be auto-generated; `username`, `created`, `modified`, `revision`, and `sort_order` are set by the server.
 
 Example request:
 
@@ -835,7 +847,7 @@ Notes:
 POST /api/app/update_category/v1
 ```
 
-Update an existing category by ID. Requires the [edit_categories](privileges.md#edit_categories) privilege and category-level access to the specified ID (for category-limited accounts), plus a valid user session or API Key. Send as HTTP POST with JSON. The request is shallow-merged into the existing category, so you can provide a sparse set of properties to update. The server updates `modified` and increments `revision` automatically.
+Update an existing category by ID. Requires the [edit_categories](privileges.md#edit_categories) privilege and category-level access to the specified ID (for category-limited accounts), plus a valid user session or API Key. Send as HTTP POST, PUT, or DELETE with JSON. The request is shallow-merged into the existing category, so you can provide a sparse set of properties to update. The server updates `modified` and increments `revision` automatically.
 
 Parameters:
 
@@ -940,6 +952,8 @@ Notes:
 
 Channel APIs manage notification channels (e.g., email lists, user mentions, optional web hook or follow-up job). Use them to list, fetch, create, update, and delete channels that alerts or actions can target. Channels centralize how notifications are delivered so events and alerts can reference them by ID. Editing channels requires privileges; listing and fetching require a valid session or API Key.
 
+Creating, updating, or deleting channels also requires an account without category or server-group restrictions, including restrictions inherited from Roles. This applies to Users and API Keys; administrators bypass the restriction. Limited accounts may reference channels in event, workflow, or category actions, subject to [action-target access checks](actions.md#access-to-action-targets) when the channel launches an event.
+
 ### get_channels
 
 ```
@@ -1038,7 +1052,7 @@ See [Channel](data.md#channel) for details on channel properties.
 POST /api/app/create_channel/v1
 ```
 
-Create a new notification channel. Requires the [create_channels](privileges.md#create_channels) privilege, plus a valid user session or API Key. Send as HTTP POST with JSON. See [Channel](data.md#channel) for property details. The `id` may be omitted and will be auto-generated; `username`, `created`, `modified`, and `revision` are set by the server.
+Create a new notification channel. Requires the [create_channels](privileges.md#create_channels) privilege, plus a valid user session or API Key. Send as HTTP POST, PUT, or DELETE with JSON. See [Channel](data.md#channel) for property details. The `id` may be omitted and will be auto-generated; `username`, `created`, `modified`, and `revision` are set by the server.
 
 Example request:
 
@@ -1074,7 +1088,7 @@ In addition to the [Standard Response Format](#standard-response-format), this w
 POST /api/app/update_channel/v1
 ```
 
-Update an existing channel by ID. Requires the [edit_channels](privileges.md#edit_channels) privilege, plus a valid user session or API Key. Send as HTTP POST with JSON. The request is shallow-merged into the existing channel, so you can provide a sparse set of properties to update. The server updates `modified` and increments `revision` automatically.
+Update an existing channel by ID. Requires the [edit_channels](privileges.md#edit_channels) privilege, plus a valid user session or API Key. Send as HTTP POST, PUT, or DELETE with JSON. The request is shallow-merged into the existing channel, so you can provide a sparse set of properties to update. The server updates `modified` and increments `revision` automatically.
 
 Parameters:
 
@@ -1138,6 +1152,8 @@ Deletions are permanent and cannot be undone.
 ## Events
 
 Event APIs define jobs to run (what, when, and how). Use them to list, fetch, create, update, delete events, and to trigger runs immediately. Events reference plugins, categories, secrets, schedules/triggers and actions; creating or editing events enforces parameter validation and user privileges. Running events launches jobs on target servers based on the scheduler and routing configuration.
+
+Creating or updating events and workflows, running them manually, and updating active jobs enforce the [action-target access checks](actions.md#access-to-action-targets). These checks include inherited category actions, workflow action nodes, events launched through channels, chained actions, nested workflows, and access to replayed jobs.
 
 ### get_events
 
@@ -1282,7 +1298,7 @@ In addition to the [Standard Response Format](#standard-response-format), this w
 POST /api/app/create_event/v1
 ```
 
-Create a new event. Requires the [create_events](privileges.md#create_events) privilege, plus category/target access for the event, and a valid user session or API Key. Send as HTTP POST with JSON. See [Event](data.md#event) for property details. The `id` may be omitted and will be auto-generated; `username`, `created`, and `modified` are set by the server.
+Create a new event. Requires the [create_events](privileges.md#create_events) privilege, plus category/target access for the event, and a valid user session or API Key. Send as HTTP POST, PUT, or DELETE with JSON. See [Event](data.md#event) for property details. The `id` may be omitted and will be auto-generated; `username`, `created`, and `modified` are set by the server.
 
 Notes:
 
@@ -1322,7 +1338,7 @@ In addition to the [Standard Response Format](#standard-response-format), this w
 POST /api/app/update_event/v1
 ```
 
-Update an existing event by ID. Requires the [edit_events](privileges.md#edit_events) privilege, plus category/target access to the event, and a valid user session or API Key. Send as HTTP POST with JSON. The request is shallow-merged into the existing event, so you can provide a sparse set of properties to update. The server updates `modified` and increments `revision` automatically.
+Update an existing event by ID. Requires the [edit_events](privileges.md#edit_events) privilege, plus category/target access to the event, and a valid user session or API Key. Send as HTTP POST, PUT, or DELETE with JSON. The request is shallow-merged into the existing event, so you can provide a sparse set of properties to update. The server updates `modified` and increments `revision` automatically.
 
 Parameters:
 
@@ -1428,7 +1444,9 @@ Parameters (core):
 
 Additional behaviors:
 
-- Any properties from the event are overridable here.  See the [Event](data.md#event) data structure for details.
+- [Event](data.md#event) record properties can be supplied here, including unsaved edits for UI test runs. Existing protections retain the saved event type, category, and field declarations.
+- Supported job inputs also include `workflowData`, `now`, `priority`, `label`, `tickets`, `invisible`, `ephemeral`, `test_actions`, `test_limits`, and `test_conditions`. Only known Event properties are copied into jobs; unknown properties remain on saved events. Job inputs are accepted only from the run request, and job output and runtime fields are discarded before launch.
+- Parameter names beginning with `_xy_override_` are reserved except for `_xy_override_targets`, `_xy_override_algo`, and `_xy_override_expression`. Empty values leave the event defaults intact; existing targeting access checks still apply.
 - Nested keys using `parent/child` can be supplied as flat parameters (e.g. `params/foo=bar`).
 - When using multipart uploads, the `json` field should contain the exact JSON you would otherwise POST.
 - If the `post_data` query parameter is present, all raw POST fields are placed under `post_data` instead of being merged (advanced usage).
@@ -1596,6 +1614,8 @@ The response to this API is a full HTML presentation containing the event parame
 
 File APIs upload user files, attach files to running jobs, upload job input files before launch, serve files, and delete files associated with a job. These endpoints are designed for both browser uploads and programmatic use; most require only a valid session or API Key, while job-specific operations may require additional privileges.
 
+Upload and deletion endpoints accept HTTP POST, PUT, or DELETE. Other methods return `405 Method Not Allowed` with an `Allow: POST, PUT, DELETE` response header. File viewing and downloading continue to support HTTP GET and HEAD.
+
 ### upload_files
 
 ```
@@ -1679,7 +1699,7 @@ In addition to the [Standard Response Format](#standard-response-format), this w
 POST /api/app/delete_job_file/v1
 ```
 
-Delete a file previously attached to a job. Requires a valid session or API Key with the [delete_jobs](privileges.md#delete_jobs) privilege, and category/target access to the job's event. Supports HTTP POST with JSON, or HTTP GET with query parameters.
+Delete a file previously attached to a job. Requires a valid session or API Key with the [delete_jobs](privileges.md#delete_jobs) privilege, and category/target access to the job's event. Send the request as HTTP POST, PUT, or DELETE with JSON.
 
 Parameters:
 
@@ -1860,7 +1880,7 @@ See [Group](data.md#group) for details on group properties.
 POST /api/app/create_group/v1
 ```
 
-Create a new server group. Requires the [create_groups](privileges.md#create_groups) privilege and group-level access to the specified ID, plus a valid user session or API Key. Send as HTTP POST with JSON. See [Group](data.md#group) for property details. The `id` may be omitted and will be auto-generated; `username`, `created`, `modified`, `revision`, and `sort_order` are set by the server.
+Create a new server group. Requires the [create_groups](privileges.md#create_groups) privilege and group-level access to the specified ID, plus a valid user session or API Key. Send as HTTP POST, PUT, or DELETE with JSON. See [Group](data.md#group) for property details. The `id` may be omitted and will be auto-generated; `username`, `created`, `modified`, `revision`, and `sort_order` are set by the server.
 
 Parameters (required fields):
 
@@ -1902,7 +1922,7 @@ Notes:
 POST /api/app/update_group/v1
 ```
 
-Update an existing group by ID. Requires the [edit_groups](privileges.md#edit_groups) privilege and group-level access to the specified ID, plus a valid user session or API Key. Send as HTTP POST with JSON. The request is shallow-merged into the existing group, so you can provide a sparse set of properties to update. The server updates `modified` and increments `revision` automatically.
+Update an existing group by ID. Requires the [edit_groups](privileges.md#edit_groups) privilege and group-level access to the specified ID, plus a valid user session or API Key. Send as HTTP POST, PUT, or DELETE with JSON. The request is shallow-merged into the existing group, so you can provide a sparse set of properties to update. The server updates `modified` and increments `revision` automatically.
 
 Parameters:
 
@@ -2005,7 +2025,7 @@ Notes:
 POST /api/app/watch_group/v1
 ```
 
-Start or stop a watch on a group, which takes a snapshot once per minute for a specified duration. Requires the [create_snapshots](privileges.md#create_snapshots) privilege and a valid user session or API Key. Supports HTTP POST with JSON, or HTTP GET with query parameters.
+Start or stop a watch on a group, which takes a snapshot once per minute for a specified duration. Requires the [create_snapshots](privileges.md#create_snapshots) privilege and a valid user session or API Key. Send the request as HTTP POST, PUT, or DELETE with JSON. Other HTTP methods return `405 Method Not Allowed`.
 
 Parameters:
 
@@ -2039,7 +2059,7 @@ See [Snapshots](snapshots.md) for more details.
 POST /api/app/create_group_snapshot/v1
 ```
 
-Create a snapshot for the specified group using the most recent server data. Requires the [create_snapshots](privileges.md#create_snapshots) privilege and a valid user session or API Key. Supports HTTP POST with JSON, or HTTP GET with query parameters.
+Create a snapshot for the specified group using the most recent server data. Requires the [create_snapshots](privileges.md#create_snapshots) privilege and a valid user session or API Key. Send the request as HTTP POST, PUT, or DELETE with JSON. Other HTTP methods return `405 Method Not Allowed`.
 
 Parameters:
 
@@ -2928,7 +2948,7 @@ See [Monitor](data.md#monitor) for details on monitor properties.
 POST /api/app/create_monitor/v1
 ```
 
-Create a new monitor. Requires the [create_monitors](privileges.md#create_monitors) privilege and a valid user session or API Key. Send as HTTP POST with JSON. See [Monitor](data.md#monitor) for property details. The `id` may be omitted and will be auto-generated; `username`, `created`, `modified`, `revision`, and `sort_order` are set by the server.
+Create a new monitor. Requires the [create_monitors](privileges.md#create_monitors) privilege and a valid user session or API Key. Send as HTTP POST, PUT, or DELETE with JSON. See [Monitor](data.md#monitor) for property details. The `id` may be omitted and will be auto-generated; `username`, `created`, `modified`, `revision`, and `sort_order` are set by the server.
 
 Validation and behavior:
 
@@ -2967,7 +2987,7 @@ In addition to the [Standard Response Format](#standard-response-format), this w
 POST /api/app/update_monitor/v1
 ```
 
-Update an existing monitor by ID. Requires the [edit_monitors](privileges.md#edit_monitors) privilege and a valid user session or API Key. Send as HTTP POST with JSON. The request is shallow-merged into the existing monitor, so you can provide a sparse set of properties to update. The server updates `modified` and increments `revision` automatically.
+Update an existing monitor by ID. Requires the [edit_monitors](privileges.md#edit_monitors) privilege and a valid user session or API Key. Send as HTTP POST, PUT, or DELETE with JSON. The request is shallow-merged into the existing monitor, so you can provide a sparse set of properties to update. The server updates `modified` and increments `revision` automatically.
 
 Parameters:
 
@@ -3282,7 +3302,7 @@ See [Plugin](data.md#plugin) for details on the plugin properties.
 POST /api/app/create_plugin/v1
 ```
 
-Create a new plugin definition. The [create_plugins](privileges.md#create_plugins) privilege is required, as well as a valid user session or API Key. The request must be sent as an HTTP POST with a JSON body.
+Create a new plugin definition. The [create_plugins](privileges.md#create_plugins) privilege is required, as well as a valid user session or API Key. The request must be sent as HTTP POST, PUT, or DELETE with a JSON body.
 
 See [Plugin](data.md#plugin) for details on the input properties. The `id`, `username`, `created`, `modified` and `revision` properties may be omitted, as they are automatically generated (a unique `id` will be assigned if omitted, and the initial `revision` will be set to `1`). The `type` property must be one of: `event`, `monitor`, `action`, or `scheduler`. If you include [Plugin.params](data.md#plugin-params), they must follow the documented schema and will be validated.
 
@@ -3318,7 +3338,7 @@ In addition to the [Standard Response Format](#standard-response-format), this w
 POST /api/app/update_plugin/v1
 ```
 
-Update an existing plugin definition, specified by its ID. The [edit_plugins](privileges.md#edit_plugins) privilege is required, as well as a valid user session or API Key. The request must be sent as an HTTP POST with a JSON body.
+Update an existing plugin definition, specified by its ID. The [edit_plugins](privileges.md#edit_plugins) privilege is required, as well as a valid user session or API Key. The request must be sent as HTTP POST, PUT, or DELETE with a JSON body.
 
 See [Plugin](data.md#plugin) for details on the input properties. The request is shallow-merged into the existing plugin, so you can provide a sparse set of properties to update. The `modified` timestamp is updated automatically, and the `revision` is incremented.
 
@@ -3433,7 +3453,7 @@ The response always uses `code: 0` for a completed test request.  If the Plugin 
 POST /api/app/delete_plugin/v1
 ```
 
-Delete an existing plugin definition, specified by its ID. The [delete_plugins](privileges.md#delete_plugins) privilege is required, as well as a valid user session or API Key. The request must be sent as an HTTP POST with a JSON body.
+Delete an existing plugin definition, specified by its ID. The [delete_plugins](privileges.md#delete_plugins) privilege is required, as well as a valid user session or API Key. The request must be sent as HTTP POST, PUT, or DELETE with a JSON body.
 
 Parameters:
 
@@ -3557,7 +3577,7 @@ See [Role](data.md#role) for details on the role properties.
 POST /api/app/create_role/v1
 ```
 
-Create a new user role. The [Administrator](privileges.md#admin) privilege is required, as well as a valid user session or API Key. The request must be sent as an HTTP POST with a JSON body.
+Create a new user role. The [Administrator](privileges.md#admin) privilege is required, as well as a valid user session or API Key. The request must be sent as HTTP POST, PUT, or DELETE with a JSON body.
 
 See [Role](data.md#role) for details on the input properties. The `id`, `username`, `created`, `modified` and `revision` properties may be omitted, as they are automatically generated (a unique `id` will be assigned if omitted, and the initial `revision` will be set to `1`). If omitted, `privileges` defaults to an empty object, and `categories`/`groups` default to empty arrays.
 
@@ -3595,7 +3615,7 @@ In addition to the [Standard Response Format](#standard-response-format), this w
 POST /api/app/update_role/v1
 ```
 
-Update an existing user role, specified by its ID. The [Administrator](privileges.md#admin) privilege is required, as well as a valid user session or API Key. The request must be sent as an HTTP POST with a JSON body.
+Update an existing user role, specified by its ID. The [Administrator](privileges.md#admin) privilege is required, as well as a valid user session or API Key. The request must be sent as HTTP POST, PUT, or DELETE with a JSON body.
 
 See [Role](data.md#role) for details on the input properties. The request is shallow-merged into the existing role, so you can provide a sparse set of properties to update. The `modified` timestamp is updated automatically, and the `revision` is incremented.
 
@@ -3631,7 +3651,7 @@ The above example would update the `title`, `categories` and `enabled` propertie
 POST /api/app/delete_role/v1
 ```
 
-Delete an existing user role, specified by its ID. The [Administrator](privileges.md#admin) privilege is required, as well as a valid user session or API Key. The request must be sent as an HTTP POST with a JSON body.
+Delete an existing user role, specified by its ID. The [Administrator](privileges.md#admin) privilege is required, as well as a valid user session or API Key. The request must be sent as HTTP POST, PUT, or DELETE with a JSON body.
 
 Parameters:
 
@@ -3678,7 +3698,7 @@ Parameters:
 | `verbose` | Boolean | Optional. If `true`, include verbose job fields (`actions`, `activity`, `input`, `files`, etc.). Defaults to `false` (i.e. these are pruned). |
 | `select` | Array | Optional.  If included, will only return the [Job](data.md#job) properties specified in the array, e.g. `["id", "files"]`.  Overrides `verbose`. |
 
-For formatting the `query` you can use a GitHub-style [simple query format](https://github.com/jhuckaby/pixl-server-storage/blob/master/docs/Indexer.md#simple-queries), or the more advanced [PxQL format](https://github.com/jhuckaby/pixl-server-storage/blob/master/docs/Indexer.md#pxql-queries).  See the [Jobs Database Table](db.dm#jobs) schema for the available columns you can search on.
+For formatting the `query` you can use a GitHub-style [simple query format](https://github.com/jhuckaby/pixl-server-storage/blob/master/docs/Indexer.md#simple-queries).  See the [Jobs Database Table](db.md#jobs) schema for the available columns you can search on.
 
 Query examples for the `query` parameter:
 
@@ -3752,7 +3772,7 @@ Parameters:
 | `sort_by` | String | Optional. Field to sort by. Defaults to `_id`. |
 | `sort_dir` | Number | Optional. Sort direction: `1` for ascending or `-1` for descending. Defaults to `-1`. |
 
-For formatting the `query` you can use a GitHub-style [simple query format](https://github.com/jhuckaby/pixl-server-storage/blob/master/docs/Indexer.md#simple-queries), or the more advanced [PxQL format](https://github.com/jhuckaby/pixl-server-storage/blob/master/docs/Indexer.md#pxql-queries).  See the [Servers Database Table](db.dm#servers) schema for the available columns you can search on.
+For formatting the `query` you can use a GitHub-style [simple query format](https://github.com/jhuckaby/pixl-server-storage/blob/master/docs/Indexer.md#simple-queries).  See the [Servers Database Table](db.md#servers) schema for the available columns you can search on.
 
 Query examples for the `query` parameter:
 
@@ -3802,7 +3822,7 @@ Parameters:
 | `sort_by` | String | Optional. Field to sort by. Defaults to `_id`. |
 | `sort_dir` | Number | Optional. Sort direction: `1` for ascending or `-1` for descending. Defaults to `-1`. |
 
-For formatting the `query` you can use a GitHub-style [simple query format](https://github.com/jhuckaby/pixl-server-storage/blob/master/docs/Indexer.md#simple-queries), or the more advanced [PxQL format](https://github.com/jhuckaby/pixl-server-storage/blob/master/docs/Indexer.md#pxql-queries).  See the [Alerts Database Table](db.dm#alerts) schema for the available columns you can search on.
+For formatting the `query` you can use a GitHub-style [simple query format](https://github.com/jhuckaby/pixl-server-storage/blob/master/docs/Indexer.md#simple-queries).  See the [Alerts Database Table](db.md#alerts) schema for the available columns you can search on.
 
 Query examples for the `query` parameter:
 
@@ -3848,7 +3868,7 @@ Parameters:
 | `sort_dir` | Number | Optional. Sort direction: `1` for ascending or `-1` for descending. Defaults to `-1`. |
 | `verbose` | Boolean | Optional. If `true`, include heavy nested fields (e.g., `data.processes`, `data.mounts`, group keys). Defaults to `false` (these are pruned). |
 
-For formatting the `query` you can use a GitHub-style [simple query format](https://github.com/jhuckaby/pixl-server-storage/blob/master/docs/Indexer.md#simple-queries), or the more advanced [PxQL format](https://github.com/jhuckaby/pixl-server-storage/blob/master/docs/Indexer.md#pxql-queries).  See the [Snapshots Database Table](db.dm#snapshots) schema for the available columns you can search on.
+For formatting the `query` you can use a GitHub-style [simple query format](https://github.com/jhuckaby/pixl-server-storage/blob/master/docs/Indexer.md#simple-queries).  See the [Snapshots Database Table](db.md#snapshots) schema for the available columns you can search on.
 
 Query examples for the `query` parameter:
 
@@ -3897,7 +3917,7 @@ Parameters:
 | `sort_dir` | Number | Optional. Sort direction: `1` for ascending or `-1` for descending. Defaults to `-1`. |
 | `compact` | Boolean | Optional. If `true` (or `1`), omit `body` and replace `changes` with its count for lighter payloads. |
 
-For formatting the `query` you can use a GitHub-style [simple query format](https://github.com/jhuckaby/pixl-server-storage/blob/master/docs/Indexer.md#simple-queries), or the more advanced [PxQL format](https://github.com/jhuckaby/pixl-server-storage/blob/master/docs/Indexer.md#pxql-queries).  See the [Tickets Database Table](db.dm#tickets) schema for the available columns you can search on.
+For formatting the `query` you can use a GitHub-style [simple query format](https://github.com/jhuckaby/pixl-server-storage/blob/master/docs/Indexer.md#simple-queries).  See the [Tickets Database Table](db.md#tickets) schema for the available columns you can search on.
 
 See [Tickets → Searching](tickets.md#searching) for search query examples.
 
@@ -3933,7 +3953,7 @@ Parameters:
 | `sort_by` | String | Optional. Field to sort by. Defaults to `_id`. |
 | `sort_dir` | Number | Optional. Sort direction: `1` for ascending or `-1` for descending. Defaults to `-1`. |
 
-For formatting the `query` you can use a GitHub-style [simple query format](https://github.com/jhuckaby/pixl-server-storage/blob/master/docs/Indexer.md#simple-queries), or the more advanced [PxQL format](https://github.com/jhuckaby/pixl-server-storage/blob/master/docs/Indexer.md#pxql-queries).  See the [Activity Database Table](db.dm#activity) schema for the available columns you can search on.
+For formatting the `query` you can use a GitHub-style [simple query format](https://github.com/jhuckaby/pixl-server-storage/blob/master/docs/Indexer.md#simple-queries).  See the [Activity Database Table](db.md#activity) schema for the available columns you can search on.
 
 Query examples for the `query` parameter:
 
@@ -4358,7 +4378,7 @@ In addition to the [Standard Response Format](#standard-response-format), this w
 POST /api/app/create_secret/v1
 ```
 
-Create a new secret and store its encrypted variable data. Admin only. Requires a valid administrator session or API Key. The request must be sent as an HTTP POST with a JSON body.
+Create a new secret and store its encrypted variable data. Admin only. Requires a valid administrator session or API Key. The request must be sent as HTTP POST, PUT, or DELETE with a JSON body.
 
 See [Secret](data.md#secret) for details on the metadata properties. The `id`, `username`, `created`, `modified` and `revision` properties may be omitted, as they are automatically generated (a unique `id` will be assigned if omitted, and the initial `revision` will be set to `1`). Include [Secret.fields](data.md#secret-fields) to define the variable names and values; these will be encrypted and stored separately from the metadata. The `names` list is auto-generated from `fields` and stored in plaintext for display.
 
@@ -4399,7 +4419,7 @@ In addition to the [Standard Response Format](#standard-response-format), this w
 POST /api/app/update_secret/v1
 ```
 
-Update an existing secret's metadata and/or encrypted variable data. Admin only. Requires a valid administrator session or API Key. The request must be sent as an HTTP POST with a JSON body.
+Update an existing secret's metadata and/or encrypted variable data. Admin only. Requires a valid administrator session or API Key. The request must be sent as HTTP POST, PUT, or DELETE with a JSON body.
 
 See [Secret](data.md#secret) for details on the metadata properties. The request is shallow-merged into the existing secret, so you can provide a sparse set of properties to update. If you include [Secret.fields](data.md#secret-fields), the variables will be re-encrypted and stored; the `names` list will be regenerated from the provided field names. The `modified` timestamp is updated automatically, and the `revision` is incremented.
 
@@ -4445,7 +4465,7 @@ Example response:
 POST /api/app/delete_secret/v1
 ```
 
-Delete an existing secret, including its encrypted variable data. Admin only. Requires a valid administrator session or API Key. The request must be sent as an HTTP POST with a JSON body.
+Delete an existing secret, including its encrypted variable data. Admin only. Requires a valid administrator session or API Key. The request must be sent as HTTP POST, PUT, or DELETE with a JSON body.
 
 Parameters:
 
@@ -4685,7 +4705,7 @@ In addition to the [Standard Response Format](#standard-response-format), this w
 POST /api/app/update_server/v1
 ```
 
-Update server metadata (title, enabled, icon, groups, and auto-grouping). Requires a valid session or API Key with the [update_servers](privileges.md#update_servers) privilege. Send as HTTP POST with JSON. The request is shallow-merged into the existing server record.
+Update server metadata (title, enabled, icon, groups, and auto-grouping). Requires a valid session or API Key with the [update_servers](privileges.md#update_servers) privilege. Send as HTTP POST, PUT, or DELETE with JSON. The request is shallow-merged into the existing server record.
 
 Parameters:
 
@@ -4730,7 +4750,7 @@ Example response:
 POST /api/app/update_server_data/v1
 ```
 
-Update the server's [user data](servers.md#user-data). Requires a valid session or API Key with the [update_servers](privileges.md#update_servers) privilege. Send as HTTP POST with JSON. The user data properties are shallow-merged into the existing object, unless `replace` is set.
+Update the server's [user data](servers.md#user-data). Requires a valid session or API Key with the [update_servers](privileges.md#update_servers) privilege. Send as HTTP POST, PUT, or DELETE with JSON. The user data properties are shallow-merged into the existing object, unless `replace` is set.
 
 Parameters:
 
@@ -4769,7 +4789,7 @@ The response `data` property contains the complete resulting [Server.userData](d
 POST /api/app/delete_server/v1
 ```
 
-Delete a server and optionally its history. Admin only. Requires a valid administrator session or API Key. Send as HTTP POST with JSON.
+Delete a server and optionally its history. Admin only. Requires a valid administrator session or API Key. Send as HTTP POST, PUT, or DELETE with JSON.
 
 Parameters:
 
@@ -4805,7 +4825,7 @@ Deletions are permanent and cannot be undone.
 POST /api/app/watch_server/v1
 ```
 
-Start or stop a watch on a server, which takes a snapshot once per minute for a specified duration. Requires the [create_snapshots](privileges.md#create_snapshots) privilege and a valid user session or API Key. Supports HTTP POST with JSON, or HTTP GET with query parameters.
+Start or stop a watch on a server, which takes a snapshot once per minute for a specified duration. Requires the [create_snapshots](privileges.md#create_snapshots) privilege and a valid user session or API Key. Send the request as HTTP POST, PUT, or DELETE with JSON. Other HTTP methods return `405 Method Not Allowed`.
 
 Parameters:
 
@@ -4834,7 +4854,7 @@ See [Snapshots](snapshots.md) for more details.
 POST /api/app/create_snapshot/v1
 ```
 
-Create a snapshot for the specified server using the most recent server data. Requires the [create_snapshots](privileges.md#create_snapshots) privilege and a valid user session or API Key. Supports HTTP POST with JSON, or HTTP GET with query parameters.
+Create a snapshot for the specified server using the most recent server data. Requires the [create_snapshots](privileges.md#create_snapshots) privilege and a valid user session or API Key. Send the request as HTTP POST, PUT, or DELETE with JSON. Other HTTP methods return `405 Method Not Allowed`.
 
 Parameters:
 
@@ -4864,7 +4884,7 @@ See [Snapshots](snapshots.md) for more details.
 POST /api/app/delete_snapshot/v1
 ```
 
-Delete a single server or group snapshot given a [Snapshot.id](data.md#snapshot-id). Requires the [delete_snapshots](privileges.md#delete_snapshots) privilege and a valid user session or API Key. Supports HTTP POST with JSON, or HTTP GET with query parameters.
+Delete a single server or group snapshot given a [Snapshot.id](data.md#snapshot-id). Requires the [delete_snapshots](privileges.md#delete_snapshots) privilege and a valid user session or API Key. Send the request as HTTP POST, PUT, or DELETE with JSON. Other HTTP methods return `405 Method Not Allowed`.
 
 Parameters:
 
@@ -4967,7 +4987,7 @@ In addition to the [Standard Response Format](#standard-response-format), this w
 POST /api/app/create_tag/v1
 ```
 
-Create a new tag. Requires the [create_tags](privileges.md#create_tags) privilege and a valid user session or API Key. Send as HTTP POST with JSON. The `id` may be omitted and will be auto-generated.
+Create a new tag. Requires the [create_tags](privileges.md#create_tags) privilege and a valid user session or API Key. Send as HTTP POST, PUT, or DELETE with JSON. The `id` may be omitted and will be auto-generated.
 
 Parameters:
 
@@ -5005,7 +5025,7 @@ In addition to the [Standard Response Format](#standard-response-format), this w
 POST /api/app/update_tag/v1
 ```
 
-Update an existing tag by ID. Requires the [edit_tags](privileges.md#edit_tags) privilege and a valid user session or API Key. Send as HTTP POST with JSON. You can provide a sparse set of editable properties. The server sets `modified` and increments `revision` automatically.
+Update an existing tag by ID. Requires the [edit_tags](privileges.md#edit_tags) privilege and a valid user session or API Key. Send as HTTP POST, PUT, or DELETE with JSON. You can provide a sparse set of editable properties. The server sets `modified` and increments `revision` automatically.
 
 Parameters:
 
@@ -5037,7 +5057,7 @@ Example response:
 POST /api/app/delete_tag/v1
 ```
 
-Delete an existing tag by ID. Requires the [delete_tags](privileges.md#delete_tags) privilege and a valid user session or API Key. Send as HTTP POST with JSON.
+Delete an existing tag by ID. Requires the [delete_tags](privileges.md#delete_tags) privilege and a valid user session or API Key. Send as HTTP POST, PUT, or DELETE with JSON.
 
 Parameters:
 
@@ -5150,7 +5170,7 @@ In addition to the [Standard Response Format](#standard-response-format), this i
 POST /api/app/create_ticket/v1
 ```
 
-Create a new ticket. Requires the [create_tickets](privileges.md#create_tickets) privilege and a valid user session or API Key. Send as HTTP POST. You may send either JSON, or `multipart/form-data` if uploading files:
+Create a new ticket. Requires the [create_tickets](privileges.md#create_tickets) privilege and a valid user session or API Key. Send as HTTP POST, PUT, or DELETE. You may send either JSON, or `multipart/form-data` if uploading files:
 
 - JSON body: Post the ticket fields as JSON.
 - Multipart form-data: Send `Content-Type: multipart/form-data` and include a `json` field containing the full JSON payload (as a string), plus one or more file fields. Uploaded files are attached to the ticket.
@@ -5200,7 +5220,7 @@ In addition to the [Standard Response Format](#standard-response-format), this i
 POST /api/app/update_ticket/v1
 ```
 
-Update an existing ticket by ID. Requires the [edit_tickets](privileges.md#edit_tickets) privilege and a valid user session or API Key. Send as HTTP POST with JSON. The request is shallow-merged into the existing ticket, so you can provide only the changed fields.
+Update an existing ticket by ID. Requires the [edit_tickets](privileges.md#edit_tickets) privilege and a valid user session or API Key. Send as HTTP POST, PUT, or DELETE with JSON. The request is shallow-merged into the existing ticket, so you can provide only the changed fields.
 
 Parameters:
 
@@ -5234,7 +5254,7 @@ In addition to the [Standard Response Format](#standard-response-format), this i
 POST /api/app/add_ticket_change/v1
 ```
 
-Add a [change](data.md#ticket-changes) to a ticket (usually a comment). Requires the [edit_tickets](privileges.md#edit_tickets) privilege and a valid user session or API Key. Send as HTTP POST with JSON.
+Add a [change](data.md#ticket-changes) to a ticket (usually a comment). Requires the [edit_tickets](privileges.md#edit_tickets) privilege and a valid user session or API Key. Send as HTTP POST, PUT, or DELETE with JSON.
 
 Parameters:
 
@@ -5303,7 +5323,7 @@ In addition to the [Standard Response Format](#standard-response-format), this i
 POST /api/app/upload_user_ticket_files/v1
 ```
 
-Upload ticket files. Requires the [edit_tickets](privileges.md#edit_tickets) privilege and a valid user session or API Key. Send as HTTP POST with `Content-Type: multipart/form-data` and include a `json` field containing the full JSON payload (as a string), plus one or more file fields. Uploaded files can be attached to the ticket via the `save` param.
+Upload ticket files. Requires the [edit_tickets](privileges.md#edit_tickets) privilege and a valid user session or API Key. Send as HTTP POST, PUT, or DELETE with `Content-Type: multipart/form-data` and include a `json` field containing the full JSON payload (as a string), plus one or more file fields. Uploaded files can be attached to the ticket via the `save` param.
 
 Parameters (JSON):
 
@@ -5352,7 +5372,7 @@ In addition to the [Standard Response Format](#standard-response-format), this i
 POST /api/app/delete_ticket_file/v1
 ```
 
-Delete a file attached to a ticket. Requires the [edit_tickets](privileges.md#edit_tickets) privilege and a valid user session or API Key. Send as HTTP POST with JSON.
+Delete a file attached to a ticket. Requires the [edit_tickets](privileges.md#edit_tickets) privilege and a valid user session or API Key. Send as HTTP POST, PUT, or DELETE with JSON.
 
 Parameters:
 
@@ -5381,7 +5401,7 @@ In addition to the [Standard Response Format](#standard-response-format), this i
 POST /api/app/delete_ticket/v1
 ```
 
-Delete an existing ticket by ID. Requires the [delete_tickets](privileges.md#delete_tickets) privilege and a valid user session or API Key. Send as HTTP POST with JSON.
+Delete an existing ticket by ID. Requires the [delete_tickets](privileges.md#delete_tickets) privilege and a valid user session or API Key. Send as HTTP POST, PUT, or DELETE with JSON.
 
 Parameters:
 
@@ -5626,7 +5646,7 @@ See [WebHook](data.md#webhook) for property details and templating behavior.
 POST /api/app/create_web_hook/v1
 ```
 
-Create a new web hook. Requires the [create_web_hooks](privileges.md#create_web_hooks) privilege, plus a valid user session or API Key. Send as HTTP POST with JSON. See [WebHook](data.md#webhook) for property details. The `id` may be omitted and will be auto-generated; `username`, `created`, `modified`, and `revision` are set by the server.
+Create a new web hook. Requires the [create_web_hooks](privileges.md#create_web_hooks) privilege, plus a valid user session or API Key. Send as HTTP POST, PUT, or DELETE with JSON. See [WebHook](data.md#webhook) for property details. The `id` may be omitted and will be auto-generated; `username`, `created`, `modified`, and `revision` are set by the server.
 
 Notes:
 
@@ -5675,7 +5695,7 @@ In addition to the [Standard Response Format](#standard-response-format), this i
 POST /api/app/update_web_hook/v1
 ```
 
-Update an existing web hook by ID. Requires the [edit_web_hooks](privileges.md#edit_web_hooks) privilege, plus a valid user session or API Key. Send as HTTP POST with JSON. The request is shallow-merged into the existing web hook, so you can provide a sparse set of properties to update. The server updates `modified` and increments `revision` automatically.
+Update an existing web hook by ID. Requires the [edit_web_hooks](privileges.md#edit_web_hooks) privilege, plus a valid user session or API Key. Send as HTTP POST, PUT, or DELETE with JSON. The request is shallow-merged into the existing web hook, so you can provide a sparse set of properties to update. The server updates `modified` and increments `revision` automatically.
 
 Parameters:
 
@@ -5711,7 +5731,7 @@ Example response:
 POST /api/app/delete_web_hook/v1
 ```
 
-Delete a web hook by ID. Requires the [delete_web_hooks](privileges.md#delete_web_hooks) privilege, plus a valid user session or API Key. Send as HTTP POST with JSON.
+Delete a web hook by ID. Requires the [delete_web_hooks](privileges.md#delete_web_hooks) privilege, plus a valid user session or API Key. Send as HTTP POST, PUT, or DELETE with JSON.
 
 Parameters:
 
@@ -5739,7 +5759,7 @@ Deletions are permanent and cannot be undone.
 POST /api/app/test_web_hook/v1
 ```
 
-Test a web hook configuration by performing a live HTTP request and returning a detailed, markdown-formatted report. Requires the [edit_web_hooks](privileges.md#edit_web_hooks) privilege, plus a valid user session or API Key. Send as HTTP POST with JSON.
+Test a web hook configuration by performing a live HTTP request and returning a detailed, markdown-formatted report. Requires the [edit_web_hooks](privileges.md#edit_web_hooks) privilege, plus a valid user session or API Key. Send as HTTP POST, PUT, or DELETE with JSON.
 
 Behavior:
 
@@ -6095,7 +6115,7 @@ Use caution when calling this API.  Resetting restores the full rate allowance f
 POST /api/app/admin_broadcast_message/v1
 ```
 
-Send a custom notification to all currently connected users.  Admin only.  The request must be sent as an HTTP POST with a JSON body, and must be directed to the primary conductor.
+Send a custom notification to all currently connected users.  Admin only.  The request must be sent as HTTP POST, PUT, or DELETE with a JSON body, and must be directed to the primary conductor.
 
 Parameters:
 
@@ -6130,6 +6150,8 @@ POST /api/app/get_transfer_token/v1
 ```
 
 Generate a single-use, short-lived token (60 seconds) for a browser-based data transfer.  This is an internal helper for the xyOps browser UI and requires an administrator session.  API clients should call [admin_export_data](#admin_export_data) directly with an API Key instead.
+
+This endpoint creates a new transfer credential and requires HTTP POST, PUT, or DELETE, despite its `get_` name. Other methods return `405 Method Not Allowed` with an `Allow: POST, PUT, DELETE` response header.
 
 Parameters: The same payload accepted by [admin_export_data](#admin_export_data), such as `lists`, `indexes`, `extras`, or `items`.  The token binds the provided parameters to the current administrator session.
 
@@ -6209,7 +6231,7 @@ Notes:
 POST /api/app/admin_multi_update_all/v1
 ```
 
-Update or delete properties on **every item** in a global list. This is a dangerous, admin-only, low-level API for one-time data cleanup. Only use it if you know exactly which properties you are changing and understand the effects on every item in the list. The request must be sent as HTTP POST with a JSON body to the primary conductor, using an administrator session or API Key with the [admin](privileges.md#admin) privilege.
+Update or delete properties on **every item** in a global list. This is a dangerous, admin-only, low-level API for one-time data cleanup. Only use it if you know exactly which properties you are changing and understand the effects on every item in the list. The request must be sent as HTTP POST, PUT, or DELETE with a JSON body to the primary conductor, using an administrator session or API Key with the [admin](privileges.md#admin) privilege.
 
 Parameters:
 
@@ -6246,6 +6268,8 @@ POST /api/app/admin_export_data/v1
 ```
 
 Stream selected xyOps data to the client as a gzip-compressed NDJSON archive.  This API is useful for automated backups and data migrations.
+
+HTTP GET with query parameters is also supported for direct downloads. The browser UI first creates a token using [get_transfer_token](#get_transfer_token), then navigates to `admin_export_data?token=TOKEN`. Exporting leaves the selected data unchanged, so this endpoint remains available through GET.
 
 Create an [API Key](#api-keys) with the [`bulk_export`](privileges.md#bulk_export) privilege, then pass it in the `X-API-Key` request header.  No administrator privilege or user session is required.  Send the export options as a JSON request body.  For example:
 
@@ -6567,7 +6591,7 @@ In addition to the [Standard Response Format](#standard-response-format), this i
 POST /api/app/create_api_key/v1
 ```
 
-Create a new API Key. Admin only. Send as HTTP POST with JSON. The `id`, `username`, `created`, `modified`, and `revision` fields are auto-generated by the server.
+Create a new API Key. Admin only. Send as HTTP POST, PUT, or DELETE with JSON. The `id`, `username`, `created`, `modified`, and `revision` fields are auto-generated by the server.
 
 Parameters:
 
@@ -6603,7 +6627,7 @@ In addition to the [Standard Response Format](#standard-response-format), this i
 POST /api/app/update_api_key/v1
 ```
 
-Update an existing API Key by ID. Admin only. Send as HTTP POST with JSON. The request is shallow-merged into the existing key; `modified` and `revision` are updated automatically. The actual `key` value cannot be changed.
+Update an existing API Key by ID. Admin only. Send as HTTP POST, PUT, or DELETE with JSON. The request is shallow-merged into the existing key; `modified` and `revision` are updated automatically. The actual `key` value cannot be changed.
 
 Parameters:
 
@@ -6658,7 +6682,7 @@ Example response:
 POST /api/app/admin_upgrade_masters/v1
 ```
 
-Start a background job to upgrade one or more conductor servers.  Admin only.  Send as HTTP POST with JSON.
+Start a background job to upgrade one or more conductor servers.  Admin only.  Send as HTTP POST, PUT, or DELETE with JSON.
 
 Parameters:
 
@@ -6698,7 +6722,7 @@ Notes:
 POST /api/app/admin_upgrade_workers/v1
 ```
 
-Start a background job to upgrade one or more worker servers.  Admin only.  Send as HTTP POST with JSON.
+Start a background job to upgrade one or more worker servers.  Admin only.  Send as HTTP POST, PUT, or DELETE with JSON.
 
 Parameters:
 
@@ -6812,7 +6836,7 @@ Notes:
 POST /api/app/master_command/v1
 ```
 
-Send a control command to a conductor server.  Admin only.  Requires a valid administrator session or API Key.  The request must be sent as an HTTP POST with a JSON body.
+Send a control command to a conductor server.  Admin only.  Requires a valid administrator session or API Key.  The request must be sent as HTTP POST, PUT, or DELETE with a JSON body.
 
 Parameters:
 
@@ -7019,7 +7043,7 @@ If another internal maintenance job is already running, these APIs return an err
 POST /api/app/create_extension/v1
 ```
 
-Install an approved Marketplace extension at a specific version.  Send as HTTP POST with a JSON body.
+Install an approved Marketplace extension at a specific version.  Send as HTTP POST, PUT, or DELETE with a JSON body.
 
 Parameters:
 
@@ -7053,7 +7077,7 @@ xyOps registers the exact NPM version in `data/extensions/package.json` and inst
 POST /api/app/update_extension/v1
 ```
 
-Install another approved version of an extension, typically to upgrade an existing installation.  This uses the same installation mechanism as [create_extension](#create_extension).  Send as HTTP POST with a JSON body.
+Install another approved version of an extension, typically to upgrade an existing installation.  This uses the same installation mechanism as [create_extension](#create_extension).  Send as HTTP POST, PUT, or DELETE with a JSON body.
 
 Parameters:
 
@@ -7087,7 +7111,7 @@ The requested version must be available in the Marketplace listing and published
 POST /api/app/delete_extension/v1
 ```
 
-Remove an extension's installed package registration and run NPM to apply the removal.  Send as HTTP POST with a JSON body.
+Remove an extension's installed package registration and run NPM to apply the removal.  Send as HTTP POST, PUT, or DELETE with a JSON body.
 
 Parameters:
 

@@ -481,6 +481,26 @@ This URL string points to the release metadata used by multi-conductor upgrade f
 
 This string selects the WebSocket protocol for peer communications (default: `ws:`); set to `wss:` to require TLS.
 
+### multi.auth_version
+<!-- Title: Authentication Protocol -->
+<!-- Type: Menu -->
+<!-- Items: [["1", "Version 1 (Legacy)"], ["2", "Version 2"]] -->
+<!-- NumberValues: true -->
+<!-- Fallback: 1 -->
+
+This number selects the multi-conductor peer authentication protocol version (default: `2`).
+
+Version 1 uses a legacy SHA-256 hexadecimal token format.  Version 2 (the default) uses SHA-512 with Base64 encoding and conductor-specific token salt.  This setting only changes conductor-to-conductor authentication; satellite authentication tokens are unchanged.
+
+To upgrade a live cluster to v2 safely:
+
+1. Upgrade every conductor to a xyOps release that supports v2, keeping the cluster on v1 until all conductors have been upgraded.
+2. Make sure every conductor peer is online and connected to the current primary.
+3. On the primary, open **Configuration**, change **Authentication Protocol** to **Version 2**, and click **Save Changes**.  The primary sends the setting to its peers over their existing authenticated WebSocket connections, and each conductor saves it in its local configuration overrides.  No restart is needed to activate the change.
+4. Confirm that every conductor has received and saved `multi.auth_version: 2` before testing restarts or failover.
+
+Use the live config editor for this change: editing the primary's `conf/config.json` directly does not broadcast the setting to peers.  An offline peer cannot receive the update and will fail authentication when it reconnects with version `1`; set its `multi.auth_version` to `2` manually before reconnecting it.  All conductors must use the same authentication version and shared secret key.
+
 ### multi.connect_timeout_sec
 <!-- Title: Connect Timeout (seconds) -->
 
@@ -654,7 +674,9 @@ This is the number of seconds to cache the marketplace metadata locally before r
 ## default_user_privileges
 <!-- Title: Default User Privileges -->
 
-This object sets default privileges for new users (defaults include create/edit events, run/tag/comment jobs, and ticket permissions) unless overridden by roles or SSO.
+This object sets default privileges for new users. The shipped defaults allow creating and editing events, running and tagging jobs, creating and editing tickets, and creating and editing buckets.
+
+These defaults populate the New User and New API Key forms in the Admin UI and apply to new SSO users unless SSO replaces their privileges. Changing this setting does not update privileges already assigned to existing users or API Keys. Roles and SSO mappings can grant additional privileges, and SSO can replace privileges when configured to do so.
 
 See [Privileges](privileges.md) for more details on privileges.
 
