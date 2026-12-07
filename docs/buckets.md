@@ -108,13 +108,17 @@ This pattern is useful for fan-out/fan-in designs, optional branches, and long-l
 
 ## Downloading Files By URL
 
-Every bucket file includes a `path` (e.g., `files/bucket/<bucket_id>/<hash>/<filename>`). Prepend the app's base URL and a leading slash to download directly from the browser or via HTTP clients. Example:
+Bucket file downloads are public. Anyone with the full URL can download the file without signing in or supplying an API Key, just like a public Dropbox link. See [Dropbox shared link permissions](https://help.dropbox.com/share/set-link-permissions#allow-anyone-access-to-shared-links).
+
+Access is built into the URL path. Each new bucket file gets its own cryptographically random token, so the bucket ID and filename alone are insufficient to download the file.
+
+Every bucket file includes a `path` in the form `files/bucket/<bucket_id>/<token>/<filename>`. Prepend the app's base URL and a leading slash to download the file in a browser or HTTP client.
 
 ```
-GET https://your.xyops.example.com/files/bucket/bme4wi6pg35/bdY8zZ9nKynfFUb4xH6fA/report.csv
+GET https://your.xyops.example.com/files/bucket/bme4wi6pg35/suUpgQnmZnQXhd5vrZTw0nKA3IjHQXBBiTuIzsgV4Tc/report.csv
 ```
 
-These URLs have built-in authentication and are "stable" (i.e. permalinks) even if the files are replaced in the bucket (however, not if they are deleted and then re-added).
+Replacing a file keeps its URL. Deleting a file and adding it again generates a new URL.
 
 ## Programmatic Access
 
@@ -148,7 +152,7 @@ RESPONSE=$(curl -sS -H "X-API-Key: $XYOPS_API_KEY" "$API_URL")
 echo "Response: $RESPONSE"
 ```
 
-The [write_bucket_data](api.md#write_bucket_data) API is designed to be rugged, and can easily handle getting bombarded with many jobs hitting it at once.  It uses locking to ensure the bucket data doesn't get corrupted.  Also, each request performs a "shallow merge" write into the data, so multiple "clients" (events / workflows) can read/write different properties in the same bucket at the same time.
+The [write_bucket_data](api.md#write_bucket_data) API uses locking to coordinate writes from concurrent jobs. By default, it shallow-merges an object into a stored object, so different jobs can write different properties in the same bucket. If either value is a top-level array, the write replaces the stored data with the supplied value.
 
 Of course, you can get similar functionality using the [Store Bucket](actions.md#store-bucket) and [Fetch Bucket](actions.md#fetch-bucket) actions, but this way you have complete control over when the data is read and written, and you're not limited to the start and completion of the job.
 
