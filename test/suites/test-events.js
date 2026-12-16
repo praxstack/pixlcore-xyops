@@ -729,6 +729,62 @@ exports.tests = [
 		}
 	},
 	
+	async function test_run_event_cannot_supply_workflow_parent(test) {
+		// A manual run of an ordinary event cannot claim a running workflow as
+		// its parent, even if a legacy Event has a stored workflow property.
+		for (var transport of ['post', 'query', 'json', 'saved']) {
+			var fixture = createParamAPIFixture();
+			var forged = { job: 'foreign_workflow_job', node: 'foreign_node' };
+			var params = { id: fixture.event.id };
+			var query = {};
+			if (transport == 'post') params.workflow = forged;
+			else if (transport == 'query') query.workflow = forged;
+			else if (transport == 'json') params.json = JSON.stringify({ workflow: forged });
+			else fixture.event.workflow = forged;
+			
+			assert.equal(fixture.invoke('run_event', params, query).code, 0, transport + ' succeeds');
+			assert.ok(!Object.hasOwn(fixture.jobs[0], 'workflow'), transport + ': no parent workflow is copied');
+		}
+		
+		// Real workflow runs still accept an unsaved definition from the UI.
+		// Runtime parent data cannot be added to that definition by the caller.
+		var fixture = createParamAPIFixture('workflow');
+		var definition = { nodes: [], connections: [], start: 'manual' };
+		var forged = { ...definition, job: 'foreign_workflow_job', node: 'foreign_node', state: { injected: true }, jobs: { injected: [] } };
+		assert.equal(fixture.invoke('run_event', { id: fixture.event.id, workflow: forged }).code, 0);
+		assert.deepEqual(fixture.jobs[0].workflow, definition, 'only workflow definition is copied');
+	},
+	
+	async function test_update_active_job_preserves_workflow_engine_fields(test) {
+		// Category-limited callers may edit their own workflow graph, but cannot
+		// replace job history or connect a queued ordinary job to another parent.
+		var standard = createActionAPIFixture();
+		var standard_job = standard.api.activeJobs[standard.event.id];
+		assert.equal(standard.invoke('update_active_job', {
+			id: standard_job.id, workflow: { job: 'foreign_workflow', node: 'slow' }
+		}).code, 'api');
+		assert.ok(!Object.hasOwn(standard_job, 'workflow'), 'ordinary job has no forged parent');
+		for (var field of ['event', 'source', 'data']) {
+			assert.equal(standard.invoke('update_active_job', {
+				id: standard_job.id, [field]: 'foreign_event'
+			}).code, 'api', field + ' is engine-owned');
+			assert.ok(!Object.hasOwn(standard_job, field), field + ' was not added to the job');
+		}
+		
+		var workflow = createActionAPIFixture('workflow');
+		var workflow_job = workflow.api.activeJobs[workflow.event.id];
+		workflow_job.workflow.state = { slow: { active: true } };
+		workflow_job.workflow.jobs = { slow: [] };
+		assert.equal(workflow.invoke('update_active_job', {
+			id: workflow_job.id, workflow: { jobs: { injected: [{ id: 'foreign_job' }] } }
+		}).code, 'api');
+		assert.deepEqual(workflow_job.workflow.jobs, { slow: [] }, 'workflow history is unchanged');
+		assert.equal(workflow.invoke('update_active_job', {
+			id: workflow_job.id, workflow: { nodes: [], connections: [] }
+		}).code, 0, 'graph edits still work');
+		assert.deepEqual(workflow_job.workflow.state, { slow: { active: true } }, 'engine state survives graph edit');
+	},
+	
 	async function test_api_run_event_preserves_unsaved_event_tests(test) {
 		// Match the UI: submit the full edited Event record with test controls,
 		// without saving it. Keep the existing category/type/field restrictions.
