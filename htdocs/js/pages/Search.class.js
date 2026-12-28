@@ -43,8 +43,8 @@ Page.Search = class Search extends Page.PageUtils {
 		}
 		else {
 			// default search
-			app.setWindowTitle('Job Search');
-			app.setHeaderTitle( '<i class="mdi mdi-cloud-search-outline">&nbsp;</i>Job Search' );
+			app.setWindowTitle('job_search');
+			app.setHeaderTitle('job_search');
 		}
 		
 		var html = '';
@@ -54,12 +54,13 @@ Page.Search = class Search extends Page.PageUtils {
 			// search box
 			html += '<div class="search_box" role="search">';
 				html += '<i class="mdi mdi-magnify" onClick="$(\'#fe_s_match\').focus()">&nbsp;</i>';
-				// html += '<div class="search_help"><a href="https://github.com/pixlcore/xyops#search" target="_blank">Search Help<i class="mdi mdi-open-in-new"></i></a></div>';
-				html += '<input type="text" id="fe_s_match" maxlength="128" placeholder="Search Job Output and Files..." value="' + escape_text_field_value(args.match || '') + '">';
-				// html += '<div class="search_widget"><i class="mdi mdi-checkbox-marked">&nbsp;</i>RegExp</div>';
-				// html += '<div class="search_widget"><i class="mdi mdi-checkbox-marked">&nbsp;</i>Case</div>';
-				html += '<div id="d_search_opt_case" class="search_widget ' + (args.case ? 'selected' : '') + '" title="Case Sensitive" onClick="$P().toggleSearchOption(this)"><i class="mdi mdi-format-letter-case"></i></div>';
-				html += '<div id="d_search_opt_regex" class="search_widget ' + (args.regex ? 'selected' : '') + '" title="Regular Expression" onClick="$P().toggleSearchOption(this)"><i class="mdi mdi-regex"></i></div>';
+				html += this.getFormText({
+					id: 'fe_s_match',
+					maxlength: 128,
+					value: args.match || ''
+				});
+				html += `<div id="d_search_opt_case" class="search_widget ${args.case ? 'selected' : ''}" title="${encode_attrib_entities(config.ui.tooltips.case_sensitive)}" onClick="$P().toggleSearchOption(this)"><i class="mdi mdi-format-letter-case"></i></div>`;
+				html += `<div id="d_search_opt_regex" class="search_widget ${args.regex ? 'selected' : ''}" title="${encode_attrib_entities(config.ui.tooltips.regular_expression)}" onClick="$P().toggleSearchOption(this)"><i class="mdi mdi-regex"></i></div>`;
 			html += '</div>';
 			
 			// options
@@ -68,20 +69,9 @@ Page.Search = class Search extends Page.PageUtils {
 				// result
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-check-circle-outline">&nbsp;</i>Result:',
+						id: 'd_s_result',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_result',
-							title: 'Select Result',
-							placeholder: 'Any Result',
-							options: [
-								['', 'Any Result'], 
-								{ id: 'success', title: 'Success', icon: 'check-circle-outline' },
-								{ id: 'error', title: 'Any Error', icon: 'alert-decagram-outline' },
-								{ id: 'user', title: 'Custom Error', icon: 'account-alert' },
-								{ id: 'warning', title: 'Warning', icon: 'alert-outline' },
-								{ id: 'critical', title: 'Critical', icon: 'fire-alert' },
-								{ id: 'abort', title: 'Abort', icon: 'cancel' },
-							],
 							value: args.result || '',
 							'data-shrinkwrap': 1
 						})
@@ -91,12 +81,10 @@ Page.Search = class Search extends Page.PageUtils {
 				// event
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-calendar-clock">&nbsp;</i>Event:',
+						id: 'd_s_event',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_event',
-							title: 'Select Event',
-							placeholder: 'All Events',
-							options: [['', 'Any Event']].concat( this.getCategorizedEvents() ),
+							options: [['', config.ui.menu_bits.any_event]].concat( this.getCategorizedEvents() ),
 							value: args.event || '',
 							default_icon: 'calendar-clock',
 							'data-shrinkwrap': 1
@@ -107,12 +95,10 @@ Page.Search = class Search extends Page.PageUtils {
 				// category
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-folder-open-outline">&nbsp;</i>Category:',
+						id: 'd_s_category',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_category',
-							title: 'Select Category',
-							placeholder: 'All Categories',
-							options: [ {id:'', title:'Any Category', class:'clr_plain'} ].concat( this.getCategoriesForMenu() ),
+							options: [{ id: '', title: config.ui.menu_bits.any_category, class: 'clr_plain' }].concat( this.getCategoriesForMenu() ),
 							value: args.category || '',
 							default_icon: 'folder-open-outline',
 							'data-shrinkwrap': 1
@@ -120,22 +106,16 @@ Page.Search = class Search extends Page.PageUtils {
 					});
 				html += '</div>';
 				
-				// tag
+				// Use the shared system tag labels, with the IDs accepted by job search.
+				var system_tags = config.ui.menus.job_filter_system_tags.map( function(tag) {
+					return { ...tag, id: tag.id.replace(/^z_/, '_') };
+				} );
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-tag-multiple-outline">&nbsp;</i>Tags:',
+						id: 'd_s_tags',
 						content: this.getFormMenuMulti({
 							id: 'fe_s_tags',
-							title: 'Select Tags',
-							placeholder: 'Any Tag',
-							options: [].concat( app.tags, [ 
-								{ id: '_retried', title: "Retried", icon: 'refresh', group: "System Tags:" },
-								{ id: '_last', title: "Last in Set", icon: 'page-last' },
-								{ id: '_files', title: "Has Files", icon: 'file-multiple-outline' },
-								{ id: '_alerted', title: "Alerted", icon: 'bell-outline' },
-								{ id: '_limited', title: "Limited", icon: 'gauge' },
-								{ id: '_test', title: "Test Job", icon: 'test-tube' }
-							]),
+							options: app.tags.concat(system_tags),
 							values: args.tags ? args.tags.split(/\,\s*/) : [],
 							default_icon: 'tag-outline',
 							'data-shrinkwrap': 1
@@ -146,24 +126,9 @@ Page.Search = class Search extends Page.PageUtils {
 				// source
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-label-multiple-outline">&nbsp;</i>Source:',
+						id: 'd_s_source',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_source',
-							title: 'Select Source',
-							placeholder: 'Any Source',
-							options: [
-								['', 'Any Source'], 
-								{ id: 'scheduler', title: "Scheduler", icon: 'update' },
-								{ id: 'user', title: "Manual (User)", icon: 'account' },
-								{ id: 'key', title: "Manual (API Key)", icon: 'key' },
-								{ id: 'magic', title: "Magic Link", icon: 'link-variant' },
-								{ id: 'workflow', title: "Workflow", icon: 'clipboard-play-outline' },
-								{ id: 'action', title: "Job Action", icon: 'gesture-tap' },
-								{ id: 'alert', title: "Server Alert", icon: 'bell-outline' },
-								{ id: 'startup', title: "Startup", icon: 'desktop-classic' },
-								{ id: 'activity', title: "System Activity", icon: 'history' },
-								{ id: 'plugin', title: "Plugin", icon: 'power-plug' }
-							],
 							value: args.source || '',
 							'data-shrinkwrap': 1
 						})
@@ -173,14 +138,12 @@ Page.Search = class Search extends Page.PageUtils {
 				// plugin
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-power-plug-outline">&nbsp;</i>Plugin:',
+						id: 'd_s_plugin',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_plugin',
-							title: 'Select Plugin',
-							placeholder: 'All Plugins',
-							options: [['', 'Any Plugin']]
+							options: [['', config.ui.menu_bits.any_plugin]]
 								.concat( app.plugins.filter( function(plugin) { return plugin.type == 'event'; } ) )
-								.concat([ { id: "_workflow", title: "Workflow", icon: "clipboard-flow-outline", group: "Special" } ]),
+								.concat([{ id: '_workflow', title: config.ui.menu_bits.workflow_plugin, icon: 'clipboard-flow-outline', group: config.ui.menu_bits.special }]),
 							value: args.plugin || '',
 							default_icon: 'power-plug-outline',
 							'data-shrinkwrap': 1
@@ -191,12 +154,10 @@ Page.Search = class Search extends Page.PageUtils {
 				// server
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-router-network">&nbsp;</i>Server:',
+						id: 'd_s_server',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_server',
-							title: 'Select Server',
-							placeholder: 'All Servers',
-							options: [['', 'Any Server']].concat( this.getCategorizedServers(true) ),
+							options: [['', config.ui.menu_bits.any_server]].concat( this.getCategorizedServers(true) ),
 							value: args.server || '',
 							default_icon: 'router-network',
 							'data-shrinkwrap': 1
@@ -207,12 +168,10 @@ Page.Search = class Search extends Page.PageUtils {
 				// group
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-server-network">&nbsp;</i>Group:',
+						id: 'd_s_group',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_group',
-							title: 'Select Group',
-							placeholder: 'All Groups',
-							options: [['', 'Any Group']].concat( app.groups ),
+							options: [['', config.ui.menu_bits.any_group]].concat( app.groups ),
 							value: args.group || '',
 							default_icon: 'server-network',
 							'data-shrinkwrap': 1
@@ -222,15 +181,14 @@ Page.Search = class Search extends Page.PageUtils {
 				
 				// date
 				html += '<div class="form_cell">';
-					var date_items = config.ui.date_range_menu_items;
+					var date_items = config.ui.menus.date_range_menu_items;
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-calendar-multiple">&nbsp;</i>Date Range:',
+						id: 'd_s_date',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_date',
-							title: 'Date Range',
 							options: date_items.map( function(item) { 
 								return item[0] ? { id: item[0], title: item[1], icon: 'calendar-range' } : item; 
-							} ).concat([ { id: 'custom', title: 'Custom...', icon: 'cog-outline' } ]),
+							} ).concat([{ id: 'custom', title: config.ui.menu_bits.custom_date, icon: 'cog-outline' }]),
 							value: args.date,
 							'data-shrinkwrap': 1
 						})
@@ -239,22 +197,10 @@ Page.Search = class Search extends Page.PageUtils {
 				
 				// sort
 				html += '<div class="form_cell">';
-					var sort_items = [
-						{ id: 'id_desc', title: 'Newest on Top', icon: 'sort-descending', group: 'Start Date:' },
-						{ id: 'id_asc', title: 'Oldest on Top', icon: 'sort-ascending' },
-						
-						{ id: 'date_desc', title: 'Newest on Top', icon: 'sort-descending', group: 'Completion Date:' },
-						{ id: 'date_asc', title: 'Oldest on Top', icon: 'sort-ascending' },
-						
-						{ id: 'elapsed_desc', title: 'Longest on Top', icon: 'sort-descending', group: 'Elapsed Time:' },
-						{ id: 'elapsed_asc', title: 'Shortest on Top', icon: 'sort-ascending' }
-					];
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-sort">&nbsp;</i>Sort Results:',
+						id: 'd_s_sort',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_sort',
-							title: 'Sort Results',
-							options: sort_items,
 							value: args.sort,
 							'data-shrinkwrap': 1
 						})
@@ -265,16 +211,14 @@ Page.Search = class Search extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons" style="padding:0">';
-			// html += '<div class="search_help"><a href="http://source.dev.ca.admission.net/doc/codepress/#searching" target="_blank">Search Help<i class="mdi mdi-open-in-new"></i></a></div>';
-			html += '<div id="btn_search_opts" class="button mobile_collapse" onClick="$P().toggleSearchOpts()"><i>&nbsp;</i><span>Options<span></div>';
-			html += '<div id="btn_s_reset" class="button mobile_collapse" style="display:none" onClick="$P().resetFilters()"><i class="mdi mdi-undo-variant">&nbsp;</i><span>Reset</span></div>';
+			html += `<div id="btn_search_opts" class="button mobile_collapse" onClick="$P().toggleSearchOpts()"><i>&nbsp;</i><span>${config.ui.buttons.options}</span></div>`;
+			html += `<div id="btn_s_reset" class="button mobile_collapse" style="display:none" onClick="$P().resetFilters()"><i class="mdi mdi-undo-variant">&nbsp;</i><span>${config.ui.buttons.reset}</span></div>`;
 			
 			if (preset) {
-				html += '<div class="button danger mobile_collapse" onClick="$P().doDeletePreset()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>Delete Preset...</span></div>';
+				html += `<div class="button danger mobile_collapse" onClick="$P().doDeletePreset()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>${config.ui.buttons.delete_preset}</span></div>`;
 			}
-			html += '<div id="btn_s_save" class="button secondary mobile_collapse" onClick="$P().doSavePreset()"><i class="mdi mdi-floppy">&nbsp;</i><span>' + (preset ? 'Edit' : 'Save') + ' Preset...</span></div>';
-			// html += '<div class="button" id="btn_s_download" onClick="$P().doDownload()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i>Download All...</div>';
-			html += '<div class="button primary" onClick="$P().navSearch(true)"><i class="mdi mdi-magnify">&nbsp;</i>Search</div>';
+			html += `<div id="btn_s_save" class="button secondary mobile_collapse" onClick="$P().doSavePreset()"><i class="mdi mdi-floppy">&nbsp;</i><span>${preset ? config.ui.buttons.edit_preset : config.ui.buttons.save_preset}</span></div>`;
+			html += `<div class="button primary" onClick="$P().navSearch(true)"><i class="mdi mdi-magnify">&nbsp;</i>${config.ui.buttons.search}</div>`;
 			// html += '<div class="clear"></div>';
 		html += '</div>'; // box_buttons
 		
@@ -524,18 +468,16 @@ Page.Search = class Search extends Page.PageUtils {
 		var html = '';
 		
 		var gopts = {
+			id: 't_search_files',
 			rows: [],
-			cols: ['Job ID', 'Event', 'File', 'Preview', 'Matches', 'Job Completed'],
-			data_type: 'file',
 			class: 'data_grid file_search_grid'
-			// grid_template_columns: 'min-content' + ' auto'.repeat( cols.length - 1 )
 		};
 		
 		html += '<div class="box">';
 		
 		html += '<div class="box_title">';
 			html += this.getNiceJobProgressBar({ progress: 0 }, ['right']);
-			html += 'Job File Results';
+			html += config.ui.titles.job_file_results;
 			html += '<div class="clear"></div>';
 		html += '</div>';
 		
@@ -548,6 +490,7 @@ Page.Search = class Search extends Page.PageUtils {
 		
 		$results.html( html );
 		var $grid_row_empty = $results.find('ul.grid_row_empty').detach();
+		this.updateJobFileSearchCount($results, 0);
 		
 		// { query, match, regex?, case?, offset?, max?, sort_by?, sort_dir? }
 		this.jobFileSearch = { opts: sopts, count: 0, uniques: {}, $grid_row_empty };
@@ -577,27 +520,26 @@ Page.Search = class Search extends Page.PageUtils {
 		if (pdata.preview.after.length == 25) pdata.preview.after += '&hellip;';
 		
 		// construct our row
-		// ['Job ID', 'Event', 'Filename', 'Preview', 'Matches', 'Job Completed']
 		var nice_file = '';
 		if (pdata.file.match(/^custom\/description/)) {
 			var url = '#Job?id=' + pdata.job;
-			nice_file = this.getNiceFile( 'Job Description', url, 'account-file-text-outline');
+			nice_file = this.getNiceFile( config.ui.titles.job_description, url, 'account-file-text-outline');
 		}
 		else if (pdata.file.match(/^custom\/input\/data/)) {
 			var url = '#Job?id=' + pdata.job;
-			nice_file = this.getNiceFile( 'Input Data', url, 'code-json');
+			nice_file = this.getNiceFile( config.ui.titles.job_input_data, url, 'code-json');
 		}
 		else if (pdata.file.match(/^custom\/data/)) {
 			var url = '#Job?id=' + pdata.job;
-			nice_file = this.getNiceFile( 'Output Data', url, 'code-json');
+			nice_file = this.getNiceFile( config.ui.titles.job_output_data, url, 'code-json');
 		}
-		else if (pdata.file.match(/^custom\/(html|table)/)) {
+		else if (pdata.file.match(/^custom\/(html|table|sections)/)) {
 			var url = '#Job?id=' + pdata.job;
-			nice_file = this.getNiceFile( 'User Content', url, 'account-details');
+			nice_file = this.getNiceFile( config.ui.titles.user_content, url, 'account-details');
 		}
 		else if (pdata.file.match(/^custom\/output/)) {
 			var url = app.base_api_url + '/app/view_job_log?id=' + pdata.job + '&t=' + pdata.token;
-			nice_file = this.getNiceFile( 'Job Output', url, 'file-document-outline');
+			nice_file = this.getNiceFile( config.ui.titles.job_output, url, 'file-document-outline');
 		}
 		else {
 			nice_file = this.getNiceFile( pdata.filename, '/' + pdata.file);
@@ -625,7 +567,13 @@ Page.Search = class Search extends Page.PageUtils {
 		$results.find('div.data_grid').append( html );
 		
 		// update table header (# of matches)
-		$results.find('.data_grid_pagination > div').first().html( commify(jfs.count) + ' ' + pluralize('file', jfs.count) );
+		this.updateJobFileSearchCount($results, jfs.count);
+	}
+	
+	updateJobFileSearchCount($results, count) {
+		// Use the same count templates before and during file streaming.
+		var template = (count == 1) ? config.ui.labels.search_file_count_one : config.ui.labels.search_file_count_many;
+		$results.find('.data_grid_pagination > div').first().html( substitute(template, { count: commify(count) }) );
 	}
 	
 	updateJobFileSearchProgress() {
@@ -652,7 +600,7 @@ Page.Search = class Search extends Page.PageUtils {
 		
 		// we need to know if the search is DONE DONE, or just "hit max done"
 		else if (pdata.hit_max) {
-			var html = '<div class="load_more"><div class="button" onClick="$P().loadMoreFileResults()"><i class="mdi mdi-arrow-down-circle-outline">&nbsp;</i>Load More...</div></div>';
+			var html = `<div class="load_more"><div class="button" onClick="$P().loadMoreFileResults()"><i class="mdi mdi-arrow-down-circle-outline">&nbsp;</i>${config.ui.buttons.load_more}</div></div>`;
 			$results.find('.box_content').append(html).buttonize();
 			this.jobFileSearch.opts.offset = pdata.offset; // resume at last offset
 		}
@@ -671,7 +619,7 @@ Page.Search = class Search extends Page.PageUtils {
 	}
 	
 	receiveResults(resp) {
-		// receive search results
+		// receive job search results
 		var self = this;
 		var $results = this.div.find('#d_search_results');
 		var html = '';
@@ -683,9 +631,8 @@ Page.Search = class Search extends Page.PageUtils {
 		if (resp.rows) this.jobs = resp.rows;
 		
 		var grid_args = {
+			id: 't_search_jobs',
 			resp: resp,
-			cols: ['Job ID', 'Event', 'Category', 'Server', 'Source', 'Tags', 'Completed', 'Elapsed', 'Result'],
-			data_type: 'job',
 			offset: this.args.offset || 0,
 			limit: this.args.limit,
 			class: 'data_grid job_search_grid',
@@ -696,7 +643,7 @@ Page.Search = class Search extends Page.PageUtils {
 		html += '<div class="box">';
 		
 		html += '<div class="box_title">';
-			html += this.getSearchArgs() ? 'Search Results' : 'All Completed Jobs';
+			html += this.getSearchArgs() ? config.ui.titles.search_results : config.ui.titles.all_completed_jobs;
 			html += '<div class="clear"></div>';
 		html += '</div>';
 		
@@ -723,10 +670,10 @@ Page.Search = class Search extends Page.PageUtils {
 			return tds;
 		} );
 		
-		if (this.jobs.length && (app.hasPrivilege('delete_jobs') || !app.isUserLimited())) {
+		if (this.jobs.length && !app.isUserLimited()) {
 			html += '<div style="margin-top: 30px;">';
-			if (app.hasPrivilege('delete_jobs')) html += '<div class="button right danger" style="margin-left:15px;" onClick="$P().do_bulk_delete()"><i class="mdi mdi-trash-can-outline">&nbsp;</i>Delete All...</div>';
-			if (!app.isUserLimited()) html += '<div class="button right secondary" onClick="$P().do_bulk_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i>Export All...</div>';
+			if (app.hasPrivilege('delete_jobs')) html += `<div class="button right danger" style="margin-left:15px;" onClick="$P().do_bulk_delete()"><i class="mdi mdi-trash-can-outline">&nbsp;</i>${config.ui.buttons.delete_all}</div>`;
+			html += `<div class="button right secondary" onClick="$P().do_bulk_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i>${config.ui.buttons.export_all}</div>`;
 			html += '<div class="clear"></div>';
 			html += '</div>';
 		}
@@ -742,7 +689,6 @@ Page.Search = class Search extends Page.PageUtils {
 		var args = this.args;
 		var query = this.getSearchQuery(args);
 		var sopts = { index: 'jobs', query };
-		var title = 'Bulk Export Jobs';
 		
 		switch (args.sort) {
 			case 'id_asc':
@@ -776,7 +722,7 @@ Page.Search = class Search extends Page.PageUtils {
 			break;
 		} // sort
 		
-		this.show_bulk_search_export_dialog(title, sopts);
+		this.show_bulk_search_export_dialog('bulk_export_jobs', sopts);
 	}
 	
 	do_bulk_delete() {
@@ -785,14 +731,15 @@ Page.Search = class Search extends Page.PageUtils {
 		var args = this.args;
 		var query = this.getSearchQuery(args);
 		
-		Dialog.confirmDanger( 'Delete All Jobs', "Are you sure you want to <b>permanently delete</b> all " + commify(total) + " search results?", ['trash-can', 'Delete All'], function(result) {
+		var message = substitute(config.ui.messages.bulk_delete_confirm, { count: commify(total) });
+		Dialog.confirmDanger( 'delete_all_jobs', message, ['trash-can', config.ui.buttons.delete_all_confirm], function(result) {
 			if (!result) return;
 			app.clearError();
-			Dialog.showProgress( 1.0, "Starting Bulk Delete..." );
+			Dialog.showProgress( 1.0, 'start_bulk_delete' );
 			
 			app.api.post( 'app/bulk_search_delete_jobs', { query: query }, function(resp) {
 				Dialog.hideProgress();
-				app.showMessage('success', "Your bulk delete job was started in the background.  You can monitor its progress on the Dashboard.", 8, '#Dashboard');
+				app.showMessage('success', 'bulk_delete_started', 8, '#Dashboard');
 			} ); // api.post
 		} ); // confirm
 	}
@@ -821,34 +768,30 @@ Page.Search = class Search extends Page.PageUtils {
 		html += '<div class="box_content" style="padding-bottom:15px;">';
 		
 		html += this.getFormRow({
-			label: 'Preset Name:',
+			id: 'd_sp_name',
 			content: this.getFormText({
 				id: 'fe_sp_name',
 				spellcheck: 'false',
 				maxlength: 64,
 				value: preset.name || ''
 			}),
-			caption: preset.name ? 'You are editing an existing search preset.' : 'Enter a title for your search preset (this will show in the sidebar).'
+			caption: preset.name ? config.ui.messages.editing_search_preset : config.ui.dom.d_sp_name.caption
 		});
 		
 		// icon
 		html += this.getFormRow({
-			label: 'Custom Icon:',
+			id: 'd_sp_icon',
 			content: this.getFormMenuSingle({
 				id: 'fe_sp_icon',
-				title: 'Select icon for preset',
-				placeholder: 'Select icon for preset...',
-				options: [['', '(None)']].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
-				value: preset.icon || '',
-				// 'data-shrinkwrap': 1
-			}),
-			caption: 'Optionally choose an icon for your search preset.'
+				options: [['', config.ui.menu_bits.generic_none]].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
+				value: preset.icon || ''
+			})
 		});
 		
 		html += '</div>';
 		
-		var title = preset.name ? 'Edit Search Preset' : 'Save Search Preset';
-		var btn = ['floppy', preset.name ? 'Save Changes' : 'Save Preset'];
+		var title = preset.name ? 'edit_search_preset' : 'save_search_preset';
+		var btn = ['floppy', preset.name ? config.ui.buttons.save_changes : config.ui.buttons.save_preset_confirm];
 		
 		Dialog.confirm( title, html, btn, function(result) {
 			if (!result) return;
@@ -857,7 +800,7 @@ Page.Search = class Search extends Page.PageUtils {
 			preset.name = $('#fe_sp_name').val().trim();
 			preset.icon = $('#fe_sp_icon').val();
 			
-			if (!preset.name) return app.badField('#fe_sp_name', "Please enter a name for the search preset before saving.");
+			if (!preset.name) return app.badField('#fe_sp_name');
 			
 			var idx = find_object_idx(app.user.searches, { uri: preset.uri });
 			if (idx > -1) {
@@ -869,7 +812,7 @@ Page.Search = class Search extends Page.PageUtils {
 				app.user.searches.push( preset );
 			}
 			
-			Dialog.showProgress( 1.0, "Saving preset..." );
+			Dialog.showProgress( 1.0, 'save_search_preset' );
 			
 			app.api.post( 'app/user_settings', {
 				searches: app.user.searches
@@ -877,7 +820,7 @@ Page.Search = class Search extends Page.PageUtils {
 			function(resp) {
 				// save complete
 				Dialog.hideProgress();
-				app.showMessage('success', "Your search preset was saved successfully.");
+				app.showMessage('success', 'search_preset_saved');
 				
 				if (!self.active) return; // sanity
 				
@@ -897,15 +840,15 @@ Page.Search = class Search extends Page.PageUtils {
 		if (preset_idx == -1) return; // sanity
 		var preset = app.user.searches[preset_idx];
 		
-		if (preset.uri === 'Search') return app.doError("Sorry, you cannot delete the default search preset.");
+		if (preset.uri === 'Search') return app.doError('delete_default_search_preset');
 		
-		var msg = "Are you sure you want to delete the search preset &ldquo;<b>" + encode_entities(preset.name) + "</b>&rdquo;?  You cannot undo this action.";
+		var msg = substitute(config.ui.messages.delete_search_preset_confirm, { name: encode_entities(preset.name) });
 		
-		Dialog.confirmDanger( 'Delete Search Preset', msg, ['trash-can', 'Delete Preset'], function(result) {
+		Dialog.confirmDanger( 'delete_search_preset', msg, ['trash-can', config.ui.buttons.delete_preset_confirm], function(result) {
 			if (result) {
 				app.user.searches.splice( preset_idx, 1 );
 				
-				Dialog.showProgress( 1.0, "Saving settings..." );
+				Dialog.showProgress( 1.0, 'save_settings' );
 				
 				app.api.post( 'app/user_settings', {
 					searches: app.user.searches
@@ -913,7 +856,7 @@ Page.Search = class Search extends Page.PageUtils {
 				function(resp) {
 					// save complete
 					Dialog.hideProgress();
-					app.showMessage('success', "Your search preset was successfully deleted.");
+					app.showMessage('success', 'search_preset_deleted');
 					
 					if (!self.active) return; // sanity
 					

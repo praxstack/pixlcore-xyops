@@ -41,74 +41,74 @@
 	<div class="sidebar">
 		<div class="title"></div>
 		
-		<div class="section_title sbs_main"><i class="ctrl mdi mdi-chevron-down"></i><i class="icon mdi mdi-home">&nbsp;</i>Main</div>
+		<div class="section_title sbs_main" id="d_st_main"><i class="ctrl mdi mdi-chevron-down"></i><i class="icon mdi mdi-home">&nbsp;</i><span></span></div>
 		<div class="section sbs_main">
-			<a href="#Dashboard" id="tab_Dashboard" class="section_item"><i class="icon mdi mdi-monitor-dashboard">&nbsp;</i>Dashboard</a>
+			<a href="#Dashboard" id="tab_Dashboard" class="section_item"><i class="icon mdi mdi-monitor-dashboard">&nbsp;</i><span></span></a>
 		</div>
 		
-		<div class="section_title sbs_job_searches"><i class="ctrl mdi mdi-chevron-down"></i><i class="icon mdi mdi-account-search-outline">&nbsp;</i>Job Searches</div>
+		<div class="section_title sbs_job_searches" id="d_st_jobsearches"><i class="ctrl mdi mdi-chevron-down"></i><i class="icon mdi mdi-account-search-outline">&nbsp;</i><span></span></div>
 		<div id="d_section_my_job_searches" class="section sbs_job_searches"></div>
 		
-		<div class="section_title sbs_ticket_searches"><i class="ctrl mdi mdi-chevron-down"></i><i class="icon mdi mdi-text-box-search-outline">&nbsp;</i>Ticket Searches</div>
+		<div class="section_title sbs_ticket_searches" id="d_st_ticketsearches"><i class="ctrl mdi mdi-chevron-down"></i><i class="icon mdi mdi-text-box-search-outline">&nbsp;</i><span></span></div>
 		<div id="d_section_my_ticket_searches" class="section sbs_ticket_searches"></div>
 		
-		<div class="section_title sbs_shortcuts"><i class="ctrl mdi mdi-chevron-down"></i><i class="icon mdi mdi-hand-pointing-right">&nbsp;</i>Shortcuts</div>
+		<div class="section_title sbs_shortcuts" id="d_st_shortcuts"><i class="ctrl mdi mdi-chevron-down"></i><i class="icon mdi mdi-hand-pointing-right">&nbsp;</i><span></span></div>
 		<div class="section sbs_shortcuts">
-			<a href="#Events?sub=new" id="tab_NewEvent" class="section_item sbs_scheduler"><i class="icon mdi mdi-calendar-edit-outline">&nbsp;</i>New Event...</a>
-			<a href="#Workflows?sub=new" id="tab_NewWorkflow" class="section_item sbs_scheduler"><i class="icon mdi mdi-clipboard-edit-outline">&nbsp;</i>New Workflow...</a>
-			<a href="#Tickets?sub=new" id="tab_NewTicket" class="section_item sbs_ticket_searches"><i class="icon mdi mdi-text-box-plus-outline">&nbsp;</i>New Ticket...</a>
-			<a href="#Servers?add=1" id="tab_NewServer" class="section_item sbs_monitoring"><i class="icon mdi mdi-server-plus-outline">&nbsp;</i>Add Server...</a>
+			<a href="#Events?sub=new" id="tab_NewEvent" class="section_item sbs_scheduler"><i class="icon mdi mdi-calendar-edit-outline">&nbsp;</i><span></span></a>
+			<a href="#Workflows?sub=new" id="tab_NewWorkflow" class="section_item sbs_scheduler"><i class="icon mdi mdi-clipboard-edit-outline">&nbsp;</i><span></span></a>
+			<a href="#Tickets?sub=new" id="tab_NewTicket" class="section_item sbs_ticket_searches"><i class="icon mdi mdi-text-box-plus-outline">&nbsp;</i><span></span></a>
+			<a href="#Servers?add=1" id="tab_NewServer" class="section_item sbs_monitoring"><i class="icon mdi mdi-server-plus-outline">&nbsp;</i><span></span></a>
 		</div>
 		
-		<div class="section_title sbs_scheduler"><i class="ctrl mdi mdi-chevron-down"></i><i class="icon mdi mdi-calendar-multiple">&nbsp;</i>Scheduler</div>
+		<div class="section_title sbs_scheduler" id="d_st_scheduler"><i class="ctrl mdi mdi-chevron-down"></i><i class="icon mdi mdi-calendar-multiple">&nbsp;</i><span></span></div>
 		<div class="section sbs_scheduler">
-			<a href="#Events" id="tab_Events" class="section_item"><i class="icon mdi mdi-calendar-clock">&nbsp;</i>Events</a>
-			<a href="#Events?plugin=_workflow" id="tab_Workflows" class="section_item"><i class="icon mdi mdi-clipboard-flow-outline">&nbsp;</i>Workflows</a>
-			<a href="#Categories" id="tab_Categories" class="section_item"><i class="icon mdi mdi-folder-multiple-outline">&nbsp;</i>Categories</a>
-			<a href="#Buckets" id="tab_Buckets" class="section_item"><i class="icon mdi mdi-pail-outline">&nbsp;</i>Buckets</a>
-			<a href="#Tags" id="tab_Tags" class="section_item"><i class="icon mdi mdi-tag-multiple-outline">&nbsp;</i>Tags</a>
+			<a href="#Events" id="tab_Events" class="section_item"><i class="icon mdi mdi-calendar-clock">&nbsp;</i><span></span></a>
+			<a href="#Events?plugin=_workflow" id="tab_Workflows" class="section_item"><i class="icon mdi mdi-clipboard-flow-outline">&nbsp;</i><span></span></a>
+			<a href="#Categories" id="tab_Categories" class="section_item"><i class="icon mdi mdi-folder-multiple-outline">&nbsp;</i><span></span></a>
+			<a href="#Buckets" id="tab_Buckets" class="section_item"><i class="icon mdi mdi-pail-outline">&nbsp;</i><span></span></a>
+			<a href="#Tags" id="tab_Tags" class="section_item"><i class="icon mdi mdi-tag-multiple-outline">&nbsp;</i><span></span></a>
 		</div>
 		
-		<div class="section_title sbs_monitoring"><i class="ctrl mdi mdi-chevron-down"></i><i class="icon mdi mdi-camera-outline">&nbsp;</i>Monitoring</div>
+		<div class="section_title sbs_monitoring" id="d_st_monitoring"><i class="ctrl mdi mdi-chevron-down"></i><i class="icon mdi mdi-camera-outline">&nbsp;</i><span></span></div>
 		<div class="section sbs_monitoring">
-			<a href="#Alerts" id="tab_Alerts" class="section_item"><i class="icon mdi mdi-car-brake-alert">&nbsp;</i>Alerts</a>
-			<a href="#Servers" id="tab_Servers" class="section_item"><i class="icon mdi mdi-server">&nbsp;</i>Servers</a>
-			<a href="#Groups" id="tab_Groups" class="section_item"><i class="icon mdi mdi-lan">&nbsp;</i>Groups</a>
-			<a href="#Snapshots" id="tab_Snapshots" class="section_item"><i class="icon mdi mdi-monitor-multiple">&nbsp;</i>Snapshots</a>
+			<a href="#Alerts" id="tab_Alerts" class="section_item"><i class="icon mdi mdi-car-brake-alert">&nbsp;</i><span></span></a>
+			<a href="#Servers" id="tab_Servers" class="section_item"><i class="icon mdi mdi-server">&nbsp;</i><span></span></a>
+			<a href="#Groups" id="tab_Groups" class="section_item"><i class="icon mdi mdi-lan">&nbsp;</i><span></span></a>
+			<a href="#Snapshots" id="tab_Snapshots" class="section_item"><i class="icon mdi mdi-monitor-multiple">&nbsp;</i><span></span></a>
 		</div>
 		
-		<div class="section_title sbs_settings"><i class="ctrl mdi mdi-chevron-down"></i><i class="icon mdi mdi-cogs">&nbsp;</i>Settings</div>
+		<div class="section_title sbs_settings" id="d_st_settings"><i class="ctrl mdi mdi-chevron-down"></i><i class="icon mdi mdi-cogs">&nbsp;</i><span></span></div>
 		<div class="section sbs_settings">
-			<a href="#MyAccount" id="tab_MyAccount" class="section_item"><i class="icon mdi mdi-account">&nbsp;</i>My Account</a>
-			<a href="#MySettings" id="tab_MySettings" class="section_item"><i class="icon mdi mdi-tune-vertical-variant">&nbsp;</i>Preferences</a>
-			<a href="#MySecurity" id="tab_MySecurity" class="section_item"><i class="icon mdi mdi-shield-account">&nbsp;</i>Security Log</a>
+			<a href="#MyAccount" id="tab_MyAccount" class="section_item"><i class="icon mdi mdi-account">&nbsp;</i><span></span></a>
+			<a href="#MySettings" id="tab_MySettings" class="section_item"><i class="icon mdi mdi-tune-vertical-variant">&nbsp;</i><span></span></a>
+			<a href="#MySecurity" id="tab_MySecurity" class="section_item"><i class="icon mdi mdi-shield-account">&nbsp;</i><span></span></a>
 		</div>
 		
 		<div id="d_sidebar_admin_group" style="margin-top:10px">
-			<div class="section_title sbs_admin"><i class="ctrl mdi mdi-chevron-down"></i><i class="icon mdi mdi-lock">&nbsp;</i>Admin</div>
+			<div class="section_title sbs_admin" id="d_st_admin"><i class="ctrl mdi mdi-chevron-down"></i><i class="icon mdi mdi-lock">&nbsp;</i><span></span></div>
 			<div class="section sbs_admin">
-				<a href="#ActivityLog" id="tab_ActivityLog" class="section_item"><i class="icon mdi mdi-history">&nbsp;</i>Activity Log</a>
-				<a href="#AlertSetup" id="tab_AlertSetup" class="section_item"><i class="icon mdi mdi-bell-ring-outline">&nbsp;</i>Alert Setup</a>
-				<a href="#APIKeys" id="tab_APIKeys" class="section_item"><i class="icon mdi mdi-key-chain-variant">&nbsp;</i>API Keys</a>
-				<a href="#Channels" id="tab_Channels" class="section_item"><i class="icon mdi mdi-bullhorn-outline">&nbsp;</i>Channels</a>
-				<a href="#Conductors" id="tab_Conductors" class="section_item"><i class="icon mdi mdi-database">&nbsp;</i>Conductors</a>
-				<a href="#Config" id="tab_Config" class="section_item"><i class="icon mdi mdi-cog">&nbsp;</i>Configuration</a>
-				<a href="#LogViewer" id="tab_LogViewer" class="section_item"><i class="icon mdi mdi-script-text-outline">&nbsp;</i>Log Viewer</a>
-				<a href="#Marketplace" id="tab_Marketplace" class="section_item"><i class="icon mdi mdi-cart-variant">&nbsp;</i>Marketplace</a>
-				<a href="#Monitors" id="tab_Monitors" class="section_item"><i class="icon mdi mdi-chart-areaspline">&nbsp;</i>Monitors</a>
-				<a href="#Plugins" id="tab_Plugins" class="section_item"><i class="icon mdi mdi-power-plug-outline">&nbsp;</i>Plugins</a>
-				<a href="#Secrets" id="tab_Secrets" class="section_item"><i class="icon mdi mdi-shield-lock-outline">&nbsp;</i>Secrets</a>
-				<a href="#System" id="tab_System" class="section_item"><i class="icon mdi mdi-desktop-classic">&nbsp;</i>System</a>
-				<a href="#Users" id="tab_Users" class="section_item"><i class="icon mdi mdi-account">&nbsp;</i>User Accounts</a>
-				<a href="#Roles" id="tab_Roles" class="section_item"><i class="icon mdi mdi-account-group">&nbsp;</i>User Roles</a>
-				<a href="#WebHooks" id="tab_WebHooks" class="section_item"><i class="icon mdi mdi-webhook">&nbsp;</i>Web Hooks</a>
+				<a href="#ActivityLog" id="tab_ActivityLog" class="section_item"><i class="icon mdi mdi-history">&nbsp;</i><span></span></a>
+				<a href="#AlertSetup" id="tab_AlertSetup" class="section_item"><i class="icon mdi mdi-bell-ring-outline">&nbsp;</i><span></span></a>
+				<a href="#APIKeys" id="tab_APIKeys" class="section_item"><i class="icon mdi mdi-key-chain-variant">&nbsp;</i><span></span></a>
+				<a href="#Channels" id="tab_Channels" class="section_item"><i class="icon mdi mdi-bullhorn-outline">&nbsp;</i><span></span></a>
+				<a href="#Conductors" id="tab_Conductors" class="section_item"><i class="icon mdi mdi-database">&nbsp;</i><span></span></a>
+				<a href="#Config" id="tab_Config" class="section_item"><i class="icon mdi mdi-cog">&nbsp;</i><span></span></a>
+				<a href="#LogViewer" id="tab_LogViewer" class="section_item"><i class="icon mdi mdi-script-text-outline">&nbsp;</i><span></span></a>
+				<a href="#Marketplace" id="tab_Marketplace" class="section_item"><i class="icon mdi mdi-cart-variant">&nbsp;</i><span></span></a>
+				<a href="#Monitors" id="tab_Monitors" class="section_item"><i class="icon mdi mdi-chart-areaspline">&nbsp;</i><span></span></a>
+				<a href="#Plugins" id="tab_Plugins" class="section_item"><i class="icon mdi mdi-power-plug-outline">&nbsp;</i><span></span></a>
+				<a href="#Secrets" id="tab_Secrets" class="section_item"><i class="icon mdi mdi-shield-lock-outline">&nbsp;</i><span></span></a>
+				<a href="#System" id="tab_System" class="section_item"><i class="icon mdi mdi-desktop-classic">&nbsp;</i><span></span></a>
+				<a href="#Users" id="tab_Users" class="section_item"><i class="icon mdi mdi-account">&nbsp;</i><span></span></a>
+				<a href="#Roles" id="tab_Roles" class="section_item"><i class="icon mdi mdi-account-group">&nbsp;</i><span></span></a>
+				<a href="#WebHooks" id="tab_WebHooks" class="section_item"><i class="icon mdi mdi-webhook">&nbsp;</i><span></span></a>
 			</div>
 		</div>
 		
-		<div class="section_title sbs_help"><i class="ctrl mdi mdi-chevron-down"></i><i class="icon mdi mdi-help-network-outline">&nbsp;</i>Help</div>
+		<div class="section_title sbs_help" id="d_st_help"><i class="ctrl mdi mdi-chevron-down"></i><i class="icon mdi mdi-help-network-outline">&nbsp;</i><span></span></div>
 		<div class="section sbs_help">
-			<a href="#Docs" id="tab_Docs" class="section_item"><i class="icon mdi mdi-file-document-multiple-outline">&nbsp;</i>Documentation</a>
-			<a href="#Docs/support" id="tab_Support" class="section_item"><i class="icon mdi mdi-lifebuoy">&nbsp;</i>Support</a>
+			<a href="#Docs" id="tab_Docs" class="section_item"><i class="icon mdi mdi-file-document-multiple-outline">&nbsp;</i><span></span></a>
+			<a href="#Docs/support" id="tab_Support" class="section_item"><i class="icon mdi mdi-lifebuoy">&nbsp;</i><span></span></a>
 		</div>
 		
 		<div id="tab_Job" style="display:none"></div>

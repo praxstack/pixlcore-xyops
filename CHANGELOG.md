@@ -1,5 +1,53 @@
 # xyOps Changelog
 
+## Version v1.1.27
+
+> December 26, 2026
+
+- [`7c51a2de`](https://github.com/pixlcore/xyops/commit/7c51a2dedb831822616dfe39d6076961fee01406): Version 1.1.27
+- [`207a8047`](https://github.com/pixlcore/xyops/commit/207a80472a18cbae7e5f55473c9638b83b373003): Fix: Centralize user redaction across server responses and activity logs
+- [`ef35810e`](https://github.com/pixlcore/xyops/commit/ef35810e804302769b4a17992c0f3b2c8ec104cf): Fix: Legacy WebSocket reconnects after conductor upgrades
+
+## Version v1.1.26
+
+> December 26, 2026
+
+- [`ef81d45d`](https://github.com/pixlcore/xyops/commit/ef81d45dbeee2eebf6be45bf434820a6e9602a3e): Version 1.1.26
+- [`bcd41b0d`](https://github.com/pixlcore/xyops/commit/bcd41b0dfae66faf7c52fc85be33564c7500f070): Dep: Bump pixl-server-web to v3.0.8 for multi-part post key parsing fix.
+- [`0a70b874`](https://github.com/pixlcore/xyops/commit/0a70b874627dfa3369b0e891c62338386285d5ef): Fix: Validate job labels in run_event requests
+- [`d26529e6`](https://github.com/pixlcore/xyops/commit/d26529e67be31aaf328cd673e69d8c3c6a5128bd): Fix: Reject reserved object keys in satellite server IDs
+
+## Version v1.1.25
+
+> December 26, 2026
+
+- [`5b57b3f9`](https://github.com/pixlcore/xyops/commit/5b57b3f9fe4228ea31113f13a67be592632d325b): Version 1.1.25
+- [`bf9faba7`](https://github.com/pixlcore/xyops/commit/bf9faba74e402428e0f7acc0fa867f50a9239996): Fix: Simplify Windows xySat install command and direct users to open PowerShell first
+- [`1f152348`](https://github.com/pixlcore/xyops/commit/1f1523483c07e303fe3750023ba6592730e398fa): Fix: Job file search to include new job sections
+- [`6bd4f2ee`](https://github.com/pixlcore/xyops/commit/6bd4f2ee9dd7ce49d5e08691b685c26d638e8e32): Fix: WebSocket login regression and secure CSRF token exchange
+
+## Version v1.1.24
+
+> December 25, 2026
+
+- [`72022c0b`](https://github.com/pixlcore/xyops/commit/72022c0b022b162674e2f66e3d8b91ffc67ab90c): Version 1.1.24
+- [`96d64bcc`](https://github.com/pixlcore/xyops/commit/96d64bcc6de6e6ec92e438a4fffb9ca80df51363): Fix: Escape Docs search queries before embedding them in Markdown
+- [`0b4a1a75`](https://github.com/pixlcore/xyops/commit/0b4a1a752ac77a1ea0e133ea445bad822afa0840): Fix: Reject activity index in bulk_search_export
+- [`8119ec83`](https://github.com/pixlcore/xyops/commit/8119ec834fcd1cb7352d2cb1e14d4732cd6e75e3): Fix: Filter workflow node parameters using trusted Event and plugin declarations
+- [`a9ea200f`](https://github.com/pixlcore/xyops/commit/a9ea200f9634361580e84c6d5ea09406bb8ac958): Feature: Apply xyOps display preferences to charts
+- [`a0662c42`](https://github.com/pixlcore/xyops/commit/a0662c42fb362be1120201205387a5e8bf1fa00a): Fix: Remove legacy parameter expansion to prevent prototype pollution
+- [`26642274`](https://github.com/pixlcore/xyops/commit/26642274e393b7c8a3756d487feffe82a677c463): Fix: Prevent mail directive injection and recursive macro expansion
+- [`5f763ff9`](https://github.com/pixlcore/xyops/commit/5f763ff9c4b2657d5c0e19cf0d933436ea601119): Fix: Restrict terminal bootstrap to the server query parameter
+- [`7e175858`](https://github.com/pixlcore/xyops/commit/7e17585809b062eaf0fb2befe61867d0b3a69d91): Fix: Validate browser WebSocket Origin before session authentication
+- [`c948a727`](https://github.com/pixlcore/xyops/commit/c948a727c03bdf86987df20c8fbb5a0720fcd84c): Fix: Access checks for job and alert ticket templates
+- [`9688e470`](https://github.com/pixlcore/xyops/commit/9688e470578182457073ab3a67ff92db143d0e1e): Fix: Do not allow ticket IDs to be specified for create_ticket.
+- [`44474423`](https://github.com/pixlcore/xyops/commit/44474423347f8702b1cde1d1675537482c74890a): Fix: Use binary byte units and localized pagination digits
+- [`a7ad42ba`](https://github.com/pixlcore/xyops/commit/a7ad42ba3cb8f0e8ab0681b8e298f6952a4c52df): Dep: Remove juice dependency, bring functionality in-house
+- [`dc211381`](https://github.com/pixlcore/xyops/commit/dc2113819bd4691578f5951c4964925e9de60c9d): Feature: Localize: Prepare xyOps for translation
+- [`a2daaa18`](https://github.com/pixlcore/xyops/commit/a2daaa1892e465e41efa9fe1018989c7c138bb57): Fix: Separate stream tokens from server authentication tokens
+- [`caefc11c`](https://github.com/pixlcore/xyops/commit/caefc11c7ccdb7efac63cefbbdbb1cd7c1934e61): Fix: Prevent alert actions from overriding locked plugin parameters
+- [`23a5cda8`](https://github.com/pixlcore/xyops/commit/23a5cda88998fb82d257d0055d967c0721fbf81e): Fix: Stored XSS in Activity Log server warnings
+
 ## Version v1.1.23
 
 > December 18, 2026

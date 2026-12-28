@@ -19,8 +19,7 @@ Page.Docs = class Docs extends Page.PageUtils {
 		if (!args.sub) args.sub = 'index';
 		this.args = args;
 		
-		app.setWindowTitle('Documentation');
-		app.setHeaderTitle( '<i class="mdi mdi-file-document-multiple-outline">&nbsp;</i>' + config.name + ' Documentation' );
+		this.setDocsHeader('documentation');
 		app.showSidebar(true);
 		
 		// Calling page: Docs: {"sub":"hosting/key-rotation"}
@@ -38,6 +37,14 @@ Page.Docs = class Docs extends Page.PageUtils {
 		return true;
 	}
 	
+	setDocsHeader(key) {
+		// The page header includes the configured app name.
+		var nav = config.ui.nav[key];
+		var title = substitute(nav.title, { app: encode_entities(config.name) });
+		app.setWindowTitle(config.ui.titles[key]);
+		app.setHeaderTitle( `<i class="mdi mdi-${nav.icon}">&nbsp;</i>${title}` );
+	}
+	
 	receive_doc(resp) {
 		// receive raw markdown from server, render it client-side
 		var args = this.args;
@@ -46,42 +53,43 @@ Page.Docs = class Docs extends Page.PageUtils {
 		
 		// grab title from first level-1 header
 		var re_first_header = /^\#\s+([^\n]+)\n/;
-		text.match(re_first_header);
-		var title = RegExp.$1 || 'No Title';
+		var header = text.match(re_first_header);
+		var title = header ? header[1] : config.ui.titles.untitled_document;
+		var title_html = header ? encode_entities(title) : title;
 		text = text.replace(re_first_header, '').trim();
 		
 		// header nav
 		if (args.doc == 'index') {
-			app.setWindowTitle('Documentation');
-			app.setHeaderTitle( '<i class="mdi mdi-file-document-multiple-outline">&nbsp;</i>' + config.name + ' Documentation' );
+			this.setDocsHeader('documentation');
 			app.highlightTab( 'Docs' );
 		}
 		else if (args.doc == 'support') {
-			app.setWindowTitle('Support');
-			app.setHeaderTitle( '<i class="mdi mdi-lifebuoy">&nbsp;</i>' + config.name + ' Support' );
+			this.setDocsHeader('support');
 			app.highlightTab( 'Support' );
 		}
 		else {
-			app.setWindowTitle( title + ' | Documentation' );
+			app.setWindowTitle( substitute(config.ui.titles.documentation_article, { title }) );
 			app.setHeaderNav([
-				{ icon: 'file-document-multiple-outline', loc: '#Docs', title: 'Docs' },
-				{ icon: 'file-document-outline', title: title }
+				'docs_index',
+				{ icon: 'file-document-outline', title: title_html }
 			]);
 			app.highlightTab( 'Docs' );
 		}
 		
 		// table of contents
 		var toc = this.getTableOfContents(text);
-		if (toc) text = `## Table of Contents\n\n` + toc + `\n` + text;
+		if (toc) text = `<h2 id="table-of-contents">${config.ui.titles.table_of_contents}</h2>\n\n${toc}\n${text}`;
 		
 		html += '<div class="box">';
 		
 		html += '<div class="box_title doc">';
-			html += title;
-			html += '<div class="box_title_widget" style="overflow:visible"><i class="mdi mdi-magnify" onClick="$(\'#fe_doc_search\').focus()">&nbsp;</i><input type="text" id="fe_doc_search" placeholder="Search docs..."/></div>';
+			html += title_html;
+			html += '<div class="box_title_widget" style="overflow:visible"><i class="mdi mdi-magnify" onClick="$(\'#fe_doc_search\').focus()">&nbsp;</i>';
+			html += this.getFormText({ type: 'text', id: 'fe_doc_search' });
+			html += '</div>';
 			html += '<div class="clear"></div>';
 			if (!['index', 'support'].includes(args.doc)) {
-				html += '<div class="box_subtitle"><a href="#Docs">&laquo; Back to Document Index</a></div>';
+				html += `<div class="box_subtitle"><a href="#Docs">${config.ui.links.back_to_doc_index}</a></div>`;
 			}
 		html += '</div>';
 		
@@ -200,7 +208,8 @@ Page.Docs = class Docs extends Page.PageUtils {
 		
 		elem.find('div.markdown-body').find('h1, h2, h3, h4, h5, h6').each( function() {
 			var $this = $(this);
-			var id = $this.text().trim().replace(/\W+/g, '-').toLowerCase();
+			// The generated table of contents has a stable anchor in every language.
+			var id = $this.attr('id') || $this.text().trim().replace(/\W+/g, '-').toLowerCase();
 			$this.attr('id', id);
 			$this.addClass('heading').prepend( '<a href="#Docs/' + doc + '/' + id + '" class="anchor"><i class="mdi mdi-link-variant"></i></a>' );
 			if (anchor && (id == anchor) && !pre_scrolled) this.scrollIntoView(true);
@@ -219,7 +228,7 @@ Page.Docs = class Docs extends Page.PageUtils {
 			$this.data('raw', text);
 			if (text.match(/^\s*\{[\S\s]+\}\s*$/)) this.classList.add('language-json');
 			if (this.classList.length) hljs.highlightElement(this);
-			$this.after(`<div class="copy_icon" title="Copy to Clipboard" onClick="$P().copyCode(this)"><i class="mdi mdi-clipboard-text-outline"></i></div>`);
+			$this.after(`<div class="copy_icon" title="${encode_attrib_entities(config.ui.tooltips.copy_to_clipboard)}" onClick="$P().copyCode(this)"><i class="mdi mdi-clipboard-text-outline"></i></div>`);
 		});
 	}
 	
@@ -227,7 +236,7 @@ Page.Docs = class Docs extends Page.PageUtils {
 		// copy code block to clipboard
 		var $code = $(elem).closest('pre').find('> code');
 		copyToClipboard( $code.data('raw') );
-		app.showMessage('info', "Code snippet copied to clipboard.");
+		app.showMessage('info', 'code_snippet_copied');
 	}
 	
 	wrapTables(elem) {

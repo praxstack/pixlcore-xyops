@@ -52,12 +52,12 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 			if (!icon) icon = 'magnify';
 			
 			app.setWindowTitle( preset.name );
-			app.setHeaderTitle( '<i class="mdi mdi-' + icon + '">&nbsp;</i>' + preset.name );
+			app.setHeaderTitle( '<i class="mdi mdi-' + icon + '">&nbsp;</i>' + encode_entities(preset.name) );
 		}
 		else {
 			// default search
-			app.setWindowTitle('Ticket Search');
-			app.setHeaderTitle( '<i class="mdi mdi-text-box-search-outline">&nbsp;</i>Ticket Search' );
+			app.setWindowTitle('ticket_search_page');
+			app.setHeaderTitle('ticket_search_page');
 		}
 		
 		var html = '';
@@ -68,7 +68,11 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 			html += '<div class="search_box" role="search">';
 				html += '<i class="mdi mdi-magnify" onClick="$(\'#fe_s_query\').focus()">&nbsp;</i>';
 				// html += '<div class="search_help"><a href="http://source.dev.ca.admission.net/doc/codepress/#searching" target="_blank">Search Help<i class="mdi mdi-open-in-new"></i></a></div>';
-				html += '<input type="text" id="fe_s_query" maxlength="128" placeholder="Enter search query..." value="' + escape_text_field_value(args.query || '') + '">';
+				html += this.getFormText({
+					id: 'fe_s_query',
+					maxlength: 128,
+					value: args.query || ''
+				});
 			html += '</div>';
 			
 			// options
@@ -77,12 +81,10 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 				// type
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-text-box-multiple-outline">&nbsp;</i>Type:',
+						id: 'd_s_type',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_type',
-							title: 'Select Type',
-							placeholder: 'All Types',
-							options: [['', 'Any Type']].concat( config.ui.ticket_types ),
+							options: [['', config.ui.menu_bits.any_type]].concat( config.ui.menus.ticket_types ),
 							value: args.type || '',
 							'data-shrinkwrap': 1
 						})
@@ -92,12 +94,10 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 				// assigned (single for search)
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-account-supervisor">&nbsp;</i>Assigned To:',
+						id: 'd_s_assignee',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_assignee',
-							title: 'Select Assignee',
-							placeholder: 'Any User',
-							options: [['', 'Any User']].concat( app.users.map( function(user) { 
+							options: [['', config.ui.menu_bits.any_user]].concat( app.users.map( function(user) { 
 								return { 
 									id: user.username, 
 									title: user.full_name,
@@ -113,12 +113,10 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 				// username
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-account-supervisor">&nbsp;</i>Author:',
+						id: 'd_s_username',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_username',
-							title: 'Select Username',
-							placeholder: 'Any User',
-							options: [['', 'Any User']].concat( app.users.map( function(user) { 
+							options: [['', config.ui.menu_bits.any_user]].concat( app.users.map( function(user) { 
 								return { 
 									id: user.username, 
 									title: user.full_name,
@@ -134,12 +132,10 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 				// status
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-label-multiple-outline">&nbsp;</i>Status:',
+						id: 'd_s_status',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_status',
-							title: 'Select Status',
-							placeholder: 'Any Status',
-							options: [['', 'Any Status']].concat( config.ui.ticket_statuses ),
+							options: [['', config.ui.menu_bits.any_status]].concat( config.ui.menus.ticket_statuses ),
 							value: args.status || '',
 							'data-shrinkwrap': 1
 						})
@@ -149,12 +145,10 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 				// category
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-folder-open-outline">&nbsp;</i>Category:',
+						id: 'd_s_category',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_category',
-							title: 'Select Category',
-							placeholder: 'All Categories',
-							options: [['', 'Any Category']].concat( app.categories ),
+							options: [['', config.ui.menu_bits.any_category]].concat( app.categories ),
 							value: args.category || '',
 							default_icon: 'folder-open-outline',
 							'data-shrinkwrap': 1
@@ -165,12 +159,10 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 				// server
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-router-network">&nbsp;</i>Server:',
+						id: 'd_s_server',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_server',
-							title: 'Select Server',
-							placeholder: 'All Servers',
-							options: [['', 'Any Server']].concat( this.getCategorizedServers(true) ),
+							options: [['', config.ui.menu_bits.any_server]].concat( this.getCategorizedServers(true) ),
 							value: args.server || '',
 							default_icon: 'router-network',
 							'data-shrinkwrap': 1
@@ -181,11 +173,9 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 				// tags
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-tag-multiple-outline">&nbsp;</i>Tags:',
+						id: 'd_s_tags',
 						content: this.getFormMenuMulti({
 							id: 'fe_s_tags',
-							title: 'Select Tags',
-							placeholder: 'Any Tag',
 							options: app.tags,
 							values: args.tags ? args.tags.split(/\,\s*/) : [],
 							default_icon: 'tag-outline',
@@ -196,15 +186,14 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 				
 				// date
 				html += '<div class="form_cell">';
-					var date_items = config.ui.date_range_menu_items;
+					var date_items = config.ui.menus.date_range_menu_items;
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-calendar-multiple">&nbsp;</i>Date Range:',
+						id: 'd_s_date',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_date',
-							title: 'Date Range',
 							options: date_items.map( function(item) { 
 								return item[0] ? { id: item[0], title: item[1], icon: 'calendar-range' } : item; 
-							} ).concat([ { id: 'custom', title: 'Custom...', icon: 'cog-outline' } ]),
+							} ).concat([ { id: 'custom', title: config.ui.menu_bits.custom_date, icon: 'cog-outline' } ]),
 							value: args.date,
 							'data-shrinkwrap': 1
 						})
@@ -213,16 +202,10 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 				
 				// sort
 				html += '<div class="form_cell">';
-					var sort_items = [
-						{ id: 'date_desc', title: 'Newest on Top', icon: 'sort-descending' },
-						{ id: 'date_asc', title: 'Oldest on Top', icon: 'sort-ascending' }
-					];
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-sort">&nbsp;</i>Sort Results:',
+						id: 'd_s_sort',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_sort',
-							title: 'Sort Results',
-							options: sort_items,
 							value: args.sort,
 							'data-shrinkwrap': 1
 						})
@@ -234,15 +217,15 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		// buttons at bottom
 		html += '<div class="box_buttons" style="padding:0">';
 			// html += '<div class="search_help"><a href="http://source.dev.ca.admission.net/doc/codepress/#searching" target="_blank">Search Help<i class="mdi mdi-open-in-new"></i></a></div>';
-			html += '<div id="btn_search_opts" class="button phone_collapse" onClick="$P().toggleSearchOpts()"><i>&nbsp;</i><span>Options<span></div>';
-			html += '<div id="btn_s_reset" class="button phone_collapse" style="display:none" onClick="$P().resetFilters()"><i class="mdi mdi-undo-variant">&nbsp;</i>Reset</div>';
+			html += `<div id="btn_search_opts" class="button phone_collapse" onClick="$P().toggleSearchOpts()"><i>&nbsp;</i><span>${config.ui.buttons.options}</span></div>`;
+			html += `<div id="btn_s_reset" class="button phone_collapse" style="display:none" onClick="$P().resetFilters()"><i class="mdi mdi-undo-variant">&nbsp;</i>${config.ui.buttons.reset}</div>`;
 			
 			if (preset) {
-				html += '<div class="button danger phone_collapse" onClick="$P().doDeletePreset()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>Delete Preset...</span></div>';
+				html += `<div class="button danger phone_collapse" onClick="$P().doDeletePreset()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>${config.ui.buttons.delete_preset}</span></div>`;
 			}
-			html += '<div id="btn_s_save" class="button secondary phone_collapse" onClick="$P().doSavePreset()"><i class="mdi mdi-floppy">&nbsp;</i><span>' + (preset ? 'Edit' : 'Save') + ' Preset...</span></div>';
+			html += `<div id="btn_s_save" class="button secondary phone_collapse" onClick="$P().doSavePreset()"><i class="mdi mdi-floppy">&nbsp;</i><span>${preset ? config.ui.buttons.edit_preset : config.ui.buttons.save_preset}</span></div>`;
 			// html += '<div class="button" id="btn_s_download" onClick="$P().doDownload()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i>Download All...</div>';
-			html += '<div class="button primary" onClick="$P().navSearch(true)"><i class="mdi mdi-magnify">&nbsp;</i>Search</div>';
+			html += `<div class="button primary" onClick="$P().navSearch(true)"><i class="mdi mdi-magnify">&nbsp;</i>${config.ui.buttons.search}</div>`;
 			// html += '<div class="clear"></div>';
 		html += '</div>'; // box_buttons
 		
@@ -461,9 +444,9 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		if (resp.rows) this.tickets = resp.rows;
 		
 		var grid_args = {
+			id: 't_ticket_search',
 			resp: resp,
-			cols: ['#', 'Subject', 'Type', 'Status', 'Assignees', 'Tags', 'Created', 'Actions'],
-			data_type: 'ticket',
+			class: 'data_grid ticket_grid',
 			offset: this.args.offset || 0,
 			limit: this.args.limit,
 			pagination_link: '$P().searchPaginate',
@@ -473,7 +456,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		html += '<div class="box">';
 		
 		html += '<div class="box_title">';
-			html += this.getSearchArgs() ? 'Search Results' : 'All Tickets';
+			html += this.getSearchArgs() ? config.ui.titles.search_results : config.ui.titles.all_tickets;
 			html += '<div class="clear"></div>';
 		html += '</div>';
 		
@@ -481,8 +464,8 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		
 		html += this.getPaginatedGrid( grid_args, function(ticket, idx) {
 			var actions = [
-				'<a href="#' + ticket.num + '"><b>View</b></a>',
-				'<button class="link" onClick="$P().delete_ticket('+idx+')"><b>Delete</b></button>'
+				'<a href="#' + ticket.num + '"><b>' + config.ui.links.view + '</b></a>',
+				'<button class="link" onClick="$P().delete_ticket('+idx+')"><b>' + config.ui.links.delete + '</b></button>'
 			];
 			
 			return [
@@ -503,13 +486,13 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		if (!app.isUserLimited() || (this.tickets.length && app.hasPrivilege('delete_tickets')) || app.hasPrivilege('create_tickets')) {
 			html += '<div class="box_buttons">';
 				if (!app.isUserLimited()) {
-					html += '<div class="button secondary mobile_collapse" onClick="$P().do_bulk_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export All...</span></div>';
+					html += `<div class="button secondary mobile_collapse" onClick="$P().do_bulk_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>${config.ui.buttons.export_all}</span></div>`;
 				}
 				if (this.tickets.length && app.hasPrivilege('delete_tickets')) {
-					html += '<div class="button danger mobile_collapse" onClick="$P().do_bulk_delete()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>Delete All...</span></div>';
+					html += `<div class="button danger mobile_collapse" onClick="$P().do_bulk_delete()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>${config.ui.buttons.delete_all}</span></div>`;
 				}
 				if (app.hasPrivilege('create_tickets')) {
-					html += '<div class="button default" id="btn_new" onClick="$P().do_new_ticket_from_list()"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>New Ticket...</span></div>';
+					html += `<div class="button default" id="btn_new" onClick="$P().do_new_ticket_from_list()"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>${config.ui.buttons.new_ticket}</span></div>`;
 				}
 			html += '</div>'; // box_buttons
 		}
@@ -531,7 +514,6 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		var args = this.args;
 		var query = this.getSearchQuery(args);
 		var sopts = { index: 'tickets', query };
-		var title = 'Bulk Export Tickets';
 		
 		switch (args.sort) {
 			case 'date_asc':
@@ -545,7 +527,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 			break;
 		} // sort
 		
-		this.show_bulk_search_export_dialog(title, sopts);
+		this.show_bulk_search_export_dialog('bulk_export_tickets', sopts);
 	}
 	
 	do_bulk_delete() {
@@ -554,14 +536,15 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		var args = this.args;
 		var query = this.getSearchQuery(args);
 		
-		Dialog.confirmDanger( 'Delete All Tickets', "Are you sure you want to <b>permanently delete</b> all " + commify(total) + " search results?", ['trash-can', 'Delete All'], function(result) {
+		var message = substitute(config.ui.messages.bulk_delete_confirm, { count: commify(total) });
+		Dialog.confirmDanger( 'delete_all_tickets', message, ['trash-can', config.ui.buttons.delete_all_confirm], function(result) {
 			if (!result) return;
 			app.clearError();
-			Dialog.showProgress( 1.0, "Starting Bulk Delete..." );
+			Dialog.showProgress( 1.0, 'start_bulk_delete' );
 			
 			app.api.post( 'app/bulk_search_delete_tickets', { query: query }, function(resp) {
 				Dialog.hideProgress();
-				app.showMessage('success', "Your bulk delete job was started in the background.  You can monitor its progress on the Dashboard.", 8, '#Dashboard');
+				app.showMessage('success', 'bulk_delete_started', 8, '#Dashboard');
 			} ); // api.post
 		} ); // confirm
 	}
@@ -596,57 +579,50 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		html += '<div class="box_content" style="padding-bottom:15px;">';
 		
 		html += this.getFormRow({
-			label: 'Preset Name:',
+			id: 'd_sp_name',
 			content: this.getFormText({
 				id: 'fe_sp_name',
 				spellcheck: 'false',
 				maxlength: 64,
 				value: preset.name || ''
 			}),
-			caption: preset.name ? 'You are editing an existing search preset.' : 'Enter a title for your search preset (this will show in the sidebar).'
+			caption: preset.name ? config.ui.messages.editing_search_preset : config.ui.dom.d_sp_name.caption
 		});
 		
 		// icon
 		html += this.getFormRow({
-			label: 'Custom Icon:',
+			id: 'd_sp_icon',
 			content: this.getFormMenuSingle({
 				id: 'fe_sp_icon',
-				title: 'Select icon for preset',
-				placeholder: 'Select icon for preset...',
-				options: [['', '(None)']].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
+				options: [['', config.ui.menu_bits.generic_none]].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
 				value: preset.icon || '',
 				// 'data-shrinkwrap': 1
-			}),
-			caption: 'Optionally choose an icon for your search preset, which will show in the sidebar.'
+			})
 		});
 		
 		// color
 		html += this.getFormRow({
-			label: 'Highlight Color:',
+			id: 'd_sp_color',
 			content: this.getFormMenuSingle({
 				id: 'fe_sp_color',
-				title: "Select Highlight Color",
-				options: config.ui.category_colors,
+				options: config.ui.menus.category_colors,
 				value: preset.color || ''
-			}),
-			caption: 'Optionally select a highlight color for the preset, which will show only if search results are found.'
+			})
 		});
 		
 		// count
 		html += this.getFormRow({
-			label: 'Show Count:',
+			id: 'd_sp_count',
 			content: this.getFormCheckbox({
 				id: 'fe_sp_count',
-				label: 'Show Count in Sidebar',
 				checked: !!preset.count
-			}),
-			caption: 'Optionally show the search result count in the sidebar.'
+			})
 		});
 		
 		html += '</div>';
 		
-		var title = preset.name ? 'Edit Search Preset' : 'Save Search Preset';
-		var btn = ['floppy', preset.name ? 'Save Changes' : 'Save Preset'];
+		var title = preset.name ? 'edit_search_preset' : 'save_search_preset';
+		var btn = ['floppy', preset.name ? config.ui.buttons.save_changes : config.ui.buttons.save_preset_confirm];
 		
 		Dialog.confirm( title, html, btn, function(result) {
 			if (!result) return;
@@ -657,7 +633,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 			preset.count = $('#fe_sp_count').is(':checked');
 			preset.color = $('#fe_sp_color').val();
 			
-			if (!preset.name) return app.badField('#fe_sp_name', "Please enter a name for the search preset before saving.");
+			if (!preset.name) return app.badField('#fe_sp_name');
 			if (preset.color == 'plain') preset.color = '';
 			
 			var idx = find_object_idx(app.user.searches, { uri: preset.uri });
@@ -670,7 +646,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 				app.user.searches.push( preset );
 			}
 			
-			Dialog.showProgress( 1.0, "Saving preset..." );
+			Dialog.showProgress( 1.0, 'save_search_preset' );
 			
 			app.api.post( 'app/user_settings', {
 				searches: app.user.searches
@@ -678,7 +654,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 			function(resp) {
 				// save complete
 				Dialog.hideProgress();
-				app.showMessage('success', "Your search preset was saved successfully.");
+				app.showMessage('success', 'search_preset_saved');
 				
 				// delete item from cache
 				delete app.ticketCountCache[ preset.uri ];
@@ -701,15 +677,15 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		if (preset_idx == -1) return; // sanity
 		var preset = app.user.searches[preset_idx];
 		
-		if (preset.uri === 'Tickets') return app.doError("Sorry, you cannot delete the default ticket search preset.");
+		if (preset.uri === 'Tickets') return app.doError('delete_default_search_preset');
 		
-		var msg = "Are you sure you want to delete the ticket search preset &ldquo;<b>" + encode_entities(preset.name) + "</b>&rdquo;?  You cannot undo this action.";
+		var msg = substitute(config.ui.messages.delete_search_preset_confirm, { name: encode_entities(preset.name) });
 		
-		Dialog.confirmDanger( 'Delete Search Preset', msg, ['trash-can', 'Delete Preset'], function(result) {
+		Dialog.confirmDanger( 'delete_search_preset', msg, ['trash-can', config.ui.buttons.delete_preset_confirm], function(result) {
 			if (result) {
 				app.user.searches.splice( preset_idx, 1 );
 				
-				Dialog.showProgress( 1.0, "Saving settings..." );
+				Dialog.showProgress( 1.0, 'save_settings' );
 				
 				app.api.post( 'app/user_settings', {
 					searches: app.user.searches
@@ -717,7 +693,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 				function(resp) {
 					// save complete
 					Dialog.hideProgress();
-					app.showMessage('success', "Your search preset was successfully deleted.");
+					app.showMessage('success', 'search_preset_deleted');
 					
 					// delete item from cache
 					delete app.ticketCountCache[ preset.uri ];
@@ -738,7 +714,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 	gosub_new(args) {
 		// create new ticket
 		var html = '';
-		app.setWindowTitle( "New Ticket" );
+		app.setWindowTitle('new_ticket');
 		app.setHeaderNav([ 'ticket_search', 'new_ticket' ]);
 		app.highlightTab( 'NewTicket' );
 		
@@ -746,7 +722,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'New Ticket';
+			html += config.ui.titles.new_ticket;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
@@ -782,8 +758,8 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button" onClick="$P().cancel_ticket_edit()">Cancel</div>';
-			html += '<div class="button save" onClick="$P().do_new_ticket()"><i class="mdi mdi-floppy">&nbsp;</i>Create Ticket</div>';
+			html += `<div class="button" onClick="$P().cancel_ticket_edit()">${config.ui.buttons.cancel}</div>`;
+			html += `<div class="button save" onClick="$P().do_new_ticket()"><i class="mdi mdi-floppy">&nbsp;</i>${config.ui.buttons.create_ticket}</div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -813,7 +789,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		
 		this.ticket = ticket;
 		
-		Dialog.showProgress( 1.0, "Creating Ticket..." );
+		Dialog.showProgress( 1.0, 'create_ticket' );
 		app.api.post( 'app/create_ticket', ticket, this.new_ticket_finish.bind(this) );
 	}
 	
@@ -828,16 +804,20 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		// Note: We MUST nav to the ticket id here, as the rest is being indexed in the background
 		$('.button.save').removeClass('primary');
 		Nav.go('Tickets?id=' + this.ticket.id);
-		app.showMessage('success', "The new ticket was created successfully.");
+		app.showMessage('success', 'ticket_created');
 	}
 	
 	show_delete_ticket_dialog() {
 		// show dialog confirming ticket delete action
 		var self = this;
 		
-		Dialog.confirmDanger( 'Delete Ticket', "Are you sure you want to <b>permanently delete</b> ticket #" + this.ticket.num + " (&ldquo;" + strip_html(this.ticket.subject) + "&rdquo;)?  There is no way to undo this action.", 'Delete', function(result) {
+		var message = substitute(config.ui.messages.ticket_delete_confirm, {
+			number: this.ticket.num,
+			subject: encode_entities(strip_html(this.ticket.subject))
+		});
+		Dialog.confirmDanger( 'delete_ticket', message, config.ui.buttons.delete_confirm, function(result) {
 			if (result) {
-				Dialog.showProgress( 1.0, "Deleting Ticket..." );
+				Dialog.showProgress( 1.0, 'delete_ticket' );
 				app.api.post( 'app/delete_ticket', self.ticket, self.delete_ticket_finish.bind(self) );
 			}
 		} );
@@ -849,7 +829,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		Dialog.hideProgress();
 		
 		app.cacheBust = hires_time_now();
-		app.showMessage('success', "Ticket #" + this.ticket.num + " was deleted successfully.");
+		app.showMessage('success', substitute(config.ui.messages.ticket_deleted, { number: this.ticket.num }));
 		
 		$('.button.save').removeClass('primary');
 		if (this.args.sub == 'search') Nav.go( this.selfNav({}), 'force' );
@@ -886,7 +866,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 			id: 'd_nt_type',
 			content: this.getFormMenuSingle({
 				id: 'fe_nt_type',
-				options: config.ui.ticket_types,
+				options: config.ui.menus.ticket_types,
 				value: ticket.type || '',
 				// 'data-shrinkwrap': 1
 			})
@@ -897,7 +877,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 			id: 'd_nt_status',
 			content: this.getFormMenuSingle({
 				id: 'fe_nt_status',
-				options: config.ui.ticket_statuses,
+				options: config.ui.menus.ticket_statuses,
 				value: ticket.status || '',
 				// 'data-shrinkwrap': 1
 			})
@@ -908,7 +888,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 			id: 'd_nt_category',
 			content: this.getFormMenuSingle({
 				id: 'fe_nt_category',
-				options: app.isCategoryLimited() ? this.getCategoriesForMenu() : [['', '(None)']].concat( this.getCategoriesForMenu() ),
+				options: app.isCategoryLimited() ? this.getCategoriesForMenu() : [['', config.ui.menu_bits.generic_none]].concat( this.getCategoriesForMenu() ),
 				value: ticket.category || '',
 				default_icon: 'folder-open-outline',
 				// 'data-shrinkwrap': 1
@@ -920,7 +900,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 			id: 'd_nt_server',
 			content: this.getFormMenuSingle({
 				id: 'fe_nt_server',
-				options: [['', '(None)']].concat( this.getCategorizedServers(true) ),
+				options: [['', config.ui.menu_bits.generic_none]].concat( this.getCategorizedServers(true) ),
 				value: ticket.server || '',
 				default_icon: 'router-network',
 				// 'data-shrinkwrap': 1
@@ -1048,10 +1028,10 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		ticket.tags = this.div.find('#fe_nt_tags').val();
 		
 		if (!ticket.subject.length) {
-			return app.badField('#fe_nt_subject', "Please enter a subject line for the ticket.");
+			return app.badField('#fe_nt_subject');
 		}
 		if (!ticket.body.length) {
-			return app.doError("Please enter some body text for the ticket.");
+			return app.doError('ticket_body_required');
 		}
 		
 		return ticket;
@@ -1072,7 +1052,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 	render_header() {
 		// render header icon, text and ticket status
 		var ticket = this.ticket;
-		var status_def = find_object(config.ui.ticket_statuses, { id: ticket.status }) || { color: 'gray', title: ucfirst(ticket.status) };
+		var status_def = find_object(config.ui.menus.ticket_statuses, { id: ticket.status }) || { color: 'gray', title: ucfirst(ticket.status) };
 		var is_overdue = false;
 		
 		if ((ticket.status == 'open') && ticket.due && (ticket.due < app.epoch)) {
@@ -1081,9 +1061,9 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		
 		app.setHeaderNav([
 			'ticket_search',
-			{ icon: 'text-box-outline', title: 'Ticket #' + ticket.num },
+			{ icon: 'text-box-outline', title: substitute(config.ui.nav.ticket_number.title, { number: ticket.num }) },
 			{ type: 'badge', ...status_def },
-			is_overdue ? { type: 'badge', color: 'yellow', icon: 'calendar-alert', title: 'Overdue' } : null
+			is_overdue ? 'ticket_overdue_badge' : null
 		]);
 	}
 	
@@ -1094,13 +1074,13 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		var ticket = this.ticket = resp.data || resp.ticket;
 		
 		if (resp.code) {
-			app.doError("Ticket not found (perhaps it was deleted)");
-			html += '<div class="inline_page_message">No ticket to display.</div>';
+			app.doError('ticket_not_found');
+			html += `<div class="inline_page_message">${config.ui.messages.no_ticket_to_display}</div>`;
 			this.div.html( html );
 			return;
 		}
 		
-		app.setWindowTitle( "Ticket #" + ticket.num + ": " + ticket.subject );
+		app.setWindowTitle( substitute(config.ui.titles.ticket_window, { number: ticket.num, subject: ticket.subject }) );
 		history.replaceState( null, '', '#' + ticket.num );
 		this.render_header();
 		
@@ -1113,7 +1093,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 					// Subjects are plain labels; also discard partial tags in older tickets.
 					html += '<div class="btg_title">' + strip_html(ticket.subject) + '</div>';
 					html += '<div class="btg_buttons">';
-						html += '<div class="button secondary" onClick="$P().prep_edit_ticket_body()"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>Edit Ticket...</div>';
+						html += `<div class="button secondary" onClick="$P().prep_edit_ticket_body()"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>${config.ui.buttons.edit_ticket}</div>`;
 					html += '</div>';
 				html += '</div>';
 				html += '<div class="message_body">' + body + '</div>';
@@ -1130,152 +1110,125 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		// type
 		html += '<div class="form_cell">';
 		html += this.getFormRow({
-			label: 'Type:',
+			id: 'd_et_type',
 			content: this.getFormMenuSingle({
 				id: 'fe_et_type',
-				title: 'Select type of ticket',
-				placeholder: 'Select type of ticket...',
-				options: config.ui.ticket_types,
+				options: config.ui.menus.ticket_types,
 				value: ticket.type || '',
 				'data-shrinkwrap': 1
-			}),
-			caption: 'Select the type for the ticket.'
+			})
 		});
 		html += '</div>';
 		
 		// status
 		html += '<div class="form_cell">';
 		html += this.getFormRow({
-			label: 'Status:',
+			id: 'd_et_ticket_status',
 			content: this.getFormMenuSingle({
 				id: 'fe_et_status',
-				title: 'Select status for ticket',
-				placeholder: 'Select status for ticket...',
-				options: config.ui.ticket_statuses,
+				options: config.ui.menus.ticket_statuses,
 				value: ticket.status || '',
 				'data-shrinkwrap': 1
-			}),
-			caption: 'Set the ticket status.'
+			})
 		});
 		html += '</div>';
 		
 		// assignees
 		html += '<div class="form_cell">';
 		html += this.getFormRow({
-			label: 'Assignees:',
+			id: 'd_et_assignees',
 			content: this.getFormMenuMulti({
 				id: 'fe_et_assignees',
-				title: 'Select assignees for ticket',
-				placeholder: 'Select assignees...',
 				options: app.users.map( function(user) { return { id: user.username, title: user.full_name, icon: user.icon || 'account' }; } ),
 				values: ticket.assignees,
 				auto_add: true,
 				'data-shrinkwrap': 1
-			}),
-			caption: 'Select the user(s) responsible for the ticket.'
+			})
 		});
 		html += '</div>';
 		
 		// category
 		html += '<div class="form_cell">';
 		html += this.getFormRow({
-			label: 'Category:',
+			id: 'd_et_category',
 			content: this.getFormMenuSingle({
 				id: 'fe_et_category',
-				title: 'Select category for ticket',
-				placeholder: 'Select category for ticket...',
-				options: app.isCategoryLimited() ? this.getCategoriesForMenu() : [['', '(None)']].concat( this.getCategoriesForMenu() ),
+				options: app.isCategoryLimited() ? this.getCategoriesForMenu() : [['', config.ui.menu_bits.generic_none]].concat( this.getCategoriesForMenu() ),
 				value: ticket.category,
 				default_icon: 'folder-open-outline',
 				'data-shrinkwrap': 1
-			}),
-			caption: 'Associate the ticket with a category.'
+			})
 		});
 		html += '</div>';
 		
 		// due date
 		html += '<div class="form_cell">';
 		html += this.getFormRow({
-			label: 'Due Date:',
+			id: 'd_et_due',
 			content: this.getFormText({
 				id: 'fe_et_due',
 				type: 'date',
 				value: ticket.due ? this.formatDateTZ(ticket.due, '[yyyy]-[mm]-[dd]', config.tz) : '' // system timezone
-			}),
-			caption: 'Optionally set a due date for the ticket.'
+			})
 		});
 		html += '</div>';
 		
 		// server
 		html += '<div class="form_cell">';
 		html += this.getFormRow({
-			label: 'Server:',
+			id: 'd_et_server',
 			content: this.getFormMenuSingle({
 				id: 'fe_et_server',
-				title: 'Select server for ticket',
-				placeholder: 'Select server for ticket...',
-				options: [['', '(None)']].concat( this.getCategorizedServers(true) ),
+				options: [['', config.ui.menu_bits.generic_none]].concat( this.getCategorizedServers(true) ),
 				value: ticket.server,
 				default_icon: 'router-network',
 				auto_add: true,
 				'data-shrinkwrap': 1
-			}),
-			caption: 'Associate the ticket with a server.'
+			})
 		});
 		html += '</div>';
 		
 		// tags
 		html += '<div class="form_cell">';
 		html += this.getFormRow({
-			label: 'Tags:',
+			id: 'd_et_tags',
 			content: this.getFormMenuMulti({
 				id: 'fe_et_tags',
-				title: 'Select tags to apply',
-				placeholder: 'Select tags to apply...',
 				options: app.tags,
 				values: ticket.tags,
 				default_icon: 'tag-outline',
 				'data-shrinkwrap': 1
-			}),
-			caption: 'Select tags to apply to the ticket.'
+			})
 		});
 		html += '</div>';
 		
 		// cc
 		html += '<div class="form_cell">';
 		html += this.getFormRow({
-			label: 'Cc:',
+			id: 'd_et_cc',
 			content: this.getFormMenuMulti({
 				id: 'fe_et_cc',
-				title: 'Select users to carbon copy',
-				placeholder: 'Select users to carbon copy...',
 				options: app.users.map( function(user) { return { id: user.username, title: user.full_name, icon: user.icon || 'account' }; } ),
 				values: ticket.cc,
 				'data-shrinkwrap': 1
-			}),
-			caption: 'Select users to receive ticket updates.'
+			})
 		});
 		html += '</div>';
 		
 		// notify
 		html += '<div class="form_cell">';
 		html += this.getFormRow({
-			label: 'Notify:',
+			id: 'd_et_notify',
 			content: this.getFormMenuMulti({
 				id: 'fe_et_notify',
-				title: 'Add new recipient',
-				placeholder: 'Click to add recipient...',
 				icon: 'email-plus-outline',
-				description: 'Enter any e-mail address to receive ticket updates.',
-				confirm: 'Add Recipient',
 				options: ticket.notify,
 				values: ticket.notify,
 				trim: 1,
 				lower: 1,
 				'data-shrinkwrap': 1,
 				'data-validate': "^[\\w\\-\\.]+\\@[\\w\\-\\.]+$"
-			}),
-			caption: 'Add custom e-mail addresses for updates.'
+			})
 		});
 		html += '</div>';
 		
@@ -1287,7 +1240,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		// ticket alerts
 		html += '<div class="box" id="d_ticket_alerts" style="display:none">';
 			html += '<div class="box_title">';
-				html += '<span>Ticket Alerts</span>';
+				html += `<span>${config.ui.titles.ticket_alerts}</span>`;
 				// html += '<div class="button right" onClick="$P().addTicketAlert()"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>Add Alert...</span></div>';
 				html += '<div class="clear"></div>';
 			html += '</div>';
@@ -1299,7 +1252,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		// ticket events
 		html += '<div class="box" id="d_ticket_events" style="display:none">';
 			html += '<div class="box_title">';
-				html += '<span>Ticket Events</span>';
+				html += `<span>${config.ui.titles.ticket_events}</span>`;
 				// html += '<div class="button right" onClick="$P().do_edit_event(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>Add Event...</span></div>';
 				html += '<div class="clear"></div>';
 			html += '</div>';
@@ -1311,7 +1264,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		// ticket jobs
 		html += '<div class="box" id="d_ticket_jobs">';
 			html += '<div class="box_title">';
-				html += '<span>Ticket Jobs</span>';
+				html += `<span>${config.ui.titles.ticket_jobs}</span>`;
 				// html += '<div class="button secondary right" onClick="$P().addTicketJob()"><i class="mdi mdi-timer-plus-outline">&nbsp;</i><span>Add Job...</span></div>';
 				html += '<div class="clear"></div>';
 			html += '</div>';
@@ -1323,7 +1276,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		// ticket files
 		html += '<div class="box" id="d_ticket_files" style="display:none">';
 			html += '<div class="box_title">';
-				html += '<span>Ticket Files</span>';
+				html += `<span>${config.ui.titles.ticket_files}</span>`;
 				// html += '<div class="button right" onClick="$P().do_attach_files()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>Attach Files...</span></div>';
 				html += '<div class="clear"></div>';
 			html += '</div>';
@@ -1337,25 +1290,25 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		
 		// add comment box
 		html += '<div class="ticket_change_divider"></div>';
-		html += '<div id="d_ticket_add_comment_btn" class="ticket_change"><div class="button secondary" onClick="$P().show_add_comment_editor()"><i class="mdi mdi-comment-plus-outline">&nbsp;</i>Add Comment...</div></div>';
+		html += `<div id="d_ticket_add_comment_btn" class="ticket_change"><div class="button secondary" onClick="$P().show_add_comment_editor()"><i class="mdi mdi-comment-plus-outline">&nbsp;</i>${config.ui.buttons.add_comment_dialog}</div></div>`;
 		html += '<div id="d_ticket_add_comment_editor"></div>';
 		
 		// button box
 		html += '<div class="box">';
 			html += '<div class="box_buttons" style="padding:20px">';
 				// html += '<div class="button mobile_collapse" onClick="$P().cancel_ticket_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
-				html += '<div class="button danger mobile_collapse" onClick="$P().show_delete_ticket_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>Delete...</span></div>';
+				html += `<div class="button danger mobile_collapse" onClick="$P().show_delete_ticket_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>${config.ui.buttons.delete}</span></div>`;
 				// html += '<div class="button secondary mobile_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
 				// html += '<div class="button secondary mobile_collapse" onClick="$P().go_edit_history()"><i class="mdi mdi-history">&nbsp;</i><span>History...</span></div>';
 				
-				html += '<div id="btn_et_add_event" class="button secondary mobile_collapse sm_hide" onClick="$P().do_edit_event(-1)"><i class="mdi mdi-calendar-edit-outline">&nbsp;</i><span>Add Event...</span></div>';
-				html += '<div id="btn_et_attach_files" class="button secondary mobile_collapse sm_hide" onClick="$P().do_attach_files()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>Attach Files...</span></div>';
-				html += '<div id="btn_et_assign" class="button mobile_collapse" onClick="$P().do_assign_to_me()"><i class="mdi mdi-account">&nbsp;</i><span>Assign to Me</span></div>';
+				html += `<div id="btn_et_add_event" class="button secondary mobile_collapse sm_hide" onClick="$P().do_edit_event(-1)"><i class="mdi mdi-calendar-edit-outline">&nbsp;</i><span>${config.ui.buttons.add_ticket_event_dialog}</span></div>`;
+				html += `<div id="btn_et_attach_files" class="button secondary mobile_collapse sm_hide" onClick="$P().do_attach_files()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>${config.ui.buttons.attach_files}</span></div>`;
+				html += `<div id="btn_et_assign" class="button mobile_collapse" onClick="$P().do_assign_to_me()"><i class="mdi mdi-account">&nbsp;</i><span>${config.ui.buttons.assign_ticket_to_me}</span></div>`;
 				
 				var is_fav = !!(ticket.cc && ticket.cc.includes(app.username));
-				html += '<div id="btn_et_fav" class="button mobile_collapse ' + (is_fav ? 'favorite' : '') + '" onClick="$P().do_toggle_follow()"><i class="mdi mdi-'+(is_fav ? 'heart' : 'heart-plus-outline')+'">&nbsp;</i><span>Follow</span></div>';
+				html += '<div id="btn_et_fav" class="button mobile_collapse ' + (is_fav ? 'favorite' : '') + '" onClick="$P().do_toggle_follow()"><i class="mdi mdi-'+(is_fav ? 'heart' : 'heart-plus-outline')+'">&nbsp;</i><span>' + config.ui.buttons.follow_ticket + '</span></div>';
 				
-				html += '<div id="btn_et_close" class="button danger phone_collapse" onClick="$P().do_close_ticket()"><i class="mdi mdi-power">&nbsp;</i><span>Close Ticket</span></div>';
+				html += `<div id="btn_et_close" class="button danger phone_collapse" onClick="$P().do_close_ticket()"><i class="mdi mdi-power">&nbsp;</i><span>${config.ui.buttons.close_ticket}</span></div>`;
 			html += '</div>'; // box_buttons
 		html += '</div>'; // box
 		
@@ -1395,7 +1348,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 			
 			// yes we do
 			app.api.post( 'app/update_ticket', data, function(resp) {
-				app.showMessage('success', "Ticket updated successfully.");
+				app.showMessage('success', 'ticket_updated');
 				self.ticket = resp.ticket;
 				app.cacheBust = hires_time_now();
 				
@@ -1410,7 +1363,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 	
 	do_attach_files() {
 		// attach files to ticket
-		if (this.editor) return app.doError("Please close the current text editor before attaching files.");
+		if (this.editor) return app.doError('close_ticket_editor_before_attach');
 		
 		ZeroUpload.chooseFiles({}, {
 			csrf_token: app.csrf_token || '',
@@ -1442,11 +1395,11 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		}
 		
 		var event_def = find_object( app.events, { id: event.id } );
-		if (!event_def) return app.doError('ticket_event_not_found', { event: event_def });
+		if (!event_def) return app.doError('ticket_event_not_found', { event: { id: encode_entities(event.id) } });
 		var params = event.params;
 		
-		var title = do_create ? config.ui.titles.ticket_event_new : config.ui.titles.ticket_event_edit;
-		var btn = do_create ? ['plus-circle', "Add Event"] : ['check-circle', "Save Changes"];
+		var title = do_create ? 'ticket_event_new' : 'ticket_event_edit';
+		var btn = do_create ? ['plus-circle', config.ui.buttons.add_ticket_event] : ['check-circle', config.ui.buttons.save_changes];
 		
 		var html = '<div class="dialog_box_content scroll maximize">';
 		
@@ -1483,7 +1436,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 			id: 'd_td_algo',
 			content: this.getFormMenuSingle({
 				id: 'fe_td_algo',
-				options: [{ id: '', title: config.ui.menu_bits.wf_algo_default }].concat(config.ui.event_target_algo_menu).concat(
+				options: [{ id: '', title: config.ui.menu_bits.wf_algo_default }].concat(config.ui.menus.event_target_algo_menu).concat(
 					this.buildOptGroup( app.monitors, config.ui.menu_bits.wf_algo_least, 'chart-line', 'monitor:' )
 				),
 				value: event.algo || ''
@@ -1532,7 +1485,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 			}
 			
 			app.api.post( 'app/update_ticket', { id: ticket.id, events: ticket.events }, function(resp) {
-				app.showMessage('success', do_create ? `Ticket event added successfully.` : `Ticket event updated successfully.`);
+				app.showMessage('success', do_create ? 'ticket_event_added' : 'ticket_event_updated');
 				self.ticket = resp.ticket;
 				app.cacheBust = hires_time_now();
 				
@@ -1578,21 +1531,19 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		}
 		
 		var grid_args = {
+			id: 't_ticket_events',
 			rows: events,
-			cols: ['Event Title', 'Category', 'Plugin', 'Targets', 'Triggers', 'Actions'],
-			data_type: 'event',
-			class: 'data_grid ticket_event_grid',
-			empty_msg: 'No ticket events found.'
+			class: 'data_grid ticket_event_grid'
 		};
 		
 		html += this.getBasicGrid( grid_args, function(item, idx) {
 			var actions = [
-				'<button class="link" onClick="$P().do_edit_event(' + idx + ')"><b>Edit</b></button>',
-				'<button class="link" onClick="$P().do_run_event(' + idx + ')"><b>Run Now</b></button>',
-				'<button class="link danger" onClick="$P().do_remove_event(' + idx + ')"><b>Remove</b></button>'
+				'<button class="link" onClick="$P().do_edit_event(' + idx + ')"><b>' + config.ui.links.edit + '</b></button>',
+				'<button class="link" onClick="$P().do_run_event(' + idx + ')"><b>' + config.ui.links.run_now + '</b></button>',
+				'<button class="link danger" onClick="$P().do_remove_event(' + idx + ')"><b>' + config.ui.links.remove + '</b></button>'
 			];
 			
-			var event_def = find_object( app.events, { id: item.id } ) || { id: item.id, title: '(Not Found)', triggers: [] };
+			var event_def = find_object( app.events, { id: item.id } ) || { id: item.id, title: config.ui.labels.not_found_parens, triggers: [] };
 			
 			return [
 				'<span style="font-weight:bold">' + self.getNiceEvent(event_def, true) + '</span>',
@@ -1614,11 +1565,11 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		var ticket = this.ticket;
 		var event = this.events[idx];
 		var event_def = find_object( app.events, { id: event.id } );
-		if (!event_def) return app.doError("Event definition not found: " + event.id);
+		if (!event_def) return app.doError('ticket_event_not_found', { event: { id: encode_entities(event.id) } });
 		
-		var text = `Are you sure you want to run a job for the event &ldquo;<b>${event_def.title}</b>&rdquo;?  The new job will be added to the ticket.`;
+		var text = substitute(config.ui.messages.run_ticket_event_confirm, { title: encode_entities(event_def.title) });
 		
-		Dialog.confirm( 'Run Event', text, ['run-fast', 'Run Now'], function(result) {
+		Dialog.confirm( 'run_event', text, ['run-fast', config.ui.buttons.run_now], function(result) {
 			if (!result) return;
 			var job = { ...event, tickets: [ticket.id] };
 			if (!job.targets || !job.targets.length) job.targets = event_def.targets;
@@ -1637,12 +1588,12 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 				job.input.files = job.input.files.concat( prev_job.files );
 			} );
 			
-			Dialog.showProgress( 1.0, "Launching Job..." );
+			Dialog.showProgress( 1.0, 'launch_job' );
 			
 			app.api.post( 'app/run_event', job, function(resp) {
 				Dialog.hideProgress();
 				if (!self.active) return; // sanity
-				app.showMessage('success', "Job launched successfully.");
+				app.showMessage('success', 'job_launched');
 			} ); // api.post
 		} ); // confirm
 	}
@@ -1652,15 +1603,16 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		var self = this;
 		var ticket = this.ticket;
 		var event = this.events[idx];
-		var event_def = find_object( app.events, { id: event.id } ) || { id: event.id, title: '(Not Found)', triggers: [] };
+		var event_def = find_object( app.events, { id: event.id } ) || { id: event.id, title: config.ui.labels.not_found_parens, triggers: [] };
 		
-		Dialog.confirmDanger( 'Remove Event', "Are you sure you want to remove the event &ldquo;<b>" + event_def.title + "</b>&rdquo; from the current ticket?", ['trash-can', 'Remove'], function(result) {
+		var message = substitute(config.ui.messages.remove_ticket_event_confirm, { title: encode_entities(event_def.title) });
+		Dialog.confirmDanger( 'remove_ticket_event', message, ['trash-can', config.ui.buttons.remove], function(result) {
 			if (!result) return;
 			
 			ticket.events.splice(idx, 1);
 			
 			app.api.post( 'app/update_ticket', { id: ticket.id, events: ticket.events }, function(resp) {
-				app.showMessage('success', `Ticket event removed successfully.`);
+				app.showMessage('success', 'ticket_event_removed');
 				self.ticket = resp.ticket;
 				app.cacheBust = hires_time_now();
 				
@@ -1719,11 +1671,9 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		}
 		
 		var grid_args = {
+			id: 't_ticket_jobs',
 			rows: rows,
-			cols: ['Job ID', 'Event', 'Category', 'Server', 'State', 'Elapsed', 'Progress/Result', 'Actions'],
-			data_type: 'job',
-			class: 'data_grid wf_active_grid',
-			empty_msg: 'No ticket jobs found.'
+			class: 'data_grid wf_active_grid'
 		};
 		
 		html += this.getBasicGrid( grid_args, function(job, idx) {
@@ -1741,7 +1691,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 				'<div id="d_wf_jt_progress_' + job.id + '">' + self.getNiceJobProgressBar(job) + '</div>',
 				// '<div id="d_wf_jt_remaining_' + job.id + '">' + self.getNiceJobRemainingTime(job, false) + '</div>',
 				
-				'<button class="link danger" onClick="$P().doAbortJob(\'' + job.id + '\')"><b>Abort Job</b></button>'
+				'<button class="link danger" onClick="$P().doAbortJob(\'' + job.id + '\')"><b>' + config.ui.links.abort_job + '</b></button>'
 			];
 			else tds = [
 				'<b>' + self.getNiceJob(job, true) + '</b>',
@@ -1752,8 +1702,8 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 				self.getNiceJobElapsedTime(job, false),
 				self.getNiceJobResult(job),
 				[ 
-					'<a href="#Job?id=' + job.id + '"><b>View</b></a>',
-					'<button class="link danger" onClick="$P().doRemoveJob(\'' + idx + '\')"><b>Remove</b></button>' 
+					'<a href="#Job?id=' + job.id + '"><b>' + config.ui.links.view + '</b></a>',
+					'<button class="link danger" onClick="$P().doRemoveJob(\'' + idx + '\')"><b>' + config.ui.links.remove + '</b></button>' 
 				].join(' | ')
 				// `<a href="#Job?id=${job.id}"><b>View Details...</b></a>`
 			];
@@ -1779,10 +1729,11 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		var ticket = this.ticket;
 		var job = this.jobs[idx];
 		
-		Dialog.confirmDanger( 'Remove Job', "Are you sure you want to remove the job &ldquo;<b>" + job.id + "</b>&rdquo; from the current ticket?  This will not delete the job itself.", ['trash-can', 'Remove'], function(result) {
+		var message = substitute(config.ui.messages.remove_ticket_job_confirm, { id: encode_entities(job.id) });
+		Dialog.confirmDanger( 'remove_ticket_job', message, ['trash-can', config.ui.buttons.remove], function(result) {
 			if (!result) return;
 			app.clearError();
-			Dialog.showProgress( 1.0, "Removing Job..." );
+			Dialog.showProgress( 1.0, 'remove_ticket_job' );
 			
 			// remove our ticket id from the job ticket list
 			var new_tickets = job.tickets.filter( function(ticket_id) { return ticket_id != ticket.id } );
@@ -1790,7 +1741,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 			app.api.post( 'app/manage_job_tickets', { id: job.id, tickets: new_tickets }, function(resp) {
 				Dialog.hideProgress();
 				app.cacheBust = hires_time_now();
-				app.showMessage('success', "Job successfully removed.");
+				app.showMessage('success', 'ticket_job_removed');
 				self.getTicketJobs();
 			} ); // api.post
 		} ); // confirm
@@ -1823,7 +1774,6 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		var self = this;
 		var ticket = this.ticket;
 		var html = '';
-		var cols = ['Filename', 'Size', 'Modified', 'Source', 'Job', 'Server', 'Actions'];
 		
 		var files = (ticket.files || []).map( function(file) { return { ...file, source: 'ticket' }; } );
 		this.jobs.forEach( function(job) {
@@ -1837,22 +1787,27 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 			return;
 		}
 		
-		html += this.getBasicGrid( files, cols, 'file', function(file, idx) {
+		var grid_args = {
+			id: 't_ticket_files',
+			rows: files,
+			class: 'data_grid file_grid'
+		};
+		html += this.getBasicGrid( grid_args, function(file, idx) {
 			var url = '/' + file.path;
 			var classes = [];
 			var actions = [
-				'<a href="' + url + '" target="_blank"><b>View</b></a>',
-				'<a href="' + url + '?download=' + encodeURIComponent(file.filename) + '"><b>Download</b></a>'
+				'<a href="' + url + '" target="_blank"><b>' + config.ui.links.view + '</b></a>',
+				'<a href="' + url + '?download=' + encodeURIComponent(file.filename) + '"><b>' + config.ui.links.download + '</b></a>'
 			];
 			
 			var nice_source = '';
 			switch (file.source) {
 				case 'ticket': 
-					nice_source = '<i class="mdi mdi-text-box-outline">&nbsp;</i>Ticket'; 
-					actions.push( '<button class="link danger" onClick="$P().do_delete_file(' + idx + ')"><b>Delete</b></button>' );
+					nice_source = '<i class="mdi mdi-text-box-outline">&nbsp;</i>' + config.ui.labels.job_file_sources.ticket; 
+					actions.push( '<button class="link danger" onClick="$P().do_delete_file(' + idx + ')"><b>' + config.ui.links.delete + '</b></button>' );
 				break;
-				case 'input': nice_source = '<i class="mdi mdi-file-download-outline">&nbsp;</i>Job Input'; break;
-				case 'output': nice_source = '<i class="mdi mdi-file-upload-outline">&nbsp;</i>Job Output'; break;
+				case 'input': nice_source = '<i class="mdi mdi-file-download-outline">&nbsp;</i>' + config.ui.labels.ticket_file_sources.input; break;
+				case 'output': nice_source = '<i class="mdi mdi-file-upload-outline">&nbsp;</i>' + config.ui.labels.ticket_file_sources.output; break;
 			}
 			
 			var tds = [
@@ -1879,16 +1834,17 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		var self = this;
 		var ticket = this.ticket;
 		var file = ticket.files[idx];
-		var filename = basename(file.filename || '(Unknown)');
+		var filename = file.filename ? basename(file.filename) : config.ui.labels.unknown_parens;
 		
-		Dialog.confirmDanger( 'Delete File', "Are you sure you want to permanently delete the ticket file &ldquo;<b>" + filename + "</b>&rdquo;?  There is no way to undo this operation.", ['trash-can', 'Delete'], function(result) {
+		var message = substitute(config.ui.messages.ticket_file_delete_confirm, { filename: encode_entities(filename) });
+		Dialog.confirmDanger( 'delete_file', message, ['trash-can', config.ui.buttons.delete_confirm], function(result) {
 			if (!result) return;
 			app.clearError();
-			Dialog.showProgress( 1.0, "Deleting File..." );
+			Dialog.showProgress( 1.0, 'delete_file' );
 			
 			app.api.post( 'app/delete_ticket_file', { id: ticket.id, path: file.path }, function(resp) {
 				Dialog.hideProgress();
-				app.showMessage('success', "Ticket file &ldquo;" + filename + "&rdquo; was deleted successfully.");
+				app.showMessage('success', substitute(config.ui.messages.ticket_file_deleted, { filename: encode_entities(filename) }));
 				
 				if (!self.active) return; // sanity
 				
@@ -1928,13 +1884,12 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		}
 		
 		var alerts = this.alerts;
-		var cols = ["Alert ID", "Title", "Message", "Server", "Status", "Started", "Duration"];
 		var html = '';
 		
 		var grid_args = {
+			id: 't_alert_invocations',
 			rows: alerts,
-			cols: cols,
-			data_type: 'alert'
+			class: 'data_grid alert_grid'
 		};
 		
 		html += this.getBasicGrid( grid_args, function(item, idx) {
@@ -1977,7 +1932,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 	do_assign_to_me() {
 		// assign ticket to current user
 		if (this.ticket.assignees.includes(app.username)) {
-			app.showMessage('warning', "The ticket is already assigned to you.");
+			app.showMessage('warning', 'ticket_already_assigned');
 			return;
 		}
 		
@@ -1987,7 +1942,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 	do_close_ticket() {
 		// set ticket status to close
 		if (this.ticket.status == 'closed') {
-			app.showMessage('warning', "The ticket is already closed.");
+			app.showMessage('warning', 'ticket_already_closed');
 			return;
 		}
 		
@@ -2047,26 +2002,24 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		// subject
 		html += '<div class="form_cell">';
 		html += this.getFormRow({
-			label: 'Subject:',
+			id: 'd_nt_subject',
 			content: this.getFormText({
 				id: 'fe_et_subject',
 				// spellcheck: 'false',
 				value: ticket.subject
-			}),
-			caption: 'Enter a subject line for the ticket (i.e. title, summary, etc.).'
+			})
 		});
 		html += '</div>';
 		
 		// body
 		html += '<div class="form_cell">';
 		html += this.getFormRow({
-			label: 'Body:',
+			id: 'd_nt_body',
 			content: '<div id="d_editor">' + this.getEditToolbar() + '<div onClick="$P().editor.focus()">' + this.getFormTextarea({
 				id: 'fe_editor',
 				rows: 10,
 				value: ticket.body
-			}) + '</div></div>',
-			caption: 'Enter the ticket body text using [GitHub Flavored Markdown](https://guides.github.com/features/mastering-markdown/) syntax.'
+			}) + '</div></div>'
 		});
 		html += '</div>';
 		
@@ -2076,8 +2029,8 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons compact">';
-			html += '<div class="button" onClick="$P().close_current_editor()">Cancel</div>';
-			html += '<div class="button save" onClick="$P().save_main_body_editor()"><i class="mdi mdi-floppy">&nbsp;</i>Save Changes</div>';
+			html += `<div class="button" onClick="$P().close_current_editor()">${config.ui.buttons.cancel}</div>`;
+			html += `<div class="button save" onClick="$P().save_main_body_editor()"><i class="mdi mdi-floppy">&nbsp;</i>${config.ui.buttons.save_changes}</div>`;
 		html += '</div>'; // box_buttons
 		
 		this.div.find('#d_ticket_main_body').hide();
@@ -2101,10 +2054,10 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		var body = this.editor.getValue();
 		
 		if (!subject.length) {
-			return app.badField('#fe_nt_subject', "Please enter a subject line for the ticket.");
+			return app.badField('#fe_et_subject', config.ui.errors.fe_nt_subject);
 		}
 		if (!body.length) {
-			return app.doError("Please enter some body text for the ticket.");
+			return app.doError('ticket_body_required');
 		}
 		
 		ticket.subject = subject;
@@ -2117,16 +2070,16 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 			body: ticket.body
 		};
 		
-		Dialog.showProgress( 1.0, "Updating Ticket..." );
+		Dialog.showProgress( 1.0, 'update_ticket' );
 		
 		app.api.post( 'app/update_ticket', data, function(resp) {
-			app.showMessage('success', "Ticket updated successfully.");
+			app.showMessage('success', 'ticket_updated');
 			self.ticket = ticket = resp.ticket;
 			app.cacheBust = hires_time_now();
 			Dialog.hideProgress();
 			
 			// in case subject changed:
-			app.setWindowTitle( "Ticket #" + ticket.num + ": " + ticket.subject );
+			app.setWindowTitle( substitute(config.ui.titles.ticket_window, { number: ticket.num, subject: ticket.subject }) );
 			
 			self.close_current_editor();
 			
@@ -2184,7 +2137,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 			// too many groups to show by default
 			html += '<div id="d_show_all_changes">';
 				html += '<div class="ticket_change_divider"></div>';
-				html += '<div class="ticket_change"><div class="button" onClick="$P().show_all_changes()"><i class="mdi mdi-arrow-expand-vertical">&nbsp;</i>Show Older Changes...</div></div>';
+				html += `<div class="ticket_change"><div class="button" onClick="$P().show_all_changes()"><i class="mdi mdi-arrow-expand-vertical">&nbsp;</i>${config.ui.buttons.show_older_ticket_changes}</div></div>`;
 			html += '</div>';
 		}
 		
@@ -2208,15 +2161,18 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 				html += '<div class="box comment thin" data-id="' + change.id + '">';
 					html += '<div class="box_title grid comment">';
 					html += '<div class="btg_title" style="margin-top:0; color:var(--label-color); ">';
-						html += '<i class="mdi mdi-comment-outline">&nbsp;</i>Comment by ';
-						html += self.getNiceUser(change.username) + ' &mdash; ';
-						html += '<i>' + self.getRelativeDateTime(change.edited || change.date) + (change.edited ? '&nbsp;<b>(Edited)</b>' : '') + '</i>';
+						var date = self.getRelativeDateTime(change.edited || change.date);
+						if (change.edited) date += '&nbsp;<b>' + config.ui.labels.edited_parens + '</b>';
+						html += '<i class="mdi mdi-comment-outline">&nbsp;</i>' + substitute(config.ui.labels.ticket_comment_heading, {
+							author: self.getNiceUser(change.username),
+							date: '<i>' + date + '</i>'
+						});
 					html += '</div>';
 					
 					if (change.username == app.username) {
 						html += '<div class="btg_buttons">';
-							html += '<div class="button icon danger" title="Delete Comment..." onClick="$P().delete_ticket_comment(this)"><i class="mdi mdi-trash-can-outline"></i></div>';
-							html += '<div class="button icon secondary" title="Edit Comment..." onClick="$P().edit_ticket_comment(this)"><i class="mdi mdi-file-document-edit-outline"></i></div>';
+							html += `<div class="button icon danger" title="${encode_attrib_entities(config.ui.tooltips.delete_ticket_comment)}" onClick="$P().delete_ticket_comment(this)"><i class="mdi mdi-trash-can-outline"></i></div>`;
+							html += `<div class="button icon secondary" title="${encode_attrib_entities(config.ui.tooltips.edit_ticket_comment)}" onClick="$P().edit_ticket_comment(this)"><i class="mdi mdi-file-document-edit-outline"></i></div>`;
 						html += '</div>';
 					}
 					
@@ -2267,7 +2223,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 					break;
 					
 					case 'due':
-						md += substitute( text, { disp: change.value ? self.getNiceDate(change.value) : '(None)' } );
+						md += substitute( text, { disp: change.value ? self.getNiceDate(change.value) : config.ui.labels.none_parens } );
 					break;
 					
 					case 'cc':
@@ -2275,7 +2231,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 					break;
 					
 					case 'notify':
-						md += substitute( text, { disp: change.value.map( function(email) { return `${email}`; } ).join(', ') || '(None)' } );
+						md += substitute( text, { disp: change.value.map( function(email) { return `${email}`; } ).join(', ') || config.ui.labels.none_parens } );
 					break;
 					
 					case 'tags':
@@ -2313,10 +2269,10 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		var ticket = this.ticket;
 		var $box = $(btn).closest('div.box.comment');
 		var change_id = $box.attr('data-id');
-		if (!change_id) return app.doError("Cannot find comment ID.");
+		if (!change_id) return app.doError('ticket_comment_id_missing');
 		
 		var change = find_object( ticket.changes, { id: change_id } );
-		if (!change) return app.doError("Cannot find comment to delete.");
+		if (!change) return app.doError('ticket_comment_not_found');
 		
 		this.close_current_editor();
 		this.editing_comment_box = $box;
@@ -2331,13 +2287,12 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		// body
 		html += '<div class="form_cell">';
 		html += this.getFormRow({
-			label: 'Edit Comment:',
+			id: 'd_tc_edit_comment',
 			content: '<div id="d_editor">' + this.getEditToolbar() + '<div onClick="$P().editor.focus()">' + this.getFormTextarea({
 				id: 'fe_editor',
 				rows: 5,
 				value: change.body
-			}) + '</div></div>',
-			caption: 'Enter your comment using [GitHub Flavored Markdown](https://guides.github.com/features/mastering-markdown/) syntax.'
+			}) + '</div></div>'
 		});
 		html += '</div>';
 		
@@ -2346,8 +2301,8 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons compact">';
-			html += '<div class="button" onClick="$P().close_current_editor()">Cancel</div>';
-			html += '<div class="button save" onClick="$P().do_save_comment()"><i class="mdi mdi-floppy">&nbsp;</i>Save Changes</div>';
+			html += `<div class="button" onClick="$P().close_current_editor()">${config.ui.buttons.cancel}</div>`;
+			html += `<div class="button save" onClick="$P().do_save_comment()"><i class="mdi mdi-floppy">&nbsp;</i>${config.ui.buttons.save_changes}</div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -2374,10 +2329,10 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		var $box = this.editing_comment_box;
 		
 		var change_id = $box.attr('data-id');
-		if (!change_id) return app.doError("Cannot find comment ID.");
+		if (!change_id) return app.doError('ticket_comment_id_missing');
 		
 		var change = find_object( ticket.changes, { id: change_id } );
-		if (!change) return app.doError("Cannot find comment to save.");
+		if (!change) return app.doError('ticket_comment_not_found');
 		
 		// update comment
 		var data = {
@@ -2398,7 +2353,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		this.close_current_editor();
 		
 		app.api.post( 'app/update_ticket_change', data, function(resp) {
-			app.showMessage('success', "Comment updated successfully.");
+			app.showMessage('success', 'ticket_comment_updated');
 			self.ticket = ticket = resp.ticket;
 			app.cacheBust = hires_time_now();
 			
@@ -2413,14 +2368,14 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		var ticket = this.ticket;
 		var $box = $(btn).closest('div.box.comment');
 		var change_id = $box.attr('data-id');
-		if (!change_id) return app.doError("Cannot find comment ID.");
+		if (!change_id) return app.doError('ticket_comment_id_missing');
 		
 		var change = find_object( ticket.changes, { id: change_id } );
-		if (!change) return app.doError("Cannot find comment to delete.");
+		if (!change) return app.doError('ticket_comment_not_found');
 		
-		Dialog.confirmDanger( 'Delete Comment', "Are you sure you want to <b>permanently delete</b> the selected comment?  There is no way to undo this action.", 'Delete', function(result) {
+		Dialog.confirmDanger( 'delete_ticket_comment', config.ui.messages.ticket_comment_delete_confirm, config.ui.buttons.delete_confirm, function(result) {
 			if (result) {
-				Dialog.showProgress( 1.0, "Deleting Comment..." );
+				Dialog.showProgress( 1.0, 'delete_ticket_comment' );
 				var data = {
 					id: ticket.id,
 					change_id: change_id,
@@ -2428,7 +2383,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 				};
 				app.api.post( 'app/update_ticket_change', data, function(resp) {
 					Dialog.hideProgress();
-					app.showMessage('success', "Comment deleted successfully.");
+					app.showMessage('success', 'ticket_comment_deleted');
 					self.ticket = ticket = resp.ticket;
 					app.cacheBust = hires_time_now();
 					
@@ -2457,13 +2412,12 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		// body
 		html += '<div class="form_cell">';
 		html += this.getFormRow({
-			label: 'Add Comment:',
+			id: 'd_tc_add_comment',
 			content: '<div id="d_editor">' + this.getEditToolbar() + '<div onClick="$P().editor.focus()">' + this.getFormTextarea({
 				id: 'fe_editor',
 				rows: 5,
 				value: ''
-			}) + '</div></div>',
-			caption: 'Enter your comment using [GitHub Flavored Markdown](https://guides.github.com/features/mastering-markdown/) syntax.'
+			}) + '</div></div>'
 		});
 		html += '</div>';
 		
@@ -2472,8 +2426,8 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons compact">';
-			html += '<div class="button" onClick="$P().close_current_editor()">Cancel</div>';
-			html += '<div class="button save" onClick="$P().do_add_comment()"><i class="mdi mdi-comment-plus">&nbsp;</i>Add Comment</div>';
+			html += `<div class="button" onClick="$P().close_current_editor()">${config.ui.buttons.cancel}</div>`;
+			html += `<div class="button save" onClick="$P().do_add_comment()"><i class="mdi mdi-comment-plus">&nbsp;</i>${config.ui.buttons.add_comment}</div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -2511,7 +2465,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		this.close_current_editor();
 		
 		app.api.post( 'app/add_ticket_change', data, function(resp) {
-			app.showMessage('success', "Ticket updated successfully.");
+			app.showMessage('success', 'ticket_updated');
 			self.ticket = ticket = resp.ticket;
 			
 			// redraw or append changes
@@ -2580,7 +2534,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 	
 	editorUploadStart(files, userData) {
 		// file upload has started
-		Dialog.showProgress( 0.0, "Uploading " + pluralize('file', files.length) + "..." );
+		Dialog.showProgress( 0.0, files.length == 1 ? 'upload_file' : 'upload_files' );
 		Debug.trace('upload', "Upload started");
 	}
 	
@@ -2598,11 +2552,11 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		var data = null;
 		try { data = JSON.parse( response.data ); }
 		catch (err) {
-			return app.doError("Upload Failed: JSON Parse Error: " + err);
+			return app.doError('upload_json_parse_error', { error: encode_entities(String(err)) });
 		}
 		
 		if (data && (data.code != 0)) {
-			return app.doError("Upload Failed: " + data.description);
+			return app.doError('upload_failed', { error: encode_entities(data.description) });
 		}
 		
 		if (this.editor) {
@@ -2615,24 +2569,21 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 			} );
 			this.editorInsertBlockElem( text );
 			
-			app.showMessage('success', (data.files.length > 1) ?
-				"Your files were uploaded successfully, and links were placed into the body text." : 
-				"Your file was uploaded successfully, and a link was placed into the body text."
-			);
+			app.showMessage('success', data.files.length == 1 ? 'ticket_editor_upload_one' : 'ticket_editor_upload_many');
 		}
 		else {
 			// attached as ticket files
 			this.ticket.files = data.files;
 			this.renderTicketFiles();
 			
-			app.showMessage('success', "Your file upload completed successfully.");
+			app.showMessage('success', 'upload_completed');
 		}
 	}
 	
 	editorUploadError(type, message, userData) {
 		// avatar upload error
 		Dialog.hideProgress();
-		app.doError("Upload Failed: " + message);
+		app.doError('upload_failed', { error: encode_entities(message) });
 	}
 	
 	getEditToolbar() {
@@ -2640,29 +2591,30 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 		var html = '';
 		
 		html += '<div class="editor_toolbar">';
-			html += '<button class="editor_toolbar_button" title="Header 1" onClick="$P().editInsertHeader(1)"><i class="mdi mdi-format-header-1"></i></button>';
-			html += '<button class="editor_toolbar_button" title="Header 2" onClick="$P().editInsertHeader(2)"><i class="mdi mdi-format-header-2"></i></button>';
-			html += '<button class="editor_toolbar_button" title="Header 3" onClick="$P().editInsertHeader(3)"><i class="mdi mdi-format-header-3"></i></button>';
-			html += '<button class="editor_toolbar_button" title="Header 4" onClick="$P().editInsertHeader(4)"><i class="mdi mdi-format-header-4"></i></button>';
+			var tooltips = config.ui.tooltips.editor;
+			for (var level = 1; level <= 4; level++) {
+				var title = substitute(tooltips.header, { level });
+				html += `<button class="editor_toolbar_button" title="${encode_attrib_entities(title)}" onClick="$P().editInsertHeader(${level})"><i class="mdi mdi-format-header-${level}"></i></button>`;
+			}
 			
 			html += '<div class="editor_toolbar_divider"></div>';
 			
-			html += '<button class="editor_toolbar_button" title="Bold" onClick="$P().editToggleBold()"><i class="mdi mdi-format-bold"></i></button>';
-			html += '<button class="editor_toolbar_button" title="Italic" onClick="$P().editToggleItalic()"><i class="mdi mdi-format-italic"></i></button>';
-			html += '<button class="editor_toolbar_button" title="Strikethrough" onClick="$P().editToggleStrike()"><i class="mdi mdi-format-strikethrough"></i></button>';
-			html += '<button class="editor_toolbar_button" title="Code" onClick="$P().editToggleCode()"><i class="mdi mdi-code-braces"></i></button>';
+			html += `<button class="editor_toolbar_button" title="${encode_attrib_entities(tooltips.bold)}" onClick="$P().editToggleBold()"><i class="mdi mdi-format-bold"></i></button>`;
+			html += `<button class="editor_toolbar_button" title="${encode_attrib_entities(tooltips.italic)}" onClick="$P().editToggleItalic()"><i class="mdi mdi-format-italic"></i></button>`;
+			html += `<button class="editor_toolbar_button" title="${encode_attrib_entities(tooltips.strikethrough)}" onClick="$P().editToggleStrike()"><i class="mdi mdi-format-strikethrough"></i></button>`;
+			html += `<button class="editor_toolbar_button" title="${encode_attrib_entities(tooltips.code)}" onClick="$P().editToggleCode()"><i class="mdi mdi-code-braces"></i></button>`;
 			
 			html += '<div class="editor_toolbar_divider"></div>';
 			
-			html += '<button class="editor_toolbar_button" title="Insert Bullet List" onClick="$P().editInsertList()"><i class="mdi mdi-format-list-bulleted-square"></i></button>';
-			html += '<button class="editor_toolbar_button" title="Insert Numbered List" onClick="$P().editInsertNumList()"><i class="mdi mdi-format-list-numbered"></i></button>';
-			html += '<button class="editor_toolbar_button" title="Insert Blockquote" onClick="$P().editInsertQuote()"><i class="mdi mdi-format-quote-open"></i></button>';
+			html += `<button class="editor_toolbar_button" title="${encode_attrib_entities(tooltips.insert_bullet_list)}" onClick="$P().editInsertList()"><i class="mdi mdi-format-list-bulleted-square"></i></button>`;
+			html += `<button class="editor_toolbar_button" title="${encode_attrib_entities(tooltips.insert_numbered_list)}" onClick="$P().editInsertNumList()"><i class="mdi mdi-format-list-numbered"></i></button>`;
+			html += `<button class="editor_toolbar_button" title="${encode_attrib_entities(tooltips.insert_blockquote)}" onClick="$P().editInsertQuote()"><i class="mdi mdi-format-quote-open"></i></button>`;
 			
-			html += '<button class="editor_toolbar_button" title="Upload Files..." onClick="$P().editUploadFiles()"><i class="mdi mdi-cloud-upload-outline"></i></button>';
+			html += `<button class="editor_toolbar_button" title="${encode_attrib_entities(tooltips.upload_files)}" onClick="$P().editUploadFiles()"><i class="mdi mdi-cloud-upload-outline"></i></button>`;
 			
 			html += '<div class="editor_toolbar_divider"></div>';
 			
-			html += '<button class="editor_toolbar_button" id="btn_show_preview" title="Show Preview" onClick="$P().editShowPreview()"><i class="mdi mdi-file-find-outline"></i></button>';
+			html += `<button class="editor_toolbar_button" id="btn_show_preview" title="${encode_attrib_entities(tooltips.show_preview)}" onClick="$P().editShowPreview()"><i class="mdi mdi-file-find-outline"></i></button>`;
 			
 			html += '<div class="clear"></div>';
 		html += '</div>';
@@ -2673,7 +2625,7 @@ Page.Tickets = class Tickets extends Page.PageUtils {
 	editShowPreview() {
 		// show popup preview of markdown
 		// Unsaved source has not passed through the server's save-time filtering.
-		this.viewMarkdownAuto( "Markdown Preview", this.editor.getValue(), " ", true );
+		this.viewMarkdownAuto( config.ui.titles.markdown_preview, this.editor.getValue(), " ", true );
 	}
 	
 	toggleScrollLock() {

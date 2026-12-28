@@ -49,7 +49,7 @@ Page.Workflows = class Workflows extends Page.Events {
 			this.event = this.clone;
 			this.workflow = this.event.workflow;
 			delete this.clone;
-			app.showMessage('info', "The workflow has been cloned as an unsaved draft.", 8);
+			app.showMessage('info', config.ui.messages.wf_clone_draft, 8);
 		}
 		else {
 			this.event = deep_copy_object( app.config.new_event_template );
@@ -213,13 +213,15 @@ Page.Workflows = class Workflows extends Page.Events {
 		// this.loading();
 		
 		var event = find_object( app.events, { id: args.id } );
-		if (!event) return this.doFullPageError("Workflow not found: " + args.id);
-		if (!event.workflow) return this.doFullPageError("Event is not a workflow: " + args.id);
+		if (!event || !event.workflow) {
+			var error = event ? config.ui.errors.wf_edit_not_workflow : config.ui.errors.wf_edit_not_found;
+			return this.doFullPageError( substitute(error, { id: encode_entities(String(args.id)) }) );
+		}
 		
 		if (args.rollback && this.rollbackData) {
 			event = this.rollbackData;
 			delete this.rollbackData;
-			app.showMessage('info', substitute(config.ui.messages.rollback_draft, { event }) );
+			app.showMessage('info', substitute(config.ui.messages.rollback_draft, { revision: event.revision }) );
 		}
 		
 		this.receive_workflow({ code: 0, event: deep_copy_object(event) });
@@ -290,7 +292,7 @@ Page.Workflows = class Workflows extends Page.Events {
 		if (!event) return; // error
 		
 		var clone = deep_copy_object(event);
-		clone.title = "Copy of " + clone.title;
+		clone.title = substitute( config.ui.titles.copy_of, { title: clone.title } );
 		delete clone.id;
 		delete clone.created;
 		delete clone.modified;
@@ -626,7 +628,7 @@ Page.Workflows = class Workflows extends Page.Events {
 			elem: '#d_wft_' + id,
 			title: config.ui.menu_bits.wf_select_condition,
 			items: [ 
-				...config.ui.action_condition_menu
+				...config.ui.menus.action_condition_menu
 			].concat(
 				this.buildOptGroup( app.tags, config.ui.menu_bits.wf_condition_on_custom_tag, 'tag-outline', 'tag:' )
 			),
@@ -640,6 +642,12 @@ Page.Workflows = class Workflows extends Page.Events {
 				self.addState();
 			} // callback
 		}); // popupQuickMenu
+	}
+	
+	getSelectionLabel(count) {
+		// Share complete singular and plural labels between the toolbar and context menu.
+		var label = (count == 1) ? config.ui.labels.wf_selection_one : config.ui.labels.wf_selection_many;
+		return substitute( label, { count: commify(count) } );
 	}
 	
 	popupNodeContextMenu(elem, event) {
@@ -690,7 +698,7 @@ Page.Workflows = class Workflows extends Page.Events {
 		
 		SingleSelect.popupQuickMenu({
 			elem: '#d_wf_mouse_tracker',
-			title: commify(num_sel) + ' ' + pluralize('item', num_sel) + ' selected',
+			title: this.getSelectionLabel(num_sel),
 			items: items,
 			value: '',
 			nocheck: true,
@@ -892,7 +900,7 @@ Page.Workflows = class Workflows extends Page.Events {
 		// update toolbar icons
 		if (num_sel) {
 			$cont.find('#d_btn_wf_dup, #d_btn_wf_dis, #d_btn_wf_del').show();
-			$cont.find('.wf_sel_msg').html( commify(num_sel) + ' ' + pluralize('item', num_sel) + ' selected' );
+			$cont.find('.wf_sel_msg').html( this.getSelectionLabel(num_sel) );
 			$cont.find('.wf_title').hide();
 		}
 		else {
@@ -1119,7 +1127,7 @@ Page.Workflows = class Workflows extends Page.Events {
 		SingleSelect.popupQuickMenu({
 			elem: '#d_btn_wf_new',
 			title: config.ui.menu_bits.wf_add_new_node,
-			items: config.ui.workflow_new_node_menu,
+			items: config.ui.menus.workflow_new_node_menu,
 			value: '',
 			nocheck: true,
 			
@@ -1201,7 +1209,7 @@ Page.Workflows = class Workflows extends Page.Events {
 				elem: '#d_wf_mouse_tracker',
 				title: config.ui.menu_bits.wf_add_new_node,
 				items: [ 
-					...config.ui.workflow_new_node_menu.filter( function(item) { return allowed_types[item.id]; } )
+					...config.ui.menus.workflow_new_node_menu.filter( function(item) { return allowed_types[item.id]; } )
 				],
 				value: '',
 				nocheck: true,
@@ -1311,7 +1319,6 @@ Page.Workflows = class Workflows extends Page.Events {
 		
 		// look for duplicate connections
 		if (find_object(workflow.connections, { source: conn.source, dest: conn.dest })) {
-			// app.showMessage('warning', "Connection already exists.", 8);
 			this.drawWorkflow(true);
 			this.afterDraw();
 			return;
@@ -1420,23 +1427,20 @@ Page.Workflows = class Workflows extends Page.Events {
 		
 		// actions
 		html += this.getFormRow({
-			label: 'Action Conditions:',
+			id: 'd_ete_conditions',
 			content: this.getFormMenuMulti({
 				id: 'fe_ete_conditions',
-				title: 'Select Conditions',
-				placeholder: '(None)',
 				options: [ 
-					...config.ui.action_condition_menu.filter( function(item) { return item.id != 'continue'; } )
+					...config.ui.menus.action_condition_menu.filter( function(item) { return item.id != 'continue'; } )
 				].concat(
-					this.buildOptGroup( app.tags, "On Custom Tag:", 'tag-outline', 'tag:' )
+					this.buildOptGroup( app.tags, config.ui.menu_bits.wf_condition_on_custom_tag, 'tag-outline', 'tag:' )
 				),
 				values: app.getPref('test_conds') ?? ['start', 'complete', 'success'],
 				'data-hold': 1,
 				'data-shrinkwrap': 1,
 				'data-select-all': 1
 				// 'data-compact': 1
-			}),
-			caption: "Select which action conditions to enable for the test job."
+			})
 		});
 		
 		// limits
@@ -1467,10 +1471,9 @@ Page.Workflows = class Workflows extends Page.Events {
 			content: this.getDialogFileUploader(limit)
 		});
 		
-		// user form fields
+		// Pass the catalog strings explicitly so getFormRow won't fill an empty caption.
 		html += this.getFormRow({
-			id: 'd_ete_params',
-			label: 'Workflow Parameters:',
+			label: config.ui.dom.d_ete_params.label,
 			content: '<div class="plugin_param_editor_cont">' + this.getParamEditor(event.fields, {}) + '</div>',
 			caption: (event.fields && event.fields.length) ? config.ui.dom.d_ete_params.caption : ''
 		});
@@ -1485,7 +1488,7 @@ Page.Workflows = class Workflows extends Page.Events {
 			job.test = true;
 			job.test_actions = true;
 			job.test_limits = true;
-			job.label = "Test";
+			job.label = config.ui.labels.wf_test_job;
 			job.icon = "test-tube";
 			job.workflow.start = node.id; // set starting node
 			job.test_conditions = $('#fe_ete_conditions').val();
@@ -1665,7 +1668,7 @@ Page.Workflows = class Workflows extends Page.Events {
 			id: 'd_wfde_algo',
 			content: this.getFormMenuSingle({
 				id: 'fe_wfde_algo',
-				options: [{ id: '', title: config.ui.menu_bits.wf_algo_default }].concat(config.ui.event_target_algo_menu).concat(
+				options: [{ id: '', title: config.ui.menu_bits.wf_algo_default }].concat(config.ui.menus.event_target_algo_menu).concat(
 					this.buildOptGroup( app.monitors, config.ui.menu_bits.wf_algo_least, 'chart-line', 'monitor:' )
 				),
 				value: node.data.algo || '',
@@ -1767,7 +1770,8 @@ Page.Workflows = class Workflows extends Page.Events {
 			
 			// show warning if sub-workflow has no enabled manual trigger
 			if (event.workflow && !find_object(event.triggers, { type: 'manual', enabled: true })) {
-				app.showMessage('warning', `The workflow &ldquo;${event.title}&rdquo; has no manual trigger enabled.`, 8);
+				var message = substitute( config.ui.messages.wfde_no_manual_trigger, { title: encode_entities(event.title) } );
+				app.showMessage('warning', message, 8);
 			}
 			
 			Dialog.autoResize();
@@ -1914,7 +1918,7 @@ Page.Workflows = class Workflows extends Page.Events {
 			id: 'd_wfdj_algo',
 			content: this.getFormMenuSingle({
 				id: 'fe_wfdj_algo',
-				options: config.ui.event_target_algo_menu.concat(
+				options: config.ui.menus.event_target_algo_menu.concat(
 					this.buildOptGroup( app.monitors, config.ui.menu_bits.wf_algo_least, 'chart-line', 'monitor:' )
 				),
 				value: node.data.algo || '',
@@ -2280,7 +2284,7 @@ Page.Workflows = class Workflows extends Page.Events {
 			id: 'd_wfd_type',
 			content: this.getFormMenuSingle({
 				id: 'fe_wfd_type',
-				options: config.ui.workflow_controller_type_menu,
+				options: config.ui.menus.workflow_controller_type_menu,
 				value: node.data.controller,
 				'data-shrinkwrap': 1
 			})
@@ -2398,7 +2402,7 @@ Page.Workflows = class Workflows extends Page.Events {
 			id: 'd_wfd_icon',
 			content: this.getFormMenuSingle({
 				id: 'fe_wfd_icon',
-				options: [['', '(None)']].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
+				options: [['', config.ui.menu_bits.generic_none]].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
 				value: node.data.icon || '',
 				// 'data-shrinkwrap': 1
 			})
@@ -2566,7 +2570,7 @@ Page.Workflows = class Workflows extends Page.Events {
 			id: 'd_wfd_color',
 			content: this.getFormMenuSingle({
 				id: 'fe_wfd_color',
-				options: config.ui.category_colors,
+				options: config.ui.menus.category_colors,
 				value: node.data.color || ''
 			})
 		});
@@ -2638,7 +2642,7 @@ Page.Workflows = class Workflows extends Page.Events {
 	edit_wfd_body() {
 		// popup markdown editor for note dialog
 		this.editCodeAuto({
-			title: "Edit Note Content", 
+			title: config.ui.titles.wfd_edit_note_content,
 			code: $('#fe_wfd_body').val(), 
 			format: 'gfm',
 			callback: function(new_value) {
@@ -3013,7 +3017,7 @@ Page.Workflows = class Workflows extends Page.Events {
 				default_icon: 'tag-outline',
 				// 'data-shrinkwrap': 1
 			}),
-			suffix: '<div class="form_suffix_icon mdi mdi-tag-plus-outline" title="Quick Add Tag..." onClick="$P().quickAddTag()" onMouseDown="event.preventDefault();"></div>'
+			suffix: `<div class="form_suffix_icon mdi mdi-tag-plus-outline" title="${encode_attrib_entities(config.ui.tooltips.quick_add_tag)}" onClick="$P().quickAddTag()" onMouseDown="event.preventDefault();"></div>`
 		});
 		
 		// user fields

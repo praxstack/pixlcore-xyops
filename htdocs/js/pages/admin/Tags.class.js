@@ -31,8 +31,8 @@ Page.Tags = class Tags extends Page.PageUtils {
 	
 	gosub_list(args) {
 		// show tag list
-		app.setWindowTitle( "Tags" );
-		app.setHeaderTitle( '<i class="mdi mdi-tag-multiple-outline">&nbsp;</i>Tags' );
+		app.setWindowTitle('tag_list');
+		app.setHeaderTitle('tag_list');
 		
 		// use tags in app cache
 		this.receive_tags({
@@ -53,20 +53,24 @@ Page.Tags = class Tags extends Page.PageUtils {
 			return a.title.toLowerCase().localeCompare( b.title.toLowerCase() );
 		} );
 		
-		// NOTE: Don't change these columns without also changing the responsive css column collapse rules in style.css
-		var cols = ['Tag', 'ID', 'Author', 'Created', 'Modified', 'Actions'];
-		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'All Tags';
+			html += config.ui.titles.all_tags;
 		html += '</div>';
 		html += '<div class="box_content table">';
 		
+		// Column order must match the collapse rules for .tag_grid in responsive.css.
+		var grid_opts = {
+			id: 't_tl_tags',
+			rows: this.tags,
+			class: 'data_grid tag_grid'
+		};
+		
 		var self = this;
-		html += this.getBasicGrid( this.tags, cols, 'tag', function(item, idx) {
+		html += this.getBasicGrid( grid_opts, function(item, idx) {
 			var actions = [];
-			if (app.hasPrivilege('edit_tags')) actions.push( '<button class="link" onClick="$P().edit_tag('+idx+')"><b>Edit</b></button>' );
-			if (app.hasPrivilege('delete_tags')) actions.push( '<button class="link danger" onClick="$P().delete_tag('+idx+')"><b>Delete</b></button>' );
+			if (app.hasPrivilege('edit_tags')) actions.push( '<button class="link" onClick="$P().edit_tag('+idx+')"><b>' + config.ui.links.edit + '</b></button>' );
+			if (app.hasPrivilege('delete_tags')) actions.push( '<button class="link danger" onClick="$P().delete_tag('+idx+')"><b>' + config.ui.links.delete + '</b></button>' );
 			
 			return [
 				'<b>' + self.getNiceTag(item, !!app.hasPrivilege('edit_tags')) + '</b>',
@@ -83,9 +87,9 @@ Page.Tags = class Tags extends Page.PageUtils {
 		html += '</div>'; // box_content
 		
 		html += '<div class="box_buttons">';
-			if (app.hasAnyPrivilege('create_tags', 'edit_tags')) html += '<div class="button phone_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>Import File...</span></div>';
-			html += '<div class="button secondary phone_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>Revision History...</span></div>';
-			if (app.hasPrivilege('create_tags')) html += '<div class="button default" id="btn_new" onClick="$P().edit_tag(-1)"><i class="mdi mdi-tag-plus-outline">&nbsp;</i><span>New Tag...</span></div>';
+			if (app.hasAnyPrivilege('create_tags', 'edit_tags')) html += '<div class="button phone_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>' + config.ui.buttons.import_file + '</span></div>';
+			html += '<div class="button secondary phone_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>' + config.ui.buttons.revision_history + '</span></div>';
+			if (app.hasPrivilege('create_tags')) html += '<div class="button default" id="btn_new" onClick="$P().edit_tag(-1)"><i class="mdi mdi-tag-plus-outline">&nbsp;</i><span>' + config.ui.buttons.new_tag + '</span></div>';
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -114,19 +118,18 @@ Page.Tags = class Tags extends Page.PageUtils {
 	gosub_history(args) {
 		// show revision history sub-page
 		app.setHeaderNav([
-			{ icon: 'tag-multiple-outline', loc: '#Tags?sub=list', title: 'Tags' },
-			{ icon: 'history', title: "Revision History" }
+			'tag_list',
+			'tag_revision_history'
 		]);
-		app.setWindowTitle( "Tag Revision History" );
+		app.setWindowTitle( config.ui.titles.tag_revision_history );
 		
 		this.goRevisionHistory({
 			activityType: 'tags',
 			itemKey: 'tag',
 			editPageID: 'Tags',
 			itemMenu: {
-				label: '<i class="icon mdi mdi-tag-multiple-outline">&nbsp;</i>Tag:',
-				title: 'Select Tag',
-				options: [['', 'Any Tag']].concat( app.tags ),
+				label: '<i class="icon mdi mdi-tag-multiple-outline">&nbsp;</i>' + config.ui.labels.tag_filter,
+				options: [['', config.ui.menu_bits.any_tag]].concat( app.tags ),
 				default_icon: 'tag-outline'
 			}
 		});
@@ -135,17 +138,17 @@ Page.Tags = class Tags extends Page.PageUtils {
 	gosub_new(args) {
 		// create new tag
 		var html = '';
-		app.setWindowTitle( "New Tag" );
+		app.setWindowTitle('new_tag');
 		
 		app.setHeaderNav([
-			{ icon: 'tag-multiple-outline', loc: '#Tags?sub=list', title: 'Tags' },
-			{ icon: 'tag-plus-outline', title: "New Tag" }
+			'tag_list',
+			'new_tag'
 		]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'Create New Tag';
-			html += '<div class="box_subtitle"><a href="#Tags?sub=list">&laquo; Back to Tag List</a></div>';
+			html += config.ui.titles.create_new_tag;
+			html += `<div class="box_subtitle"><a href="#Tags?sub=list">${config.ui.links.back_to_tag_list}</a></div>`;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
@@ -161,9 +164,9 @@ Page.Tags = class Tags extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button phone_collapse" onClick="$P().cancel_tag_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
-			html += '<div class="button secondary phone_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
-			html += '<div class="button save" id="btn_save" onClick="$P().do_new_tag()"><i class="mdi mdi-tag-plus-outline">&nbsp;</i><span>Create Tag</span></div>';
+			html += '<div class="button phone_collapse" onClick="$P().cancel_tag_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>' + config.ui.buttons.cancel + '</span></div>';
+			html += '<div class="button secondary phone_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>' + config.ui.buttons.export + '</span></div>';
+			html += '<div class="button save" id="btn_save" onClick="$P().do_new_tag()"><i class="mdi mdi-tag-plus-outline">&nbsp;</i><span>' + config.ui.buttons.create_tag + '</span></div>';
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -190,7 +193,7 @@ Page.Tags = class Tags extends Page.PageUtils {
 		
 		this.tag = tag;
 		
-		Dialog.showProgress( 1.0, "Creating Tag..." );
+		Dialog.showProgress( 1.0, 'create_tag' );
 		app.api.post( 'app/create_tag', tag, this.new_tag_finish.bind(this) );
 	}
 	
@@ -202,7 +205,7 @@ Page.Tags = class Tags extends Page.PageUtils {
 		
 		$('.button.save').removeClass('primary');
 		Nav.go('Tags?sub=list');
-		app.showMessage('success', "The new tag was created successfully.");
+		app.showMessage('success', 'tag_created');
 	}
 	
 	gosub_edit(args) {
@@ -218,25 +221,25 @@ Page.Tags = class Tags extends Page.PageUtils {
 		if (this.args.rollback && this.rollbackData) {
 			resp.tag = this.rollbackData;
 			delete this.rollbackData;
-			app.showMessage('info', `Revision ${resp.tag.revision} has been loaded as a draft edit.  Click 'Save Changes' to complete the rollback.  Note that a new revision number will be assigned.`);
+			app.showMessage('info', substitute(config.ui.messages.rollback_draft, { revision: resp.tag.revision }));
 		}
 		
 		this.tag = resp.tag;
 		if (!this.active) return; // sanity
 		
-		app.setWindowTitle( "Editing Tag \"" + (this.tag.title) + "\"" );
+		app.setWindowTitle( substitute(config.ui.titles.edit_tag, { title: this.tag.title }) );
 		
 		app.setHeaderNav([
-			{ icon: 'tag-multiple-outline', loc: '#Tags?sub=list', title: 'Tags' },
-			{ icon: this.tag.icon || 'tag-outline', title: this.tag.title }
+			'tag_list',
+			{ icon: this.tag.icon || 'tag-outline', title: encode_entities(this.tag.title) }
 		]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += '<div class="button icon right secondary" title="Revision History..." onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>';
-			html += '<div class="button icon right secondary sm_hide" title="Job History..." onClick="$P().go_job_history()"><i class="mdi mdi-cloud-search-outline"></i></div>';
-			html += 'Edit Tag Details';
-			html += '<div class="box_subtitle"><a href="#Tags?sub=list">&laquo; Back to Tag List</a></div>';
+			html += `<div class="button icon right secondary" title="${encode_attrib_entities(config.ui.tooltips.revision_history)}" onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>`;
+			html += `<div class="button icon right secondary sm_hide" title="${encode_attrib_entities(config.ui.tooltips.job_history)}" onClick="$P().go_job_history()"><i class="mdi mdi-cloud-search-outline"></i></div>`;
+			html += config.ui.titles.edit_tag_details;
+			html += `<div class="box_subtitle"><a href="#Tags?sub=list">${config.ui.links.back_to_tag_list}</a></div>`;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
@@ -246,11 +249,11 @@ Page.Tags = class Tags extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button cancel mobile_collapse" onClick="$P().cancel_tag_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Close</span></div>';
-			html += '<div class="button danger mobile_collapse" onClick="$P().show_delete_tag_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>Delete...</span></div>';
-			html += '<div class="button secondary mobile_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
+			html += '<div class="button cancel mobile_collapse" onClick="$P().cancel_tag_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>' + config.ui.buttons.close + '</span></div>';
+			html += '<div class="button danger mobile_collapse" onClick="$P().show_delete_tag_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>' + config.ui.buttons.delete + '</span></div>';
+			html += '<div class="button secondary mobile_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>' + config.ui.buttons.export + '</span></div>';
 			// html += '<div class="button secondary mobile_collapse" onClick="$P().go_edit_history()"><i class="mdi mdi-history">&nbsp;</i><span>History...</span></div>';
-			html += '<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_tag()"><i class="mdi mdi-floppy">&nbsp;</i><span>Save Changes</span></div>';
+			html += '<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_tag()"><i class="mdi mdi-floppy">&nbsp;</i><span>' + config.ui.buttons.save_changes + '</span></div>';
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -275,7 +278,7 @@ Page.Tags = class Tags extends Page.PageUtils {
 		if (!tag) return; // error
 		
 		this.showExportOptions({
-			name: 'tag',
+			name: config.ui.data_types.tag.name,
 			dataType: 'tag',
 			api: this.args.id ? 'update_tag' : 'create_tag',
 			data: tag
@@ -294,7 +297,7 @@ Page.Tags = class Tags extends Page.PageUtils {
 		
 		this.tag = tag;
 		
-		Dialog.showProgress( 1.0, "Saving Tag..." );
+		Dialog.showProgress( 1.0, 'save_tag' );
 		app.api.post( 'app/update_tag', tag, this.save_tag_finish.bind(this) );
 	}
 	
@@ -306,16 +309,17 @@ Page.Tags = class Tags extends Page.PageUtils {
 		
 		// Nav.go( 'Tags?sub=list' );
 		this.triggerSaveComplete();
-		app.showMessage('success', "The tag was saved successfully.");
+		app.showMessage('success', 'tag_saved');
 	}
 	
 	show_delete_tag_dialog() {
 		// show dialog confirming tag delete action
 		var self = this;
 		
-		Dialog.confirmDanger( 'Delete Tag', "Are you sure you want to <b>permanently delete</b> the tag &ldquo;" + this.tag.title + "&rdquo;?  There is no way to undo this action.", ['trash-can', 'Delete'], function(result) {
+		var message = substitute(config.ui.messages.tag_delete_confirm, { title: encode_entities(this.tag.title) });
+		Dialog.confirmDanger( 'delete_tag', message, ['trash-can', config.ui.buttons.delete_confirm], function(result) {
 			if (result) {
-				Dialog.showProgress( 1.0, "Deleting Tag..." );
+				Dialog.showProgress( 1.0, 'delete_tag' );
 				app.api.post( 'app/delete_tag', self.tag, self.delete_tag_finish.bind(self) );
 			}
 		} );
@@ -329,7 +333,7 @@ Page.Tags = class Tags extends Page.PageUtils {
 		
 		$('.button.save').removeClass('primary');
 		Nav.go('Tags?sub=list', 'force');
-		app.showMessage('success', "The tag &ldquo;" + this.tag.title + "&rdquo; was deleted successfully.");
+		app.showMessage('success', substitute(config.ui.messages.tag_deleted, { title: encode_entities(this.tag.title) }));
 	}
 	
 	get_tag_edit_html() {
@@ -340,7 +344,7 @@ Page.Tags = class Tags extends Page.PageUtils {
 		if (tag.id) {
 			// tag id
 			html += this.getFormRow({
-				label: 'Tag ID:',
+				id: 'd_et_id',
 				content: this.getFormText({
 					id: 'fe_et_id',
 					class: 'monospace',
@@ -348,44 +352,38 @@ Page.Tags = class Tags extends Page.PageUtils {
 					disabled: 'disabled',
 					value: tag.id
 				}),
-				suffix: this.getFormIDCopier(),
-				caption: 'This is a unique ID for the tag, used by the xyOps API.  It cannot be changed.'
+				suffix: this.getFormIDCopier()
 			});
 		}
 		
 		// title
 		html += this.getFormRow({
-			label: 'Tag Title:',
+			id: 'd_et_title',
 			content: this.getFormText({
 				id: 'fe_et_title',
 				spellcheck: 'false',
 				value: tag.title
-			}),
-			caption: 'Enter the title (label) for the tag, for display purposes.'
+			})
 		});
 		
 		html += this.getFormRow({
-			label: 'Icon:',
+			id: 'd_et_icon',
 			content: this.getFormMenuSingle({
 				id: 'fe_et_icon',
-				title: 'Select icon for tag',
-				placeholder: 'Select icon for tag...',
-				options: [['', '(None)']].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
+				options: [['', config.ui.menu_bits.generic_none]].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
 				value: tag.icon || '',
 				// 'data-shrinkwrap': 1
-			}),
-			caption: 'Optionally choose an icon for the tag.'
+			})
 		});
 		
 		// notes
 		html += this.getFormRow({
-			label: 'Description:',
+			id: 'd_et_notes',
 			content: this.getFormTextarea({
 				id: 'fe_et_notes',
 				rows: 5,
 				value: tag.notes
-			}),
-			caption: 'Optionally enter a description, for internal use.'
+			})
 		});
 		
 		return html;
@@ -400,7 +398,7 @@ Page.Tags = class Tags extends Page.PageUtils {
 		tag.notes = $('#fe_et_notes').val();
 		
 		if (!tag.title.length) {
-			return app.badField('#fe_et_title', "Please enter a title for the tag.");
+			return app.badField('#fe_et_title');
 		}
 		
 		return tag;

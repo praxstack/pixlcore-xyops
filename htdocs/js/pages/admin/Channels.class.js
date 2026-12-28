@@ -31,8 +31,8 @@ Page.Channels = class Channels extends Page.PageUtils {
 	
 	gosub_list(args) {
 		// show channel list
-		app.setWindowTitle( "Notification Channels" );
-		app.setHeaderTitle( '<i class="mdi mdi-bullhorn-outline">&nbsp;</i>Notification Channels' );
+		app.setWindowTitle('notification_channels');
+		app.setHeaderTitle('notification_channels');
 		
 		// this.loading();
 		// app.api.post( 'app/get_channels', copy_object(args), this.receive_channels.bind(this) );
@@ -53,26 +53,24 @@ Page.Channels = class Channels extends Page.PageUtils {
 		if (!resp.rows) resp.rows = [];
 		this.channels = resp.rows;
 		
-		// NOTE: Don't change these columns without also changing the responsive css column collapse rules in style.css
-		var cols = ['<i class="mdi mdi-checkbox-marked-outline"></i>', 'Channel Title', 'Channel ID', 'Author', 'Created', 'Actions'];
-		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'Notification Channels';
+			html += config.ui.titles.notification_channels;
 		html += '</div>';
 		html += '<div class="box_content table">';
 		
+		// Column order must match the collapse rules for .channel_grid in responsive.css.
 		var grid_opts = {
+			id: 't_ech_channels',
 			rows: this.channels,
-			cols: cols,
-			data_type: 'channel',
-			grid_template_columns: 'min-content' + ' auto'.repeat( cols.length - 1 )
+			class: 'data_grid channel_grid',
+			grid_template_columns: 'min-content auto auto auto auto auto'
 		};
 		
 		html += this.getBasicGrid( grid_opts, function(item, idx) {
 			var actions = [];
-			if (app.hasPrivilege('edit_channels')) actions.push( '<button class="link" onClick="$P().edit_channel('+idx+')"><b>Edit</b></button>' );
-			if (app.hasPrivilege('delete_channels')) actions.push( '<button class="link danger" onClick="$P().delete_channel('+idx+')"><b>Delete</b></button>' );
+			if (app.hasPrivilege('edit_channels')) actions.push( `<button class="link" onClick="$P().edit_channel(${idx})"><b>${config.ui.links.edit}</b></button>` );
+			if (app.hasPrivilege('delete_channels')) actions.push( `<button class="link danger" onClick="$P().delete_channel(${idx})"><b>${config.ui.links.delete}</b></button>` );
 			
 			var tds = [
 				'<div class="td_drag_handle" style="cursor:default">' + self.getFormCheckbox({
@@ -93,9 +91,9 @@ Page.Channels = class Channels extends Page.PageUtils {
 		html += '</div>'; // box_content
 		
 		html += '<div class="box_buttons">';
-			if (app.hasAnyPrivilege('create_channels', 'edit_channels')) html += '<div class="button phone_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>Import File...</span></div>';
-			html += '<div class="button secondary phone_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>Revision History...</span></div>';
-			if (app.hasPrivilege('create_channels')) html += '<div class="button default" id="btn_new" onClick="$P().do_new_from_list()"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>New Channel...</span></div>';
+			if (app.hasAnyPrivilege('create_channels', 'edit_channels')) html += `<div class="button phone_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>${config.ui.buttons.import_file}</span></div>`;
+			html += `<div class="button secondary phone_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>${config.ui.buttons.revision_history}</span></div>`;
+			if (app.hasPrivilege('create_channels')) html += `<div class="button default" id="btn_new" onClick="$P().do_new_from_list()"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>${config.ui.buttons.new_channel}</span></div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -112,7 +110,7 @@ Page.Channels = class Channels extends Page.PageUtils {
 		
 		if (config.alt_to_toggle && !app.lastClick.altKey) {
 			$(elem).prop('checked', !$(elem).is(':checked'));
-			return app.showMessage('warning', "Accidental Click Protection: Please hold the Alt/Opt key to toggle this checkbox.", 8);
+			return app.showMessage('warning', 'alt_to_toggle', 8);
 		}
 		
 		item.enabled = !!$(elem).is(':checked');
@@ -149,20 +147,16 @@ Page.Channels = class Channels extends Page.PageUtils {
 	
 	gosub_history(args) {
 		// show revision history sub-page
-		app.setHeaderNav([
-			{ icon: 'bullhorn-outline', loc: '#Channels?sub=list', title: 'Channels' },
-			{ icon: 'history', title: "Revision History" }
-		]);
-		app.setWindowTitle( "Channel Revision History" );
+		app.setHeaderNav([ 'channel_list', 'channel_revision_history' ]);
+		app.setWindowTitle( config.ui.titles.channel_revision_history );
 		
 		this.goRevisionHistory({
 			activityType: 'channels',
 			itemKey: 'channel',
 			editPageID: 'Channels',
 			itemMenu: {
-				label: '<i class="icon mdi mdi-bullhorn-outline">&nbsp;</i>Channel:',
-				title: 'Select Channel',
-				options: [['', 'Any Channel']].concat( app.channels ),
+				label: '<i class="icon mdi mdi-bullhorn-outline">&nbsp;</i>' + config.ui.labels.channel_filter,
+				options: [['', config.ui.menu_bits.any_channel]].concat( app.channels ),
 				default_icon: 'bullhorn-outline'
 			}
 		});
@@ -171,17 +165,14 @@ Page.Channels = class Channels extends Page.PageUtils {
 	gosub_new(args) {
 		// create new channel
 		var html = '';
-		app.setWindowTitle( "New Channel" );
+		app.setWindowTitle('new_channel');
 		
-		app.setHeaderNav([
-			{ icon: 'bullhorn-outline', loc: '#Channels?sub=list', title: 'Channels' },
-			{ icon: 'bullhorn-outline', title: "New Channel" }
-		]);
+		app.setHeaderNav([ 'channel_list', 'new_channel' ]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'New Notification Channel';
-			html += '<div class="box_subtitle"><a href="#Channels?sub=list">&laquo; Back to Channel List</a></div>';
+			html += config.ui.titles.new_notification_channel;
+			html += `<div class="box_subtitle"><a href="#Channels?sub=list">${config.ui.links.back_to_channel_list}</a></div>`;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
@@ -203,9 +194,9 @@ Page.Channels = class Channels extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button phone_collapse" onClick="$P().cancel_channel_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
-			html += '<div class="button secondary phone_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
-			html += '<div class="button save" id="btn_save" onClick="$P().do_new_channel()"><i class="mdi mdi-floppy">&nbsp;</i><span>Create Channel</span></div>';
+			html += `<div class="button phone_collapse" onClick="$P().cancel_channel_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>${config.ui.buttons.cancel}</span></div>`;
+			html += `<div class="button secondary phone_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>${config.ui.buttons.export}</span></div>`;
+			html += `<div class="button save" id="btn_save" onClick="$P().do_new_channel()"><i class="mdi mdi-floppy">&nbsp;</i><span>${config.ui.buttons.create_channel}</span></div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -234,7 +225,7 @@ Page.Channels = class Channels extends Page.PageUtils {
 		
 		this.channel = channel;
 		
-		Dialog.showProgress( 1.0, "Creating Channel..." );
+		Dialog.showProgress( 1.0, 'create_channel' );
 		app.api.post( 'app/create_channel', channel, this.new_channel_finish.bind(this) );
 	}
 	
@@ -246,7 +237,7 @@ Page.Channels = class Channels extends Page.PageUtils {
 		
 		$('.button.save').removeClass('primary');
 		Nav.go('Channels?sub=list');
-		app.showMessage('success', "The new channel was created successfully.");
+		app.showMessage('success', 'channel_created');
 	}
 	
 	gosub_edit(args) {
@@ -262,24 +253,24 @@ Page.Channels = class Channels extends Page.PageUtils {
 		if (this.args.rollback && this.rollbackData) {
 			resp.channel = this.rollbackData;
 			delete this.rollbackData;
-			app.showMessage('info', `Revision ${resp.channel.revision} has been loaded as a draft edit.  Click 'Save Changes' to complete the rollback.  Note that a new revision number will be assigned.`);
+			app.showMessage('info', substitute(config.ui.messages.rollback_draft, { revision: resp.channel.revision }) );
 		}
 		
 		this.channel = resp.channel;
 		if (!this.active) return; // sanity
 		
-		app.setWindowTitle( "Editing Channel \"" + (this.channel.title) + "\"" );
+		app.setWindowTitle( substitute(config.ui.titles.edit_channel, { title: this.channel.title }) );
 		
 		app.setHeaderNav([
-			{ icon: 'bullhorn-outline', loc: '#Channels?sub=list', title: 'Channels' },
-			{ icon: this.channel.icon || 'bullhorn-outline', title: this.channel.title }
+			'channel_list',
+			{ icon: this.channel.icon || 'bullhorn-outline', title: encode_entities(this.channel.title) }
 		]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += '<div class="button icon right secondary" title="Revision History..." onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>';
-			html += 'Edit Channel Details';
-			html += '<div class="box_subtitle"><a href="#Channels?sub=list">&laquo; Back to Channel List</a></div>';
+			html += `<div class="button icon right secondary" title="${encode_attrib_entities(config.ui.tooltips.revision_history)}" onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>`;
+			html += config.ui.titles.edit_channel_details;
+			html += `<div class="box_subtitle"><a href="#Channels?sub=list">${config.ui.links.back_to_channel_list}</a></div>`;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
@@ -289,12 +280,11 @@ Page.Channels = class Channels extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button cancel mobile_collapse" onClick="$P().cancel_channel_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Close</span></div>';
-			html += '<div class="button danger mobile_collapse" onClick="$P().show_delete_channel_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>Delete...</span></div>';
-			html += '<div class="button secondary mobile_collapse" onClick="$P().do_test()"><i class="mdi mdi-test-tube">&nbsp;</i><span>Test...</span></div>';
-			html += '<div class="button secondary mobile_collapse mobile_hide" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
-			// html += '<div class="button secondary mobile_collapse mobile_hide" onClick="$P().go_edit_history()"><i class="mdi mdi-history">&nbsp;</i><span>History...</span></div>';
-			html += '<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_channel()"><i class="mdi mdi-floppy">&nbsp;</i><span>Save Changes</span></div>';
+			html += `<div class="button cancel mobile_collapse" onClick="$P().cancel_channel_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>${config.ui.buttons.close}</span></div>`;
+			html += `<div class="button danger mobile_collapse" onClick="$P().show_delete_channel_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>${config.ui.buttons.delete}</span></div>`;
+			html += `<div class="button secondary mobile_collapse" onClick="$P().do_test()"><i class="mdi mdi-test-tube">&nbsp;</i><span>${config.ui.buttons.test}</span></div>`;
+			html += `<div class="button secondary mobile_collapse mobile_hide" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>${config.ui.buttons.export}</span></div>`;
+			html += `<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_channel()"><i class="mdi mdi-floppy">&nbsp;</i><span>${config.ui.buttons.save_changes}</span></div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -312,10 +302,9 @@ Page.Channels = class Channels extends Page.PageUtils {
 	do_test() {
 		// test channel
 		var self = this;
-		var title = "Test Channel";
-		var btn = ['open-in-new', 'Test Channel'];
+		var btn = ['open-in-new', config.ui.buttons.test_channel];
 		
-		if (this.div.find('.button.save').hasClass('primary')) return app.doError("Please save or revert your changes before testing.");
+		if (this.div.find('.button.save').hasClass('primary')) return app.doError('test_requires_saved_changes');
 		
 		app.clearError();
 		var channel = this.get_channel_form_json();
@@ -325,47 +314,39 @@ Page.Channels = class Channels extends Page.PageUtils {
 		if (!app.requirePrivilege('create_events')) return;
 		if (!app.requirePrivilege('run_jobs')) return;
 		
-		if (!app.categories.length) return app.doError("No categories found.  Please add a category before testing channels.");
+		if (!app.categories.length) return app.doError('test_no_categories');
 		var cat_def = find_object( app.categories, { id: 'general' } ) || app.categories[0];
 		
-		if (!app.groups.length) return app.doError("No server groups found.  Please add a server group before testing channels.");
+		if (!app.groups.length) return app.doError('test_no_groups');
 		var grp_def = find_object( app.groups, { id: 'main' } ) || app.groups[0];
 		
-		if (!find_object( app.plugins, { id: 'testplug' } )) return app.doError("Cannot test channels without the built-in 'Test Plugin' event plugin.");
+		if (!find_object( app.plugins, { id: 'testplug' } )) return app.doError('test_no_plugin');
 		
 		var html = '';
-		html += `<div class="dialog_intro">Use this form to test the current channel.  This is done by creating a temporary self-deleting event, which immediately runs an ad-hoc test job with your channel configured to notify at completion.  The test will launch in a new browser tab in order to preserve the current context.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.test_channel}</div>`;
 		html += '<div class="dialog_box_content scroll maximize">';
 		
 		// result
 		html += this.getFormRow({
-			label: 'Simulate Result:',
+			id: 'd_epd_result',
 			content: this.getFormMenuSingle({
 				id: 'fe_epd_result',
-				options: [
-					{ id: 'success', title: 'Success', icon: 'check-circle-outline' },
-					{ id: 'error', title: 'Error', icon: 'alert-decagram-outline' },
-					{ id: 'warning', title: 'Warning', icon: 'alert-outline' },
-					{ id: 'critical', title: 'Critical', icon: 'fire-alert' },
-					{ id: 'abort', title: 'Abort', icon: 'cancel' }
-				],
 				value: app.getPref('tap_result') || ''
-			}),
-			caption: "Select which job result to simulate for the channel action."
+			})
 		});
 		
 		html += '</div>';
-		Dialog.confirm( title, html, btn, function(result) {
+		Dialog.confirm( 'test_channel', html, btn, function(result) {
 			if (!result) return;
 			app.clearError();
 			
 			var result = $('#fe_epd_result').val();
-			if (!result) return app.badField('#fe_epd_result', "Please select a job result to simulate.");
+			if (!result) return app.badField('#fe_epd_result');
 			app.setPref('tap_result', result);
 			
 			var event = {
 				enabled: true,
-				title: "Test Event",
+				title: config.ui.titles.test_event,
 				icon: 'test-tube',
 				category: cat_def.id,
 				targets: [ grp_def.id ],
@@ -385,14 +366,14 @@ Page.Channels = class Channels extends Page.PageUtils {
 				limits: [],
 				fields: [],
 				tags: [],
-				notes: "For testing only."
+				notes: config.ui.labels.test_event_notes
 			};
 			
 			var job = deep_copy_object(event);
 			job.test = true;
 			job.test_actions = false;
 			job.test_limits = false;
-			job.label = "Test";
+			job.label = config.ui.labels.test_job;
 			
 			// pre-open new window/tab for job details
 			var win = window.open('', '_blank');
@@ -412,12 +393,12 @@ Page.Channels = class Channels extends Page.PageUtils {
 				function(err) {
 					// capture error so we can close the window we just opened
 					win.close();
-					app.doError("API Error: " + err.description);
+					app.doError('api_error', { err: { description: encode_entities(err.description) } });
 				}); // run_event error
 			},
 			function(err) {
 				win.close();
-				app.doError("API Error: " + err.description);
+				app.doError('api_error', { err: { description: encode_entities(err.description) } });
 			} ); // create_event error
 			
 			Dialog.hide();
@@ -434,7 +415,7 @@ Page.Channels = class Channels extends Page.PageUtils {
 		if (!channel) return; // error
 		
 		this.showExportOptions({
-			name: 'channel',
+			name: config.ui.data_types.channel.name,
 			dataType: 'channel',
 			api: this.args.id ? 'update_channel' : 'create_channel',
 			data: channel
@@ -453,7 +434,7 @@ Page.Channels = class Channels extends Page.PageUtils {
 		
 		this.channel = channel;
 		
-		Dialog.showProgress( 1.0, "Saving Channel..." );
+		Dialog.showProgress( 1.0, 'save_channel' );
 		app.api.post( 'app/update_channel', channel, this.save_channel_finish.bind(this) );
 	}
 	
@@ -465,7 +446,7 @@ Page.Channels = class Channels extends Page.PageUtils {
 		
 		// Nav.go( 'Channels?sub=list' );
 		this.triggerSaveComplete();
-		app.showMessage('success', "The channel was saved successfully.");
+		app.showMessage('success', 'channel_saved');
 	}
 	
 	get_channel_dependants(channel) {
@@ -524,13 +505,15 @@ Page.Channels = class Channels extends Page.PageUtils {
 	show_delete_channel_dialog() {
 		// show dialog confirming channel delete action
 		var self = this;
+		var title = encode_entities(this.channel.title);
 		
 		var deps = this.get_channel_dependants();
 		if (!deps) {
 			// no changes, show simple prompt
-			Dialog.confirmDanger( 'Delete Channel', "Are you sure you want to <b>permanently delete</b> the notification channel &ldquo;" + this.channel.title + "&rdquo;?  There is no way to undo this action.", ['trash-can', 'Delete'], function(result) {
+			var message = substitute(config.ui.messages.channel_delete_confirm, { title });
+			Dialog.confirmDanger( 'delete_channel', message, ['trash-can', config.ui.buttons.delete_confirm], function(result) {
 				if (result) {
-					Dialog.showProgress( 1.0, "Deleting Channel..." );
+					Dialog.showProgress( 1.0, 'delete_channel' );
 					app.api.post( 'app/delete_channel', self.channel, self.delete_channel_finish.bind(self) );
 				}
 			} );
@@ -538,33 +521,28 @@ Page.Channels = class Channels extends Page.PageUtils {
 		}
 		
 		// show user a summary of channel's dependants
-		var title = 'Delete Channel';
-		var md = '';
+		var dependants = marked.parse(this.get_plugin_deps_markdown(deps), config.ui.marked_config);
 		var html = '';
-		
-		md += `Are you sure you want to **permanently delete** the notification channel &ldquo;${this.channel.title}&rdquo;?\n\nPlease note the following dependants that use the channel:\n`;
-		md += this.get_plugin_deps_markdown(deps);
-		md += '\nIf you proceed, there is no way to undo this action.\n';
 		
 		html += '<div class="code_viewer scroll_shadows">';
 		html += '<div class="markdown-body">';
 		
-		html += marked.parse(md, config.ui.marked_config);
+		html += substitute(config.ui.messages.channel_delete_dependants, { title, dependants });
 		
 		html += '</div>'; // markdown-body
 		html += '</div>'; // code_viewer
 		
 		var buttons_html = "";
-		buttons_html += '<div class="button mobile_collapse" onClick="Dialog.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
-		buttons_html += '<div class="button delete" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-trash-can">&nbsp;</i>Confirm Delete</div>';
+		buttons_html += `<div class="button mobile_collapse" onClick="Dialog.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>${config.ui.buttons.cancel}</span></div>`;
+		buttons_html += `<div class="button delete" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-trash-can">&nbsp;</i>${config.ui.buttons.confirm_delete}</div>`;
 		
-		Dialog.showSimpleDialog('<span class="danger">' + title + '</span>', html, buttons_html);
+		Dialog.showSimpleDialog('<span class="danger">' + config.ui.titles.delete_channel + '</span>', html, buttons_html);
 		
 		// special mode for key capture
 		Dialog.active = 'editor';
 		Dialog.confirm_callback = function(result) { 
 			if (!result) return;
-			Dialog.showProgress( 1.0, "Deleting Channel..." );
+			Dialog.showProgress( 1.0, 'delete_channel' );
 			app.api.post( 'app/delete_channel', self.channel, self.delete_channel_finish.bind(self) );
 		};
 		
@@ -579,7 +557,7 @@ Page.Channels = class Channels extends Page.PageUtils {
 		
 		$('.button.save').removeClass('primary');
 		Nav.go('Channels?sub=list', 'force');
-		app.showMessage('success', "The channel &ldquo;" + this.channel.title + "&rdquo; was deleted successfully.");
+		app.showMessage('success', substitute(config.ui.messages.channel_deleted, { title: encode_entities(this.channel.title) }) );
 	}
 	
 	getNiceSounds() {
@@ -603,7 +581,7 @@ Page.Channels = class Channels extends Page.PageUtils {
 		if (channel.id) {
 			// channel id
 			html += this.getFormRow({
-				label: 'Channel ID:',
+				id: 'd_ech_id',
 				content: this.getFormText({
 					id: 'fe_ech_id',
 					class: 'monospace',
@@ -611,54 +589,45 @@ Page.Channels = class Channels extends Page.PageUtils {
 					disabled: 'disabled',
 					value: channel.id
 				}),
-				suffix: this.getFormIDCopier(),
-				caption: 'This is a unique ID for the channel, used by the xyOps API.  It cannot be changed.'
+				suffix: this.getFormIDCopier()
 			});
 		}
 		
 		// title
 		html += this.getFormRow({
-			label: 'Channel Title:',
+			id: 'd_ech_title',
 			content: this.getFormText({
 				id: 'fe_ech_title',
 				spellcheck: 'false',
 				value: channel.title
-			}),
-			caption: 'Enter the title of the channel, for display purposes.'
+			})
 		});
 		
 		// enabled
 		html += this.getFormRow({
-			label: 'Status:',
+			id: 'd_ech_enabled',
 			content: this.getFormCheckbox({
 				id: 'fe_ech_enabled',
-				label: 'Notifications Enabled',
 				checked: channel.enabled
-			}),
-			caption: 'Check this box to enable all notifications for the channel.'
+			})
 		});
 		
 		// icon
 		html += this.getFormRow({
-			label: 'Custom Icon:',
+			id: 'd_ech_icon',
 			content: this.getFormMenuSingle({
 				id: 'fe_ech_icon',
-				title: 'Select icon for channel',
-				placeholder: 'Select icon for channel...',
-				options: [['', '(None)']].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
+				options: [['', config.ui.menu_bits.generic_none]].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
 				value: channel.icon || '',
 				// 'data-shrinkwrap': 1
-			}),
-			caption: 'Optionally choose an icon for the channel.'
+			})
 		});
 		
 		// users
 		html += this.getFormRow({
-			label: 'Notify Users:',
+			id: 'd_ech_users',
 			content: this.getFormMenuMulti({
 				id: 'fe_ech_users',
-				title: 'Select users to notify',
-				placeholder: 'None',
 				options: app.users.map( function(user) {
 					return { id: user.username, title: user.full_name, icon: user.icon || '' };
 				} ),
@@ -667,70 +636,61 @@ Page.Channels = class Channels extends Page.PageUtils {
 				'data-hold': 1,
 				'data-private': 1
 				// 'data-shrinkwrap': 1
-			}),
-			caption: 'Select which users should be notified for this channel.'
+			})
 		});
 		
 		// email
 		html += this.getFormRow({
-			label: 'Send Email:',
+			id: 'd_ech_email',
 			content: this.getFormText({
 				id: 'fe_ech_email',
 				// type: 'email',
 				spellcheck: 'false',
-				placeholder: 'email@sample.com',
 				value: channel.email,
 				onChange: '$P().updateAddRemoveMe(this)',
 				'data-private': ''
 			}),
-			suffix: '<div class="form_suffix_icon mdi" title="" onClick="$P().addRemoveMe(this)"></div>',
-			caption: 'Optionally add custom e-mail recipients to be notified for this channel.'
+			suffix: '<div class="form_suffix_icon mdi" title="" onClick="$P().addRemoveMe(this)"></div>'
 		});
 		
 		// web hook
 		html += this.getFormRow({
-			label: 'Web Hook:',
+			id: 'd_ech_web_hook',
 			content: this.getFormMenuSingle({
 				id: 'fe_ech_web_hook',
-				title: 'Select Web Hook',
-				options: [ ['', "(None)"] ].concat( app.web_hooks ),
+				options: [['', config.ui.menu_bits.generic_none]].concat( app.web_hooks ),
 				value: channel.web_hook,
 				default_icon: 'webhook'
-			}),
-			caption: 'Optionally select a Web Hook to fire for this channel.'
+			})
 		});
 		
 		// run event
 		html += this.getFormRow({
-			label: 'Run Event:',
+			id: 'd_ech_run_event',
 			content: this.getFormMenuSingle({
 				id: 'fe_ech_run_event',
-				title: 'Select Event',
-				options: [ ['', "(None)"] ].concat( this.getCategorizedEvents() ),
+				options: [['', config.ui.menu_bits.generic_none]].concat( this.getCategorizedEvents() ),
 				value: channel.run_event,
 				default_icon: 'calendar-clock'
-			}),
-			caption: 'Optionally select an event to run for this action.'
+			})
 		});
 		
 		// play sound
 		html += this.getFormRow({
-			label: 'Play Sound:',
+			id: 'd_ech_sound',
 			content: this.getFormMenuSingle({
 				id: 'fe_ech_sound',
-				title: 'Select Sound',
-				options: [ ['', "(None)"] ].concat( this.getNiceSounds() ),
+				options: [['', config.ui.menu_bits.generic_none]].concat( this.getNiceSounds() ),
 				value: channel.sound || '',
 				default_icon: 'volume-high',
 				onChange: '$P().playCurrentSound()'
 			}),
-			suffix: '<div class="form_suffix_icon mdi mdi-play-circle-outline" title="Preview Sound..." onClick="$P().playCurrentSound()" onMouseDown="event.preventDefault();"></div>',
-			caption: 'Optionally select a sound effect to play for all channel users.'
+			suffix: `<div class="form_suffix_icon mdi mdi-play-circle-outline" title="${encode_attrib_entities(config.ui.tooltips.preview_sound)}" onClick="$P().playCurrentSound()" onMouseDown="event.preventDefault();"></div>`
 		});
 		
 		// max per day
 		html += this.getFormRow({
-			label: 'Max Per Day:',
+			id: 'd_ech_max_per_day',
 			content: this.getFormText({
 				id: 'fe_ech_max_per_day',
 				type: 'number',
@@ -740,19 +700,17 @@ Page.Channels = class Channels extends Page.PageUtils {
 				min: 0,
 				max: 9999999,
 				value: channel.max_per_day || 0
-			}),
-			caption: 'Optionally set a maximum number of invocations per day for the channel (antiflood).'
+			})
 		});
 		
 		// notes
 		html += this.getFormRow({
-			label: 'Notes:',
+			id: 'd_ech_notes',
 			content: this.getFormTextarea({
 				id: 'fe_ech_notes',
 				rows: 5,
 				value: channel.notes
-			}),
-			caption: 'Optionally enter notes for the channel, for your own internal use.'
+			})
 		});
 		
 		return html;
@@ -775,7 +733,7 @@ Page.Channels = class Channels extends Page.PageUtils {
 		channel.notes = $('#fe_ech_notes').val();
 		
 		if (!channel.title.length) {
-			return app.badField('#fe_ech_title', "Please enter a title for the channel.");
+			return app.badField('#fe_ech_title');
 		}
 		
 		return channel;

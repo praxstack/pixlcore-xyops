@@ -5,6 +5,13 @@ const Workflows = require('../../lib/workflow');
 const Jobs = require('../../lib/job');
 const Util = require('../../lib/util');
 const API = require('../../lib/api');
+const ui = require('../../internal/ui.json');
+const workflowLogContext = {
+	config: { getPath: path => Tools.getPath({ ui }, path) },
+	getJobMetaMessage: Util.prototype.getJobMetaMessage,
+	smartSub: Util.prototype.smartSub,
+	messageSub: Util.prototype.messageSub
+};
 
 // helper: sleep
 async function sleep(ms) {
@@ -59,6 +66,8 @@ function getWorkflow(name) {
 function getWorkflowEngine(job, details) {
 	return Object.assign(new Workflows(), {
 		activeJobs: { [job.id]: job }, jobDetails: { [job.id]: details }, calls: [],
+		...workflowLogContext,
+		getErrorMessage: Util.prototype.getErrorMessage,
 		getCompletedJobConditions: Jobs.prototype.getCompletedJobConditions,
 		mergeConcatInto: Util.prototype.mergeConcatInto,
 		logWorkflow() {},
@@ -239,6 +248,10 @@ exports.tests = [
 			job.limits = [{ type: 'retry', enabled: true, amount: 1, force }];
 			let retry;
 			const engine = Object.assign(new Jobs(), {
+				config: this.xy.config,
+				getJobMetaMessage: Util.prototype.getJobMetaMessage,
+				smartSub: Util.prototype.smartSub,
+				messageSub: Util.prototype.messageSub,
 				jobDetails: {}, appendMetaLog() {}, logJob() {},
 				launchJob(next, callback) { retry = next; callback(null, 'retry'); }
 			});
@@ -616,7 +629,9 @@ exports.tests = [
 				const calls = [];
 				let finished = false;
 				const engine = Object.assign(new Workflows(), {
+					...workflowLogContext,
 					activeJobs: { parent }, jobDetails: { parent: details },
+					config: this.xy.config,
 					mergeConcatInto: Util.prototype.mergeConcatInto,
 					getCompletedJobConditions: Jobs.prototype.getCompletedJobConditions,
 					logWorkflow() {}, runWorkflowNode(call) { calls.push(call); },
@@ -701,9 +716,10 @@ exports.tests = [
 					if (item.parent !== undefined) parent.opts = Object.freeze(item.parent.slice());
 					const children = [];
 					const engine = Object.assign(new Workflows(), {
+						...workflowLogContext,
 						events: [event], jobDetails: { parent: { workflowData: {} } },
 						copyEventForJob: API.prototype.copyEventForJob,
-						config: { get() { return 1000; } }, countTotalWFJobs() { return 0; }, logWorkflow() {},
+						config: { ...workflowLogContext.config, get() { return 1000; } }, countTotalWFJobs() { return 0; }, logWorkflow() {},
 						launchJob(job, callback) { children.push(job); callback(null, 'child' + children.length); }
 					});
 					engine.runWFNode_event({ job: parent, node: { id: 'nested', data: { event: 'nested' } } });
@@ -794,7 +810,9 @@ exports.tests = [
 		const finished = {};
 		let joined;
 		const engine = Object.assign(new Workflows(), {
+			...workflowLogContext,
 			activeJobs: { parent },
+			config: this.xy.config,
 			jobDetails: { parent: { workflowData: shared, wfJobData: {} } },
 			mergeConcatInto: Util.prototype.mergeConcatInto,
 			getCompletedJobConditions: Jobs.prototype.getCompletedJobConditions,
@@ -871,6 +889,7 @@ exports.tests = [
 			} };
 			const details = { workflowData: shared, wfJobData: {} };
 			const engine = Object.assign(new Workflows(), {
+				...workflowLogContext,
 				activeJobs: { parent }, jobDetails: { parent: details },
 				mergeConcatInto: Util.prototype.mergeConcatInto, logWorkflow() {}
 			});
@@ -900,6 +919,7 @@ exports.tests = [
 		for (var has_magic of [true, false]) {
 			var children = [];
 			var engine = Object.assign(new Workflows(), {
+				...workflowLogContext,
 				copyEventForJob: API.prototype.copyEventForJob,
 				events: [
 					{ id: 'event', title: 'Event', params: {}, triggers: [], actions: [], limits: [] },
@@ -907,7 +927,7 @@ exports.tests = [
 						workflow: { nodes: [], connections: [] }, triggers: [{ id: 'manual', type: 'manual', enabled: true }] }
 				],
 				plugins: [{ id: 'plugin', title: 'Plugin' }],
-				config: { get() { return 1000; } },
+				config: { ...workflowLogContext.config, get() { return 1000; } },
 				jobDetails: { parent: { workflowData: {} } },
 				countTotalWFJobs() { return 0; }, logWorkflow() {},
 				launchJob(job, callback) { children.push(job); callback(null, 'child_' + children.length); }
@@ -956,7 +976,7 @@ exports.tests = [
 		];
 		
 		cases.forEach( function(item) {
-			const engine = new Workflows();
+			const engine = Object.assign(new Workflows(), workflowLogContext);
 			const node = { id: 'split', type: 'controller', data: {
 				controller: 'split', split: 'data.items', continue: item.percentage,
 				filter: item.filter ? 'item.keep' : ''
@@ -1007,7 +1027,7 @@ exports.tests = [
 		];
 		
 		cases.forEach( function(item) {
-			const engine = new Workflows();
+			const engine = Object.assign(new Workflows(), workflowLogContext);
 			const node = { id: 'join' };
 			const jobs = {};
 			['top', 'bottom'].forEach( function(source) {

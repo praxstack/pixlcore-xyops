@@ -42,6 +42,7 @@ module.exports = {
 		// load suites
 		this.tests = this.tests.concat( 
 			require('./suites/test-initial.js').tests,
+			require('./suites/test-docs.js').tests,
 			require('./suites/test-expressions.js').tests,
 			require('./suites/test-syshooks.js').tests,
 			require('./suites/test-buckets.js').tests,
@@ -131,7 +132,7 @@ module.exports = {
 			const anchor = encodeURIComponent( encodeURIComponent('100%') );
 			let search = await get( docsUrl + '?doc=search&anchor=' + anchor );
 			assert.equal( search.code, 0 );
-			assert.match( search.text, /&ldquo;100%&rdquo;/ );
+			assert.match( search.text, /&ldquo;100&#37;&rdquo;/ );
 			assert.equal( (await get(searchUrl + '?anchor=server&limit=1')).code, 0 );
 			
 			for (const url of [

@@ -20,8 +20,8 @@ Page.LogViewer = class LogViewer extends Page.PageUtils {
 		
 		app.showSidebar(true);
 		
-		app.setWindowTitle('Log Viewer');
-		app.setHeaderTitle( '<i class="mdi mdi-script-text-outline">&nbsp;</i>Log Viewer' );
+		app.setWindowTitle('log_viewer');
+		app.setHeaderTitle('log_viewer');
 		
 		var html = '';
 		html += '<div class="box" style="border:none;">';
@@ -30,9 +30,13 @@ Page.LogViewer = class LogViewer extends Page.PageUtils {
 			// search box
 			html += '<div class="search_box" role="search">';
 				html += '<i class="mdi mdi-magnify" onClick="$(\'#fe_s_match\').focus()">&nbsp;</i>';
-				html += '<input type="text" id="fe_s_match" maxlength="128" placeholder="Search Logs..." value="' + escape_text_field_value(args.match || '') + '">';
-				html += '<div id="d_search_opt_case" class="search_widget ' + (args.case ? 'selected' : '') + '" title="Case Sensitive" onClick="$P().toggleSearchOption(this)"><i class="mdi mdi-format-letter-case"></i></div>';
-				html += '<div id="d_search_opt_regex" class="search_widget ' + (args.regex ? 'selected' : '') + '" title="Regular Expression" onClick="$P().toggleSearchOption(this)"><i class="mdi mdi-regex"></i></div>';
+				html += this.getFormText({
+					id: 'fe_s_match',
+					maxlength: 128,
+					value: args.match || ''
+				});
+				html += `<div id="d_search_opt_case" class="search_widget ${args.case ? 'selected' : ''}" title="${encode_attrib_entities(config.ui.tooltips.case_sensitive)}" onClick="$P().toggleSearchOption(this)"><i class="mdi mdi-format-letter-case"></i></div>`;
+				html += `<div id="d_search_opt_regex" class="search_widget ${args.regex ? 'selected' : ''}" title="${encode_attrib_entities(config.ui.tooltips.regular_expression)}" onClick="$P().toggleSearchOption(this)"><i class="mdi mdi-regex"></i></div>`;
 			html += '</div>';
 			
 			// options
@@ -41,10 +45,9 @@ Page.LogViewer = class LogViewer extends Page.PageUtils {
 				// log file
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-script-text-outline">&nbsp;</i>Log File:',
+						id: 'd_s_log',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_log',
-							title: 'Select Log File',
 							options: config.ui.log_files.map( function(log) { return { id: log, title: log }; } ),
 							value: args.log || 'xyOps',
 							default_icon: 'script-outline',
@@ -57,11 +60,9 @@ Page.LogViewer = class LogViewer extends Page.PageUtils {
 				// ["hires_epoch", "date", "hostname", "pid", "component", "category", "code", "msg", "data"]
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-database-search-outline">&nbsp;</i>Columns:',
+						id: 'd_s_cols',
 						content: this.getFormMenuMulti({
 							id: 'fe_s_cols',
-							title: 'Select Columns',
-							placeholder: 'None',
 							options: config.log_columns.map( function(col) {
 								return { id: col, title: config.ui.log_column_titles[col] || col };
 							} ),
@@ -76,10 +77,9 @@ Page.LogViewer = class LogViewer extends Page.PageUtils {
 				// max rows
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-counter">&nbsp;</i>Max Rows:',
+						id: 'd_s_rows',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_rows',
-							title: 'Select Max Rows',
 							options: ['10', '50', '100', '250', '500', '750', '1000'],
 							value: args.rows || '100',
 							default_icon: '',
@@ -89,7 +89,7 @@ Page.LogViewer = class LogViewer extends Page.PageUtils {
 				html += '</div>';
 				
 				// date
-				var date_items = [ { id: '', title: 'Today', icon: 'calendar-cursor' } ];
+				var date_items = [ { id: '', title: config.ui.menu_bits.today, icon: 'calendar-cursor' } ];
 				var epoch = normalize_time( time_now(), { hour:12, min:0, sec:0 } );
 				for (var idx = 0; idx < 7; idx++) {
 					epoch -= 86400;
@@ -98,11 +98,10 @@ Page.LogViewer = class LogViewer extends Page.PageUtils {
 				
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-calendar-search">&nbsp;</i>Date:',
+						id: 'd_s_date',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_date',
-							title: 'Select Date',
-							options: date_items.concat([ { id: 'custom', title: 'Custom...', icon: 'cog-outline' } ]),
+							options: date_items.concat([ { id: 'custom', title: config.ui.menu_bits.custom_date, icon: 'cog-outline' } ]),
 							value: args.date,
 							default_icon: 'calendar',
 							'data-shrinkwrap': 1
@@ -112,16 +111,10 @@ Page.LogViewer = class LogViewer extends Page.PageUtils {
 				
 				// sort
 				html += '<div class="form_cell">';
-					var sort_items = [
-						{ id: 'date_desc', title: 'Newest on Top', icon: 'sort-descending' },
-						{ id: 'date_asc', title: 'Oldest on Top', icon: 'sort-ascending' }
-					];
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-sort">&nbsp;</i>Sort Rows:',
+						id: 'd_s_sort',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_sort',
-							title: 'Sort Rows',
-							options: sort_items,
 							value: args.sort || 'date_asc',
 							'data-shrinkwrap': 1
 						})
@@ -132,9 +125,9 @@ Page.LogViewer = class LogViewer extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons" style="padding:0">';
-			html += '<div id="btn_search_opts" class="button phone_collapse" onClick="$P().toggleSearchOpts()"><i>&nbsp;</i><span>Options<span></div>';
-			html += '<div id="btn_s_reset" class="button phone_collapse" onClick="$P().resetFilters()"><i class="mdi mdi-undo-variant">&nbsp;</i>Reset</div>';
-			html += '<div class="button primary" onClick="$P().navSearch(true)"><i class="mdi mdi-magnify">&nbsp;</i>Search</div>';
+			html += `<div id="btn_search_opts" class="button phone_collapse" onClick="$P().toggleSearchOpts()"><i>&nbsp;</i><span>${config.ui.buttons.options}</span></div>`;
+			html += `<div id="btn_s_reset" class="button phone_collapse" onClick="$P().resetFilters()"><i class="mdi mdi-undo-variant">&nbsp;</i>${config.ui.buttons.reset}</div>`;
+			html += `<div class="button primary" onClick="$P().navSearch(true)"><i class="mdi mdi-magnify">&nbsp;</i>${config.ui.buttons.search}</div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box_content
@@ -178,33 +171,31 @@ Page.LogViewer = class LogViewer extends Page.PageUtils {
 	}
 	
 	showDatePicker(callback) {
-		// show dialog for picking a date range
+		// show dialog for picking a date
 		var self = this;
 		var args = this.args;
-		var title = "Select Log Date";
-		var btn = ['check-circle', "Accept"];
+		var btn = ['check-circle', config.ui.buttons.accept];
 		var noonish_yesterday = normalize_time( time_now(), { hour:12, min:0, sec:0 } ) - 86400;
 		
 		var html = '<div class="dialog_box_content scroll">';
 		
 		// date
 		html += this.getFormRow({
-			label: 'Custom Log Date:',
+			id: 'd_edr_date',
 			content: this.getFormText({
 				id: 'fe_edr_date',
 				type: 'date',
 				value: args.custom_date || yyyy_mm_dd(noonish_yesterday, '-'),
 				'data-shrinkwrap': 1
-			}),
-			caption: 'Select a custom date to search for log archives on.'
+			})
 		});
 		
 		html += '</div>';
-		Dialog.confirm( title, html, btn, function(result) {
+		Dialog.confirm( 'select_log_date', html, btn, function(result) {
 			if (!result) return;
 			app.clearError();
 			
-			if (!$('#fe_edr_date')[0].checkValidity()) return app.badField('#fe_edr_date', "Please enter a valid date.");
+			if (!$('#fe_edr_date')[0].checkValidity()) return app.badField('#fe_edr_date');
 			
 			args.custom_date = $('#fe_edr_date').val();
 			var epoch = parse_date(args.custom_date);
@@ -327,19 +318,18 @@ Page.LogViewer = class LogViewer extends Page.PageUtils {
 		} );
 		
 		var grid_args = {
+			id: 't_lv_results',
 			// resp: resp,
 			rows: this.rows,
 			cols: col_titles,
-			data_type: 'row',
 			class: 'data_grid log_search_grid',
-			empty_msg: 'No log rows found.',
 			primary: true
 		};
 		
 		html += '<div class="box">';
 		
 		html += '<div class="box_title">';
-			html += 'Log Search Results';
+			html += config.ui.titles.log_search_results;
 			html += '<div class="clear"></div>';
 		html += '</div>';
 		
@@ -349,7 +339,7 @@ Page.LogViewer = class LogViewer extends Page.PageUtils {
 			return col_ids.map( function(col) { 
 				if (col == 'hires_epoch') return self.getRelativeDateTime(row[col]);
 				else if (col == 'data') {
-					if (row[col]) return `<span class="link" onClick="$P().viewRowData(${idx})"><b>View Data...</b></span>`;
+					if (row[col]) return `<span class="link" onClick="$P().viewRowData(${idx})"><b>${config.ui.links.view_data}</b></span>`;
 					else return '-';
 				}
 				else if (col in row) return `<span class="monospace">${row[col]}</span>`;
@@ -359,7 +349,7 @@ Page.LogViewer = class LogViewer extends Page.PageUtils {
 		
 		if (this.rows.length) {
 			html += '<div style="margin-top: 30px;">';
-			html += '<div class="button right secondary" onClick="$P().doLogExport()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i>Export Rows...</div>';
+			html += `<div class="button right secondary" onClick="$P().doLogExport()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i>${config.ui.buttons.export_rows}</div>`;
 			html += '<div class="clear"></div>';
 			html += '</div>';
 		}
@@ -375,7 +365,7 @@ Page.LogViewer = class LogViewer extends Page.PageUtils {
 		var raw = this.rows[idx].data;
 		var json = {};
 		try { json = JSON.parse(raw); } catch (e) { json = {}; }
-		this.viewCodeAuto("Row JSON Data", json, ['json']);
+		this.viewCodeAuto(config.ui.titles.row_json_data, json, ['json']);
 	}
 	
 	doLogExport() {
@@ -383,20 +373,17 @@ Page.LogViewer = class LogViewer extends Page.PageUtils {
 		var self = this;
 		var args = this.args;
 		var index = 'logs';
-		var title = "Export Log Rows";
 		var html = '';
 		
-		if (!this.rows || !this.rows.length) return app.doError("No rows found to export.");
+		if (!this.rows || !this.rows.length) return app.doError('no_rows_to_export');
 		
-		html += `<div class="dialog_intro">This allows you to export the log search results to your local machine.  Please select which log columns to include, and which file format you would prefer.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.export_log_rows}</div>`;
 		html += '<div class="dialog_box_content maximize scroll">';
 		
 		html += this.getFormRow({
-			label: 'Select Columns:',
+			id: 'd_se_ex_cols',
 			content: this.getFormMenuMulti({
 				id: 'fe_se_ex_cols',
-				title: 'Select Columns',
-				placeholder: 'None',
 				options: config.log_columns.map( function(col) {
 					return { id: col, title: config.ui.log_column_titles[col] || col };
 				} ),
@@ -404,29 +391,20 @@ Page.LogViewer = class LogViewer extends Page.PageUtils {
 				default_icon: 'database-marker-outline',
 				'data-shrinkwrap': 1,
 				'data-select-all': 1
-			}),
-			caption: "Choose which log columns to include in your export."
+			})
 		});
 		
 		html += this.getFormRow({
-			label: 'File Format:',
+			id: 'd_se_ex_fmt',
 			content: this.getFormMenuSingle({
 				id: 'fe_se_ex_fmt',
-				title: 'Select Format',
-				options: [ 
-					{ id: 'log', title: "Native (Bracket-Delimited Values)", icon: 'code-brackets' },
-					{ id: 'ndjson', title: "NDJSON (Newline-Delimited JSON)", icon: 'code-json' },
-					{ id: 'csv', title: "CSV (Comma-Separated Values)", icon: 'file-delimited-outline' },
-					{ id: 'tsv', title: "TSV (Tab-Separated Values)", icon: 'file-table-outline' }
-				],
 				value: app.getPref(`bse.${index}.fmt`) || 'log',
 				'data-shrinkwrap': 1,
-			}),
-			caption: "Choose which file format to generate for your export."
+			})
 		});
 		
 		html += '</div>';
-		Dialog.confirm( title, html, ['database-export', "Export Now"], function(result) {
+		Dialog.confirm( 'export_log_rows', html, ['database-export', config.ui.buttons.export_now], function(result) {
 			if (!result) return;
 			app.clearError();
 			
@@ -435,7 +413,7 @@ Page.LogViewer = class LogViewer extends Page.PageUtils {
 			var format = $('#fe_se_ex_fmt').val();
 			
 			if (!columns.length) {
-				return app.badField('#fe_se_ex_cols', "Please select at least one log column to export.");
+				return app.badField('#fe_se_ex_cols', 'export_log_no_columns');
 			}
 			
 			app.setPref(`bse.${index}.fmt`, format);

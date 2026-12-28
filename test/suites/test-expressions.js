@@ -102,6 +102,9 @@ exports.tests = [
 		
 		assert.deepEqual(jexl.evalSync("find(items, 'name', 'backup')", context), [context.items[0], context.items[2]], 'find all matching objects by plain key');
 		assert.deepEqual(jexl.evalSync("find(items, 'name', 'missing')", context), [], 'find returns empty array without matches');
+		assert.deepEqual(jexl.evalSync("find(items, 'name', 'backup', true)", context), [], 'exact find rejects substrings');
+		assert.equal(jexl.evalSync("find(items, 'name', 'daily backup', true).name", context), 'daily backup', 'exact find supports direct property access');
+		assert.equal(jexl.evalSync("find(items, 'name', 'missing', true)[0].name || 'fallback'", context), 'fallback', 'an empty exact lookup supports an explicit fallback');
 	},
 	
 	async function test_expression_find_dot_path(test) {

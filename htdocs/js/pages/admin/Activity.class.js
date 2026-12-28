@@ -18,9 +18,10 @@ Page.ActivityLog = class ActivityLog extends Page.PageUtils {
 		if (!args) args = {};
 		this.args = args;
 		
+		var title = config.ui.titles.activity_log;
 		app.showSidebar(true);
-		app.setHeaderTitle( '<i class="mdi mdi-history">&nbsp;</i>Activity Log' );
-		app.setWindowTitle( "Activity Log" );
+		app.setHeaderTitle( '<i class="mdi mdi-history">&nbsp;</i>' + title );
+		app.setWindowTitle( title );
 		
 		// this.loading();
 		
@@ -31,26 +32,16 @@ Page.ActivityLog = class ActivityLog extends Page.PageUtils {
 	gosub_search(args) {
 		// search activity db
 		var self = this;
+		var ui = config.ui.pages.ActivityLog;
 		if (!args.offset) args.offset = 0;
 		if (!args.limit) args.limit = config.items_per_page;
 		
-		var action_items = [].concat( deep_copy_object(config.ui.list_list) ).concat([
-			{ "id": "jobs", "title": "Jobs", "icon": "timer-outline" },
-			{ "id": "tickets", "title": "Tickets", "icon": "text-box-outline" },
-			{ "id": "servers", "title": "Servers", "icon": "router-network" },
-			{ "id": "terminals", "title": "Terminals", "icon": "console" },
-			{ "id": "peers", "title": "Conductors", "icon": "database" },
-			{ "id": "system", "title": "System", "icon": "desktop-classic" }
-		]);
-		sort_by( action_items, 'title' );
+		// Sort the categories by their display titles without changing the catalog.
+		var categories = sort_by( config.ui.list_list.concat(config.ui.menus.activity_category_menu_items), 'title' );
+		categories[0] = { ...categories[0], group: config.ui.menu_bits.activity_categories };
+		var action_items = config.ui.menus.activity_general_menu_items.concat(categories);
 		
-		action_items[0].group = 'Categories:';
-		action_items.unshift({ id: 'critical', title: "Critical", icon: "fire-alert" });
-		action_items.unshift({ id: 'error', title: "Errors", icon: "alert-decagram" });
-		action_items.unshift({ id: 'warning', title: "Warnings", icon: "alert-rhombus" });
-		action_items.unshift({ id: 'notice', title: "Notices", icon: "information-outline", group: "General:" });
-		
-		var date_items = config.ui.date_range_menu_items;
+		var date_items = config.ui.menus.date_range_menu_items;
 		
 		var html = '';
 		html += '<div class="box" style="border:none;">';
@@ -59,8 +50,11 @@ Page.ActivityLog = class ActivityLog extends Page.PageUtils {
 			// search box
 			html += '<div class="search_box" role="search">';
 				html += '<i class="mdi mdi-magnify" onClick="$(\'#fe_sa_query\').focus()">&nbsp;</i>';
-				// html += '<div class="search_help"><a href="https://github.com/pixlcore/xyops#search" target="_blank">Search Help<i class="mdi mdi-open-in-new"></i></a></div>';
-				html += '<input type="text" id="fe_sa_query" maxlength="128" placeholder="Search Query..." value="' + escape_text_field_value(args.query || '') + '">';
+				html += this.getFormText({
+					id: 'fe_sa_query',
+					maxlength: 128,
+					value: args.query || ''
+				});
 			html += '</div>';
 			
 			// options
@@ -69,12 +63,11 @@ Page.ActivityLog = class ActivityLog extends Page.PageUtils {
 				// action
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-script-text-outline">&nbsp;</i>Activity Type:',
+						id: 'd_sa_action',
+						label: '<i class="icon mdi mdi-script-text-outline">&nbsp;</i>' + ui.d_sa_action.label,
 						content: this.getFormMenuSingle({
 							id: 'fe_sa_action',
-							title: 'Select Type',
-							placeholder: 'All Types',
-							options: [['', 'Any Type']].concat( action_items ),
+							options: [['', config.ui.menu_bits.any_type]].concat( action_items ),
 							value: args.action || '',
 							default_icon: '',
 							'data-shrinkwrap': 1
@@ -85,12 +78,11 @@ Page.ActivityLog = class ActivityLog extends Page.PageUtils {
 				// user
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-account">&nbsp;</i>User:',
+						id: 'd_sa_username',
+						label: '<i class="icon mdi mdi-account">&nbsp;</i>' + ui.d_sa_username.label,
 						content: this.getFormMenuSingle({
 							id: 'fe_sa_username',
-							title: 'Select User',
-							placeholder: 'All Users',
-							options: [['', 'Any User']].concat( app.users.map( function(user) {
+							options: [['', config.ui.menu_bits.any_user]].concat( app.users.map( function(user) {
 								return { id: user.username, title: user.full_name, icon: user.icon || '' };
 							} ) ),
 							value: args.username || '',
@@ -104,10 +96,10 @@ Page.ActivityLog = class ActivityLog extends Page.PageUtils {
 				// date
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-calendar-multiple">&nbsp;</i>Date Range:',
+						id: 'd_sa_date',
+						label: '<i class="icon mdi mdi-calendar-multiple">&nbsp;</i>' + ui.d_sa_date.label,
 						content: this.getFormMenuSingle({
 							id: 'fe_sa_date',
-							title: 'Date Range',
 							options: date_items.map( function(item) { 
 								return item[0] ? { id: item[0], title: item[1], icon: 'calendar-range' } : item; 
 							} ),
@@ -119,16 +111,11 @@ Page.ActivityLog = class ActivityLog extends Page.PageUtils {
 				
 				// sort
 				html += '<div class="form_cell">';
-					var sort_items = [
-						{ id: 'date_desc', title: 'Newest on Top', icon: 'sort-descending' },
-						{ id: 'date_asc', title: 'Oldest on Top', icon: 'sort-ascending' }
-					];
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-sort">&nbsp;</i>Sort Results:',
+						id: 'd_sa_sort',
+						label: '<i class="icon mdi mdi-sort">&nbsp;</i>' + ui.d_sa_sort.label,
 						content: this.getFormMenuSingle({
 							id: 'fe_sa_sort',
-							title: 'Sort Results',
-							options: sort_items,
 							value: args.sort,
 							'data-shrinkwrap': 1
 						})
@@ -139,9 +126,9 @@ Page.ActivityLog = class ActivityLog extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons" style="padding:0">';
-			html += '<div id="btn_search_opts" class="button" onClick="$P().toggleSearchOpts()"><i>&nbsp;</i><span>Options<span></div>';
-			html += '<div id="btn_sa_reset" class="button" style="display:none" onClick="$P().resetFilters()"><i class="mdi mdi-undo-variant">&nbsp;</i>Reset</div>';
-			html += '<div class="button primary" onClick="$P().navSearch()"><i class="mdi mdi-magnify">&nbsp;</i>Search</div>';
+			html += `<div id="btn_search_opts" class="button" onClick="$P().toggleSearchOpts()"><i>&nbsp;</i><span>${config.ui.buttons.options}</span></div>`;
+			html += `<div id="btn_sa_reset" class="button" style="display:none" onClick="$P().resetFilters()"><i class="mdi mdi-undo-variant">&nbsp;</i>${config.ui.buttons.reset}</div>`;
+			html += `<div class="button primary" onClick="$P().navSearch()"><i class="mdi mdi-magnify">&nbsp;</i>${config.ui.buttons.search}</div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box_content
@@ -287,9 +274,8 @@ Page.ActivityLog = class ActivityLog extends Page.PageUtils {
 		if (resp.rows) this.items = resp.rows;
 		
 		var grid_args = {
+			id: 't_activity_log',
 			resp: resp,
-			cols: ['Date/Time', 'Type', 'Description', 'User', 'IP / Host', 'Actions'],
-			data_type: 'item',
 			offset: this.args.offset || 0,
 			limit: this.args.limit,
 			class: 'data_grid activity_grid',
@@ -300,12 +286,13 @@ Page.ActivityLog = class ActivityLog extends Page.PageUtils {
 		html += '<div class="box">';
 		
 		html += '<div class="box_title">';
-			html += this.getSearchArgs() ? 'Search Results' : 'All Activity';
+			html += this.getSearchArgs() ? config.ui.titles.search_results : config.ui.titles.all_activity;
 			html += '<div class="clear"></div>';
 		html += '</div>';
 		
 		html += '<div class="box_content table">';
 		
+		var details_label = config.ui.buttons.details;
 		html += this.getPaginatedGrid( grid_args, function(item, idx) {
 			// figure out icon first
 			if (!item.action) item.action = 'unknown';
@@ -335,10 +322,16 @@ Page.ActivityLog = class ActivityLog extends Page.PageUtils {
 			var color = '';
 			var click = '';
 			
+			// Use the same action for the description link and the Details button.
+			var addDetailsAction = function(handler) {
+				click = handler;
+				actions.push(`<button class="link" onClick="${click}"><b>${details_label}</b></button>`);
+			};
+			
 			// description template
 			var template = config.ui.activity_descriptions[item.action];
 			if (template) desc = substitute(template, item, false);
-			else if (!desc) desc = '(No description provided)';
+			else if (!desc) desc = config.ui.labels.no_description;
 			item._desc = desc;
 			
 			// fudge username
@@ -348,121 +341,103 @@ Page.ActivityLog = class ActivityLog extends Page.PageUtils {
 				
 				case 'alerts':
 					if (item.alert) {
-						click = `$P().showActionReport(${idx},'alert')`;
-						actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+						addDetailsAction(`$P().showActionReport(${idx},'alert')`);
 					}
 				break;
 				
 				case 'api_keys':
 					if (item.api_key) {
-						click = `$P().showActionReport(${idx},'api_key')`;
-						actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+						addDetailsAction(`$P().showActionReport(${idx},'api_key')`);
 					}
 				break;
 				
 				case 'categories':
 					if (item.category) {
-						click = `$P().showActionReport(${idx},'category')`;
-						actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+						addDetailsAction(`$P().showActionReport(${idx},'category')`);
 					}
 				break;
 				
 				case 'channels':
 					if (item.channel) {
-						click = `$P().showActionReport(${idx},'channel')`;
-						actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+						addDetailsAction(`$P().showActionReport(${idx},'channel')`);
 					}
 				break;
 				
 				case 'events':
 					if (item.event) {
-						click = `$P().showActionReport(${idx},'event')`;
-						actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+						addDetailsAction(`$P().showActionReport(${idx},'event')`);
 					}
 				break;
 				
 				case 'jobs':
-					click = `$P().showActionReport(${idx},'job')`;
-					actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+					addDetailsAction(`$P().showActionReport(${idx},'job')`);
 				break;
 				
 				case 'groups':
 					if (item.group) {
-						click = `$P().showActionReport(${idx},'group')`;
-						actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+						addDetailsAction(`$P().showActionReport(${idx},'group')`);
 					}
 				break;
 				
 				case 'monitors':
 					if (item.monitor) {
-						click = `$P().showActionReport(${idx},'monitor')`;
-						actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+						addDetailsAction(`$P().showActionReport(${idx},'monitor')`);
 					}
 				break;
 				
 				case 'plugins':
 					if (item.plugin) {
-						click = `$P().showActionReport(${idx},'plugin')`;
-						actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+						addDetailsAction(`$P().showActionReport(${idx},'plugin')`);
 					}
 				break;
 				
 				case 'tags':
 					if (item.tag) {
-						click = `$P().showActionReport(${idx},'tag')`;
-						actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+						addDetailsAction(`$P().showActionReport(${idx},'tag')`);
 					}
 				break;
 				
 				case 'web_hooks':
 					if (item.web_hook) {
-						click = `$P().showActionReport(${idx},'web_hook')`;
-						actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+						addDetailsAction(`$P().showActionReport(${idx},'web_hook')`);
 					}
 				break;
 				
 				case 'buckets':
 					if (item.bucket) {
-						click = `$P().showActionReport(${idx},'bucket')`;
-						actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+						addDetailsAction(`$P().showActionReport(${idx},'bucket')`);
 					}
 				break;
 				
 				case 'secrets':
 					if (item.secret) {
-						click = `$P().showActionReport(${idx},'secret')`;
-						actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+						addDetailsAction(`$P().showActionReport(${idx},'secret')`);
 					}
 				break;
 				
 				case 'tickets':
 					if (item.ticket) {
-						if (item.change) click = `$P().showActionReport(${idx},'change')`;
-						else click = `$P().showActionReport(${idx},'ticket')`;
-						actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+						addDetailsAction(item.change ? `$P().showActionReport(${idx},'change')` : `$P().showActionReport(${idx},'ticket')`);
 					}
 				break;
 				
 				case 'users':
 					if (item.user) {
-						click = `$P().showActionReport(${idx},'user')`;
-						actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+						addDetailsAction(`$P().showActionReport(${idx},'user')`);
 					}
 				break;
 				
 				case 'servers':
 					if (item.action.match(/^(server_update|server_watch)$/)) {
-						click = `$P().showActionReport(${idx},'unused')`;
-						actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+						addDetailsAction(`$P().showActionReport(${idx},'unused')`);
 					}
-					else actions.push(`<a href="#Servers?id=${item.server_id}"><b>Go to Server...</b></a>`);
+					else actions.push(`<a href="#Servers?id=${item.server_id}"><b>${config.ui.links.go_to_server}</b></a>`);
 				break;
 				
 				case 'terminals':
-					// Server titles are plain text, including in the details report.
-					desc = item._desc = encode_entities(desc);
-					click = `$P().showActionReport(${idx},'terminal')`;
-					actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+					// Keep runtime descriptions and interpolated server titles as plain text.
+					if (template || item.description) desc = encode_entities(desc);
+					addDetailsAction(`$P().showActionReport(${idx},'terminal')`);
 				break;
 				
 			} // search_key
@@ -470,48 +445,40 @@ Page.ActivityLog = class ActivityLog extends Page.PageUtils {
 			switch (item.action) {
 				// system
 				case 'peer_command':
-					click = `$P().showActionReport(${idx},'blarg')`;
-					actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+					addDetailsAction(`$P().showActionReport(${idx},'blarg')`);
 				break;
 				
 				case 'state_update':
-					click = `$P().showActionReport(${idx},'blarg')`;
-					actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+					addDetailsAction(`$P().showActionReport(${idx},'blarg')`);
 				break;
 				
 				case 'internal_job':
-					click = `$P().showInternalJobReport(${idx})`;
-					actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+					addDetailsAction(`$P().showInternalJobReport(${idx})`);
 				break;
 				
 				case 'config_update':
-					click = `$P().showActionReport(${idx},'blarg')`;
-					actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+					addDetailsAction(`$P().showActionReport(${idx},'blarg')`);
 				break;
 				
 				// misc
 				case 'error':
 					desc = encode_entities( item.description );
 					color = 'error';
-					click = `$P().showActionReport(${idx},'unused')`;
-					actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+					addDetailsAction(`$P().showActionReport(${idx},'unused')`);
 				break;
 				case 'warning':
 					desc = encode_entities( item.description );
 					color = 'warning';
-					click = `$P().showActionReport(${idx},'unused')`;
-					actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+					addDetailsAction(`$P().showActionReport(${idx},'unused')`);
 				break;
 				case 'critical':
 					desc = encode_entities( item.description );
 					color = 'critical';
-					click = `$P().showActionReport(${idx},'unused')`;
-					actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+					addDetailsAction(`$P().showActionReport(${idx},'unused')`);
 				break;
 				case 'notice':
 					desc = encode_entities( item.description );
-					click = `$P().showActionReport(${idx},'unused')`;
-					actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+					addDetailsAction(`$P().showActionReport(${idx},'unused')`);
 				break;
 			} // action
 			
@@ -524,7 +491,7 @@ Page.ActivityLog = class ActivityLog extends Page.PageUtils {
 				'<div class="td_big" style="white-space:nowrap; font-weight:normal;"><i class="mdi mdi-' + item_type.icon + '">&nbsp;</i>' + item_type.label + '</div>',
 				'' + desc + '',
 				'' + self.getNiceUser(item.admin || item.username, true) + '',
-				item.ip ? self.getNiceIP(item.ip) : (item.hostname ? app.formatHostname(item.hostname) : 'n/a'),
+				item.ip ? self.getNiceIP(item.ip) : (item.hostname ? app.formatHostname(item.hostname) : config.ui.labels.not_available),
 				actions.join(' | ') || '&nbsp;'
 			];
 			if (color) tds.className = color;
@@ -554,56 +521,60 @@ Page.ActivityLog = class ActivityLog extends Page.PageUtils {
 		// pop dialog for any action
 		// Keep privacy redaction local so reopening the dialog retains its data.
 		var item = deep_copy_object(this.items[idx]);
-		var template = config.ui.activity_descriptions[item.action];
+		var labels = config.ui.pages.ActivityLog.report;
+		var not_available = config.ui.labels.not_available;
 		if (!item.ips) item.ips = [];
 		
-		// massage a title out of description template (ugh)
-		var title = item._type.label + ' Activity Details';
+		var title = substitute( config.ui.titles.activity_details, { type: item._type.label } );
 		title += ` <div class="dialog_title_widget mobile_hide"><span class="monospace">${this.getNiceCopyableID(item.id)}</span></div>`;
-		// var title = template.replace(/\:\s+.+$/, '').replace(/\s+\(.+$/, '');
 		var md = '';
 		
-		if (app.privacyMode()) {
-			item.ips = ['(REDACTED)'];
-			item.headers = { 'REDACTED': 'REDACTED' };
-			item[obj_key] = { 'REDACTED': 'REDACTED' };
+		var private_mode = app.privacyMode();
+		if (private_mode) {
+			var redacted = config.ui.labels.redacted_emphasis;
+			item.ips = [config.ui.labels.redacted_parens];
+			item.headers = { [redacted]: redacted };
+			item[obj_key] = { [redacted]: redacted };
 		}
 		
 		// summary
-		md += "### Summary\n\n";
-		// md += '- **Category:** <i class="mdi mdi-' + item._type.icon + '">&nbsp;</i>' + item._type.label + "\n";
-		md += '- **Description:** <i class="mdi mdi-' + item._type.icon + '"></i>' + item._desc.replace(/\s+/g, ' ') + "\n";
-		md += '- **Date/Time:** ' + this.getRelativeDateTime(item.epoch).replace(/\&nbsp;<\/i>/g, '</i>') + "\n";
+		md += "### " + labels.summary + "\n\n";
+		md += '- **' + labels.description + '** ' + item._desc.replace(/\s+/g, ' ') + "\n";
+		md += '- **' + labels.date_time + '** ' + this.getNiceDateTimeText(item.epoch, true) + "\n";
 		
 		// user info
 		if (item.admin || item.username || item.ips.length || item.useragent) {
-			md += "\n### Client Info\n\n";
-			md += '- **User:** ' + this.getNiceUser(item.admin || item.username, false) + "\n";
-			md += '- **IP Addresses:** ' + (item.ips.join(', ') || 'n/a') + "\n";
-			md += '- **User Agent:** ' + (item.useragent || 'Unknown') + "\n";
+			var username = item.admin || item.username;
+			if (private_mode && username) username = config.ui.labels.redacted_parens;
+			
+			md += "\n### " + labels.client_info + "\n\n";
+			md += '- **' + labels.user + '** ' + (username || not_available) + "\n";
+			md += '- **' + labels.ip_addresses + '** ' + (item.ips.join(', ') || not_available) + "\n";
+			md += '- **' + labels.user_agent + '** ' + (item.useragent || config.ui.labels.unknown) + "\n";
 		}
 		if (item.server || item.hostname) {
-			md += "\n### Server Info\n\n";
-			if (item.server_title) md += '- **Server Title:** ' + encode_entities(item.server_title) + "\n";
-			md += '- **Server ID:** ' + (item.server || 'n/a') + "\n";
-			md += '- **Hostname:** ' + encode_entities(app.formatHostname(item.hostname || 'n/a')) + "\n";
+			md += "\n### " + labels.server_info + "\n\n";
+			if (item.server_title) md += '- **' + labels.server_title + '** ' + item.server_title + "\n";
+			md += '- **' + labels.server_id + '** ' + (item.server || not_available) + "\n";
+			md += '- **' + labels.hostname + '** ' + (item.hostname ? app.formatHostname(item.hostname) : not_available) + "\n";
 			// Terminal activity keeps the client IP separate from the server IP.
-			md += '- **IP Address:** ' + ((item.terminal ? item.server_ip : item.ip) || 'n/a') + "\n";
-			if (item.server_socket) md += '- **Server Socket ID:** `' + item.server_socket + "`\n";
+			var ip = item.terminal ? item.server_ip : item.ip;
+			md += '- **' + labels.ip_address + '** ' + (ip || not_available) + "\n";
+			if (item.server_socket) md += '- **' + labels.server_socket_id + '** `' + item.server_socket + "`\n";
 		}
 		
 		// Show the original terminal identifiers and precise start time
-		if (item.terminal && !app.privacyMode()) {
-			md += "\n### Terminal Info\n\n";
-			md += '- **Terminal ID:** `' + item.terminal.id + "`\n";
-			md += '- **Client ID:** `' + item.terminal.client + "`\n";
-			md += '- **Username:** ' + encode_entities(item.terminal.username) + "\n";
-			md += '- **Started:** ' + this.getNiceDateTimeText(item.terminal.started, true) + "\n";
+		if (item.terminal && !private_mode) {
+			md += "\n### " + labels.terminal_info + "\n\n";
+			md += '- **' + labels.terminal_id + '** `' + item.terminal.id + "`\n";
+			md += '- **' + labels.client_id + '** `' + item.terminal.client + "`\n";
+			md += '- **' + labels.username + '** ' + item.terminal.username + "\n";
+			md += '- **' + labels.started + '** ' + this.getNiceDateTimeText(item.terminal.started, true) + "\n";
 		}
 		
 		// headers
 		if (item.headers) {
-			md += "\n### Request Headers\n\n";
+			md += "\n### " + labels.request_headers + "\n\n";
 			md += '```http' + "\n";
 			for (var key in item.headers) {
 				md += key + ": " + item.headers[key] + "\n";
@@ -613,12 +584,12 @@ Page.ActivityLog = class ActivityLog extends Page.PageUtils {
 		
 		// details
 		if (item.details) {
-			md += "\n### Details\n\n" + item.details.trim() + "\n";
+			md += "\n### " + labels.details + "\n\n" + item.details.trim() + "\n";
 		}
 		
 		// the thing
 		if (item[obj_key]) {
-			md += "\n### " + item._type.label + " JSON\n\n";
+			md += "\n### " + substitute(labels.type_json, { type: item._type.label }) + "\n\n";
 			md += '```json' + "\n";
 			md += JSON.stringify( item[obj_key], null, "\t" ) + "\n";
 			md += '```' + "\n";
@@ -630,60 +601,59 @@ Page.ActivityLog = class ActivityLog extends Page.PageUtils {
 			delete temp._type;
 			delete temp._desc;
 			
-			md += "\n### Raw JSON\n\n";
+			md += "\n### " + labels.raw_json + "\n\n";
 			md += '```json' + "\n";
 			md += JSON.stringify( temp, null, "\t" ) + "\n";
 			md += '```' + "\n";
 		}
 		
-		// md += "\n*(End of report)*\n";
-		
-		this.viewMarkdownAuto( title, md );
+		// Activity records can contain remote socket data and older entries may
+		// already contain HTML.  Render the whole report as text-safe Markdown.
+		this.viewMarkdownAuto( title, md, null, true );
 	}
 	
 	showInternalJobReport(idx) {
 		// pop dialog with internal job report (markdown)
 		var item = this.items[idx];
 		var job = item.job;
+		var labels = config.ui.pages.ActivityLog.report;
 		
 		var md = '';
-		md += "### Summary\n\n";
-		md += "- **Job ID:** `" + job.id + "`\n";
-		md += "- **Job Title:** " + job.title + "\n";
-		md += "- **Job Type:** " + this.getNiceInternalJobType(job.type) + "\n";
-		md += "- **Requested By:** " + this.getNiceUser(job.username, false) + "\n";
+		md += "### " + labels.summary + "\n\n";
+		md += "- **" + labels.job_id + "** `" + job.id + "`\n";
+		md += "- **" + labels.job_title + "** " + job.title + "\n";
+		md += "- **" + labels.job_type + "** " + this.getNiceInternalJobType(job.type) + "\n";
+		md += "- **" + labels.requested_by + "** " + this.getNiceUser(job.username, false) + "\n";
 		
-		md += "\n### Timing\n\n";
-		md += "- **Started:** " + this.getRelativeDateTime(job.started, true).replace(/\&nbsp;<\/i>/g, '</i>') + "\n";
-		md += "- **Completed:** " + this.getRelativeDateTime(job.completed, true).replace(/\&nbsp;<\/i>/g, '</i>') + "\n";
-		md += "- **Elapsed:** " + this.getNiceJobElapsedTime(job, false, true).replace(/\&nbsp;<\/i>/g, '</i>') + "\n";
+		md += "\n### " + labels.timing + "\n\n";
+		md += "- **" + labels.started + "** " + this.getRelativeDateTime(job.started, true).replace(/\&nbsp;<\/i>/g, '</i>') + "\n";
+		md += "- **" + labels.completed + "** " + this.getRelativeDateTime(job.completed, true).replace(/\&nbsp;<\/i>/g, '</i>') + "\n";
+		md += "- **" + labels.elapsed + "** " + this.getNiceJobElapsedTime(job, false, true).replace(/\&nbsp;<\/i>/g, '</i>') + "\n";
 		
 		if (job.details) {
 			md += "\n";
 			md += job.details.trim() + "\n";
 		}
 		else if (!job.params && !job.stats) {
-			md += "\n### Details\n\n";
-			md += "No details provided.\n";
+			md += "\n### " + labels.details + "\n\n";
+			md += config.ui.labels.no_details + "\n";
 		}
 		
 		if (job.params) {
-			md += "\n### Job Parameters\n\n";
+			md += "\n### " + labels.job_parameters + "\n\n";
 			md += '```json' + "\n";
 			md += JSON.stringify( job.params, null, "\t" ) + "\n";
 			md += '```' + "\n";
 		}
 		
 		if (job.stats) {
-			md += "\n### Job Stats\n\n";
+			md += "\n### " + labels.job_stats + "\n\n";
 			md += '```json' + "\n";
 			md += JSON.stringify( job.stats, null, "\t" ) + "\n";
 			md += '```' + "\n";
 		}
 		
-		// md += "\n*(End of report)*\n";
-		
-		this.viewMarkdownAuto( "Internal Job Report", md );
+		this.viewMarkdownAuto( config.ui.titles.internal_job_report, md );
 	}
 	
 	onPageUpdate(pcmd, pdata) {

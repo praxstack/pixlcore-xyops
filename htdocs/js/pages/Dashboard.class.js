@@ -19,11 +19,12 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 		this.args = args;
 		this.args.limit = 25;
 		
-		app.setWindowTitle('Dashboard');
-		app.setHeaderTitle( '<i class="mdi mdi-monitor-dashboard">&nbsp;</i>Dashboard' );
+		app.setWindowTitle('dashboard');
+		app.setHeaderTitle('dashboard');
 		app.showSidebar(true);
 		
 		var show_welcome = !app.events.length;
+		var titles = config.ui.titles;
 		var html = '';
 		
 		// welcome message (if no events)
@@ -41,7 +42,7 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 		// active alerts (performa) -- hide if none
 		html += '<div class="box" id="d_dash_alerts" style="display:none">';
 			html += '<div class="box_title">';
-				html += 'Server Alerts';
+				html += titles.server_alerts;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -51,7 +52,7 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 		// active jobs
 		html += '<div class="box" id="d_dash_active">';
 			html += '<div class="box_title">';
-				html += 'Active Jobs';
+				html += titles.active_jobs;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -61,7 +62,7 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 		// queued jobs
 		html += '<div class="box" id="d_dash_queued" style="display:none">';
 			html += '<div class="box_title">';
-				html += 'Job Queues';
+				html += titles.job_queues;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				// html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -71,7 +72,7 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 		// rate limits
 		html += '<div class="box" id="d_dash_rates" style="display:none">';
 			html += '<div class="box_title">';
-				html += 'Rate Limit Pools';
+				html += titles.rate_limit_pools;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				// html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -81,7 +82,7 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 		// internal jobs
 		html += '<div class="box" id="d_dash_internal" style="display:none">';
 			html += '<div class="box_title">';
-				html += 'Internal Jobs';
+				html += titles.internal_jobs;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				// html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -91,7 +92,7 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 		// favorite events
 		html += '<div class="box" id="d_dash_fav_events" style="display:none">';
 			html += '<div class="box_title">';
-				html += 'Favorite Events';
+				html += titles.favorite_events;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				// html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -104,15 +105,13 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 				
 				html += '<div class="box_title_widget" style="overflow:visible; font-size:13px;">' + this.getFormMenuSingle({
 					id: 'fe_du_type',
-					title: 'Prediction Type',
-					options: [ { id: 'all', title: "All Jobs" }, { id: 'first', title: "First Only" } ],
 					value: app.getPref('dash_upcoming_type') || '',
 					onChange: '$P().getUpcomingJobs()',
 					'data-shrinkwrap': 1,
 					'data-compact': 1
 				}) + '</div>';
 				
-				html += '<span>Upcoming Jobs</span>';
+				html += '<span>' + titles.upcoming_jobs + '</span>';
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -122,7 +121,7 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 		// job day graph
 		html += '<div class="box" id="d_job_day_graph" style="display:none">';
 			html += '<div class="box_title">';
-				html += '<span>Job History Day Graph</span>';
+				html += '<span>' + titles.job_history_day_graph + '</span>';
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -132,7 +131,7 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 		// alert day graph
 		html += '<div class="box" id="d_alert_day_graph" style="display:none">';
 			html += '<div class="box_title">';
-				html += '<span>Alert History Day Graph</span>';
+				html += '<span>' + titles.alert_history_day_graph + '</span>';
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -142,9 +141,9 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 		// quickmon charts
 		html += '<div class="box charts" id="d_dash_monitors" style="display:none">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" onInput="$P().applyQuickMonitorFilter(this)"></div>';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(config.ui.labels.filter)}" value="" onInput="$P().applyQuickMonitorFilter(this)"></div>`;
 				html += this.getChartSizeSelector('chart_size_quick');
-				html += 'Quick Look &mdash; All Servers';
+				html += titles.quick_look_all_servers;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -217,20 +216,21 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 		var stats = app.stats;
 		var day = stats.currentDay || { transactions: {} };
 		var trans = day.transactions || {};
+		var labels = config.ui.labels;
 		var html = '';
 		
 		// masters
 		html += '<div class="dash_unit_box clicky" onClick="Nav.go(\'Conductors\')">';
 			html += '<div class="dash_unit_icon"><i class="mdi mdi-chevron-right"></i></div>';
 			html += '<div class="dash_unit_value">' + num_keys(app.masters) + '</div>';
-			html += '<div class="dash_unit_label">Conductors</div>';
+			html += '<div class="dash_unit_label">' + labels.conductors + '</div>';
 		html += '</div>';
 		
 		// servers
 		html += '<div class="dash_unit_box clicky" onClick="Nav.go(\'Servers\')">';
 			html += '<div class="dash_unit_icon"><i class="mdi mdi-chevron-right"></i></div>';
 			html += '<div class="dash_unit_value">' + num_keys(app.servers) + '</div>';
-			html += '<div class="dash_unit_label">Servers</div>';
+			html += '<div class="dash_unit_label">' + labels.servers + '</div>';
 		html += '</div>';
 		
 		// alerts
@@ -238,48 +238,48 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 		html += '<div class="dash_unit_box clicky ' + (num_alerts ? 'warning' : '') + '" onClick="Nav.go(\'Alerts\')">';
 			html += '<div class="dash_unit_icon"><i class="mdi mdi-chevron-right"></i></div>';
 			html += '<div class="dash_unit_value">' + num_alerts + '</div>';
-			html += '<div class="dash_unit_label">Current Alerts</div>';
+			html += '<div class="dash_unit_label">' + labels.current_alerts + '</div>';
 		html += '</div>';
 		
 		// jobs
 		html += '<div class="dash_unit_box">';
 			html += '<div class="dash_unit_value">' + this.getNiceDashNumber( num_keys(app.activeJobs) ) + '</div>';
-			html += '<div class="dash_unit_label">Active Jobs</div>';
+			html += '<div class="dash_unit_label">' + labels.active_jobs + '</div>';
 		html += '</div>';
 		
 		// completed
 		html += '<div class="dash_unit_box clicky" onClick="Nav.go(\'Search?date=today\')">';
 			html += '<div class="dash_unit_icon"><i class="mdi mdi-chevron-right"></i></div>';
 			html += '<div class="dash_unit_value">' + this.getNiceDashNumber(trans.job_complete) + '</div>';
-			html += '<div class="dash_unit_label">Jobs Today</div>';
+			html += '<div class="dash_unit_label">' + labels.jobs_today + '</div>';
 		html += '</div>';
 		
 		// failed
 		html += '<div class="dash_unit_box clicky ' + (trans.job_error ? 'warning' : '') + '" onClick="Nav.go(\'Search?result=error&date=today\')">';
 			html += '<div class="dash_unit_icon"><i class="mdi mdi-chevron-right"></i></div>';
 			html += '<div class="dash_unit_value">' + this.getNiceDashNumber(trans.job_error) + '</div>';
-			html += '<div class="dash_unit_label">Jobs Failed Today</div>';
+			html += '<div class="dash_unit_label">' + labels.jobs_failed_today + '</div>';
 		html += '</div>';
 		
 		// success rate
 		var success_rate = Math.round( ((trans.job_success || 0) / (trans.job_complete || 1)) * 100 );
 		html += '<div class="dash_unit_box">';
 			html += '<div class="dash_unit_value">' + success_rate + '%</div>';
-			html += '<div class="dash_unit_label">Job Success Rate</div>';
+			html += '<div class="dash_unit_label">' + labels.job_success_rate + '</div>';
 		html += '</div>';
 		
 		// avg job elapsed
 		var avg_job_elapsed = Math.round( (trans.job_elapsed || 0) / (trans.job_complete || 1) );
 		html += '<div class="dash_unit_box">';
 			html += '<div class="dash_unit_value">' + get_text_from_seconds_round(avg_job_elapsed, true) + '</div>';
-			html += '<div class="dash_unit_label">Avg Job Elapsed</div>';
+			html += '<div class="dash_unit_label">' + labels.avg_job_elapsed + '</div>';
 		html += '</div>';
 		
 		// avg job output size
 		var avg_job_size = Math.round( (trans.job_log_file_size || 0) / (trans.job_complete || 1) );
 		html += '<div class="dash_unit_box">';
-			html += '<div class="dash_unit_value">' + get_text_from_bytes(avg_job_size, 1).replace(/bytes/, 'B') + '</div>';
-			html += '<div class="dash_unit_label">Avg Job Output</div>';
+			html += '<div class="dash_unit_value">' + get_text_from_bytes_dash(avg_job_size) + '</div>';
+			html += '<div class="dash_unit_label">' + labels.avg_job_output + '</div>';
 		html += '</div>';
 		
 		// calculate total CPU usage
@@ -295,7 +295,7 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 		
 		html += '<div class="dash_unit_box">';
 			html += '<div class="dash_unit_value">' + Math.round(total_cpu || 0) + '%</div>';
-			html += '<div class="dash_unit_label">Job CPU Usage</div>';
+			html += '<div class="dash_unit_label">' + labels.job_cpu_usage + '</div>';
 		html += '</div>';
 		
 		// calculate total memory usage
@@ -310,14 +310,14 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 		}
 		
 		html += '<div class="dash_unit_box">';
-			html += '<div class="dash_unit_value">' + get_text_from_bytes(total_mem, 1).replace(/bytes/, 'B') + '</div>';
-			html += '<div class="dash_unit_label">Job Mem Usage</div>';
+			html += '<div class="dash_unit_value">' + get_text_from_bytes_dash(total_mem) + '</div>';
+			html += '<div class="dash_unit_label">' + labels.job_mem_usage + '</div>';
 		html += '</div>';
 		
 		var uptime_sec = app.stats.started ? (time_now() - app.stats.started) : 0;
 		html += '<div class="dash_unit_box">';
 			html += '<div class="dash_unit_value">' + get_text_from_seconds_round(uptime_sec, true) + '</div>';
-			html += '<div class="dash_unit_label">Uptime</div>';
+			html += '<div class="dash_unit_label">' + labels.uptime + '</div>';
 		html += '</div>';
 		
 		this.div.find('.dash_grid').html( html );
@@ -333,13 +333,12 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 			return;
 		}
 		
-		var cols = ["Alert ID", "Title", "Message", "Server", "Status", "Started", "Duration"];
 		var html = '';
 		
 		var grid_args = {
+			id: 't_alert_invocations',
 			rows: alerts,
-			cols: cols,
-			data_type: 'alert'
+			class: 'data_grid alert_grid'
 		};
 		
 		html += this.getBasicGrid( grid_args, function(item, idx) {
@@ -378,14 +377,12 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 		};
 		
 		var grid_args = {
+			id: 't_dash_active_jobs',
 			resp: resp,
-			cols: ['Job ID', 'Event', 'Category', 'Server', 'State', 'Elapsed', 'Progress', 'Remaining', 'Actions'],
-			data_type: 'job',
 			offset: this.activeOffset,
 			limit: this.args.limit,
 			class: 'data_grid dash_active_grid',
-			pagination_link: '$P().jobActiveNav',
-			empty_msg: 'No active jobs found.'
+			pagination_link: '$P().jobActiveNav'
 		};
 		
 		html += this.getPaginatedGrid( grid_args, function(job, idx) {
@@ -401,7 +398,7 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 				'<div id="d_dash_jt_progress_' + job.id + '">' + self.getNiceJobProgressBar(job) + '</div>',
 				'<div id="d_dash_jt_remaining_' + job.id + '">' + self.getNiceJobRemainingTime(job, true, true) + '</div>',
 				
-				'<button class="link danger" onClick="$P().doAbortJob(\'' + job.id + '\')"><b>Abort Job</b></button>'
+				`<button class="link danger" onClick="$P().doAbortJob('${job.id}')"><b>${config.ui.links.abort_job}</b></button>`
 			];
 			
 			if (job.suspended) tds.className = 'suspended';
@@ -421,7 +418,6 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 		// - Std Props: id, title, type, started, progress, username?
 		var self = this;
 		var html = '';
-		var cols = ['Job ID', 'Title', 'Type', 'Username', 'Progress', 'Elapsed', 'Remaining' ];
 		
 		var rows = Object.values(app.internalJobs).sort( function(a, b) {
 			return (a.started < b.started) ? 1 : -1;
@@ -438,9 +434,8 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 		}
 		
 		var opts = {
+			id: 't_sys_jobs',
 			rows: rows,
-			cols: cols,
-			data_type: 'job',
 			attribs: {
 				class: 'data_grid sys_job_grid'
 			}
@@ -520,9 +515,9 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 		this.favoriteEvents = events;
 		
 		var opts = {
+			id: 't_dash_favorite_events',
 			rows: events,
-			cols: ['Event Title', 'Category', 'Tags', 'Plugin', 'Targets', 'Triggers', 'Modified', 'Status', 'Actions'],
-			data_type: 'event'
+			class: 'data_grid event_grid'
 		};
 		
 		html += this.getBasicGrid( opts, function(item) {
@@ -530,15 +525,15 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 			var cat = find_object( app.categories, { id: item.category } ) || {};
 			
 			var actions = [];
-			actions.push( `<button class="link" data-event="${item.id}" onClick="$P().do_run_event_from_list(this)"><b>Run</b></button>` );
-			actions.push( `<button class="link" data-event="${item.id}" onClick="$P().do_edit_event_from_list(this)"><b>Edit</b></button>` );
-			actions.push( `<button class="link" data-event="${item.id}" onClick="$P().go_hist_from_list(this)"><b>History</b></button>` );
+			actions.push( `<button class="link" data-event="${item.id}" onClick="$P().do_run_event_from_list(this)"><b>${config.ui.links.run}</b></button>` );
+			actions.push( `<button class="link" data-event="${item.id}" onClick="$P().do_edit_event_from_list(this)"><b>${config.ui.links.edit}</b></button>` );
+			actions.push( `<button class="link" data-event="${item.id}" onClick="$P().go_hist_from_list(this)"><b>${config.ui.links.history}</b></button>` );
 			
 			var tds = [
 				'<span style="font-weight:bold">' + self.getNiceEvent(item, true) + '</span>',
 				self.getNiceCategory(item.category, true),
 				self.getNiceTagList(item.tags || [], true, ', '),
-				(item.plugin == '_workflow') ? '(Workflow)' : self.getNicePlugin(item.plugin, true),
+				(item.plugin == '_workflow') ? config.ui.labels.workflow_parens : self.getNicePlugin(item.plugin, true),
 				self.getNiceTargetList(item.targets, true),
 				summarize_event_timings(item),
 				self.getRelativeDateTime(item.modified),
@@ -676,9 +671,8 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 		} );
 		
 		var opts = {
+			id: 't_dash_job_queues',
 			rows: this.queues,
-			cols: ['Queue ID / Cap Key', 'Events', 'Categories', 'Sources', 'Targets', '# Jobs', 'Actions'],
-			data_type: 'queue',
 			class: 'data_grid dash_job_queue_grid'
 		};
 		
@@ -692,7 +686,7 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 				self.getNiceJobSourceList( Object.keys(item.sources).sort() ),
 				self.getNiceTargetList( Object.keys(item.targets).sort(), true ),
 				commify( item.count ),
-				'<button class="link danger" onClick="$P().doFlushQueue(\'' + item.id + '\')"><b>Flush Queue</b></button>'
+				`<button class="link danger" onClick="$P().doFlushQueue('${item.id}')"><b>${config.ui.links.flush_queue}</b></button>`
 			];
 		}); // getBasicGrid
 		
@@ -719,9 +713,8 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 		} );
 		
 		var opts = {
+			id: 't_dash_rate_pools',
 			rows: rates,
-			cols: ['Pool ID / Cap Key', 'Event', 'Current Count', 'Max Count', 'Window Size', 'Expires In', 'Actions'],
-			data_type: 'pool',
 			class: 'data_grid dash_job_rate_grid'
 		};
 		
@@ -736,12 +729,12 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 			
 			return [
 				'<span class="nowrap monospace">' + item.id + '</span>',
-				event_id ? self.getNiceEvent(event_id, true) : 'n/a',
+				event_id ? self.getNiceEvent(event_id, true) : config.ui.labels.not_available,
 				`<span id="s_dash_rate_count_${item.id}">` + commify(item.count) + '</span>',
 				`<span id="s_dash_rate_max_${item.id}">` + commify(item.max) + '</span>',
 				`<span id="s_dash_rate_window_${item.id}">` + get_text_from_seconds(item.window, false, true) + '</span>',
 				`<span id="s_dash_rate_remain_${item.id}">` + get_text_from_seconds_round( Math.max(0, item.expires - app.epoch), false) + '</span>',
-				app.isAdmin() ? `<button class="link danger" onClick="$P().doResetRatePool('${item.id}')"><b>Reset Pool</b></button>` : '-'
+				app.isAdmin() ? `<button class="link danger" onClick="$P().doResetRatePool('${item.id}')"><b>${config.ui.links.reset_pool}</b></button>` : '-'
 			];
 		}); // getBasicGrid
 		
@@ -771,34 +764,34 @@ Page.Dashboard = class Dashboard extends Page.PageUtils {
 	
 	doFlushQueue(id) {
 		// flush specific event queue
-		var self = this;
+		var msg = substitute(config.ui.messages.flush_queue_confirm, { id: encode_entities(id) });
 		
-		Dialog.confirmDanger( 'Flush Queue', "Are you sure you want to flush the job queue with ID &ldquo;<b>" + id + "</b>&rdquo;?  All pending jobs will be silently deleted without triggering completion actions.", ['trash-can', 'Flush'], function(result) {
+		Dialog.confirmDanger( 'flush_queue', msg, ['trash-can', config.ui.buttons.flush], function(result) {
 			if (!result) return;
 			app.clearError();
-			Dialog.showProgress( 1.0, "Flushing Queue..." );
+			Dialog.showProgress( 1.0, 'flush_queue' );
 			
 			app.api.post( 'app/flush_job_queue', { id: id }, function(resp) {
 				app.cacheBust = hires_time_now();
 				Dialog.hideProgress();
-				app.showMessage('success', "The job queue was flushed successfully.");
+				app.showMessage('success', 'queue_flushed');
 			} ); // api.post
 		} ); // confirm
 	}
 	
 	doResetRatePool(id) {
 		// reset specific rate limit pool
-		var self = this;
+		var msg = substitute(config.ui.messages.reset_rate_pool_confirm, { id: encode_entities(id) });
 		
-		Dialog.confirmDanger( 'Reset Rate Pool', "Are you sure you want to reset the job rate limit pool with ID &ldquo;<b>" + id + "</b>&rdquo;?  Please use caution, as this immediately restores the full rate allowance for the selected pool, so queued jobs may begin launching on the next scheduler tick.", ['trash-can', 'Reset'], function(result) {
+		Dialog.confirmDanger( 'reset_rate_pool', msg, ['trash-can', config.ui.buttons.reset], function(result) {
 			if (!result) return;
 			app.clearError();
-			Dialog.showProgress( 1.0, "Resetting Rate Pool..." );
+			Dialog.showProgress( 1.0, 'reset_rate_pool' );
 			
 			app.api.post( 'app/admin_reset_job_rate_limits', { id: id }, function(resp) {
 				app.cacheBust = hires_time_now();
 				Dialog.hideProgress();
-				app.showMessage('success', "The rate limit pool was reset successfully.");
+				app.showMessage('success', 'rate_pool_reset');
 			} ); // api.post
 		} ); // confirm
 	}

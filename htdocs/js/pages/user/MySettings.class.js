@@ -17,8 +17,8 @@ Page.MySettings = class MySettings extends Page.Base {
 		if (!args) args = {};
 		this.args = args;
 		
-		app.setWindowTitle('Preferences');
-		app.setHeaderTitle( '<i class="mdi mdi-settings">&nbsp;</i>User Settings' );
+		app.setWindowTitle( config.ui.titles.preferences );
+		app.setHeaderTitle('user_settings');
 		app.showSidebar(true);
 		
 		this.receiveUser({ user: app.user });
@@ -36,112 +36,100 @@ Page.MySettings = class MySettings extends Page.Base {
 		var locale = new Intl.Locale(ropts.locale);
 		var lang = locale.language;
 		var reg = locale.region || locale.maximize().region;
+		var auto_detect = config.ui.menu_bits.auto_detect_value;
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'Localization Settings';
-			html += '<div class="button right phone_collapse" onClick="$P().reset_loc()"><i class="mdi mdi-undo-variant">&nbsp;</i><span>Reset to Defaults</span></div>';
+			html += config.ui.titles.localization_settings;
+			html += `<div class="button right phone_collapse" onClick="$P().reset_loc()"><i class="mdi mdi-undo-variant">&nbsp;</i><span>${config.ui.buttons.reset_to_defaults}</span></div>`;
 		html += '</div>';
 		html += '<div class="box_content" style="margin-bottom:30px">';
 		
 		// Language
 		var langs = [
-			['', "Auto-Detect (" + this.getNiceLanguage(lang) + ")"]
+			{ id: '', title: substitute(auto_detect, { value: this.getNiceLanguage(lang) }) }
 		].concat(app.config.intl.languages);
 		
 		html += this.getFormRow({
-			label: 'Language:',
+			id: 'd_ms_language',
 			content: this.getFormMenuSingle({
 				id: 'fe_ms_language',
-				title: 'Select Language',
 				options: langs,
 				value: user.language || '',
 				onChange: '$P().update_date_time_preview(true)'
-			}),
-			caption: 'Select your desired language for localizing dates and times.'
+			})
 		});
 		
 		// Region
 		var regs = [
-			['', "Auto-Detect (" + this.getNiceRegion(reg) + ")"]
+			{ id: '', title: substitute(auto_detect, { value: this.getNiceRegion(reg) }) }
 		].concat(app.config.intl.regions);
 		
 		html += this.getFormRow({
-			label: 'Region:',
+			id: 'd_ms_region',
 			content: this.getFormMenuSingle({
 				id: 'fe_ms_region',
-				title: 'Select Region',
 				options: regs,
 				value: user.region || '',
 				onChange: '$P().update_date_time_preview(true)'
-			}),
-			caption: 'Select your desired region for localizing dates and times.'
+			})
 		});
 		
 		// Timezone
 		var zones = [
-			['', "Auto-Detect (" + ropts.timeZone + ")"]
+			{ id: '', title: substitute(auto_detect, { value: ropts.timeZone }) }
 		].concat(app.config.intl.timezones);
 		
 		html += this.getFormRow({
-			label: 'Timezone:',
+			id: 'd_ms_tz',
 			content: this.getFormMenuSingle({
 				id: 'fe_ms_tz',
-				title: 'Select Timezone',
 				options: zones,
 				value: user.timezone || '',
 				onChange: '$P().update_date_time_preview(true)'
-			}),
-			caption: 'Select your desired timezone for date and time display.'
+			})
 		});
 		
 		// Number Format
 		var nums = [
-			['', "Auto-Detect (" + this.getNiceNumberingSystem(ropts.numberingSystem) + ")"]
+			{ id: '', title: substitute(auto_detect, { value: this.getNiceNumberingSystem(ropts.numberingSystem) }) }
 		].concat(app.config.intl.numberingSystems);
 		
 		html += this.getFormRow({
-			label: 'Number Format:',
+			id: 'd_ms_numformat',
 			content: this.getFormMenuSingle({
 				id: 'fe_ms_numformat',
-				title: 'Select Format',
 				options: nums,
 				value: user.num_format || '',
 				onChange: '$P().update_date_time_preview(true)'
-			}),
-			caption: 'Select your desired numbering format for displaying digits in dates and times.'
+			})
 		});
 		
 		// 12 hour 24 hour?
 		html += this.getFormRow({
-			label: 'Hour Cycle:',
+			id: 'd_ms_hrcycle',
 			content: this.getFormMenuSingle({
 				id: 'fe_ms_hrcycle',
-				title: 'Select Hour Cycle',
 				options: app.config.intl.hourCycles,
 				value: user.hour_cycle || '',
 				onChange: '$P().update_date_time_preview(true)'
-			}),
-			caption: 'Select your desired hour cycle format for displaying hours of the day.'
+			})
 		});
 		
 		// milliseconds
 		html += this.getFormRow({
-			label: 'Precision:',
+			id: 'd_ms_milliseconds',
 			content: this.getFormCheckbox({
 				id: 'fe_ms_milliseconds',
-				label: 'Show Milliseconds',
 				checked: !!user.milliseconds,
 				onChange: '$P().update_date_time_preview(true)'
-			}),
-			caption: 'Enable or disable millisecond precision when showing dates/times (when available).'
+			})
 		});
 		
 		// preview
 		html += this.getFormRow({
-			label: 'Preview:',
-			content: '<div id="d_ms_dt_preview" style="font-weight:bold"></div>',
-			caption: 'This is how the date & time will be formatted using the current settings.'
+			id: 'd_ms_preview',
+			content: '<div id="d_ms_dt_preview" style="font-weight:bold"></div>'
 		});
 		
 		html += '</div>'; // box_content
@@ -155,8 +143,8 @@ Page.MySettings = class MySettings extends Page.Base {
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'User Interface Settings';
-			html += '<div class="button right phone_collapse" onClick="$P().reset_ui()"><i class="mdi mdi-undo-variant">&nbsp;</i><span>Reset to Defaults</span></div>';
+			html += config.ui.titles.user_interface_settings;
+			html += `<div class="button right phone_collapse" onClick="$P().reset_ui()"><i class="mdi mdi-undo-variant">&nbsp;</i><span>${config.ui.buttons.reset_to_defaults}</span></div>`;
 		html += '</div>';
 		html += '<div class="box_content" style="margin-bottom:30px">';
 		
@@ -166,125 +154,95 @@ Page.MySettings = class MySettings extends Page.Base {
 			return !config.hide_sidebar_sections.includes(section.id);
 		} );
 		html += this.getFormRow({
-			label: 'Sidebar:',
+			id: 'd_ms_sidebar',
 			content: this.getFormMenuMulti({
 				id: 'fe_ms_sidebar',
-				title: 'Show sidebar sections',
-				placeholder: 'Select sidebar sections to show...',
 				options: sidebar_sections,
 				values: user.sidebar || sidebar_sections.map( section => section.id ),
 				onChange: '$P().saveChanges()',
 				'data-hold': 1,
 				'data-select-all': 1
-			}),
-			caption: 'Select which sidebar sections you would like to be visible.'
+			})
 		});
 		
 		// motion preference
 		html += this.getFormRow({
-			label: 'Motion:',
+			id: 'd_ms_motionacc',
 			content: this.getFormMenuSingle({
 				id: 'fe_ms_motionacc',
-				title: 'Select Motion Preference',
-				options: [ 
-					{ id: 'auto', title: 'Auto (System)', icon: 'creation' }, 
-					{ id: 'full', title: 'Full Motion', icon: 'run-fast' }, 
-					{ id: 'reduced', title: 'Reduced Motion', icon: 'walk' } 
-				],
 				value: user.motion || 'auto',
 				onChange: '$P().saveChanges()'
-			}),
-			caption: 'Select your desired preference for motion.  Reduced motion disables certain animations which may be sensitive to some people.'
+			})
 		});
 		
 		// contrast preference
 		html += this.getFormRow({
-			label: 'Contrast:',
+			id: 'd_ms_contrastacc',
 			content: this.getFormMenuSingle({
 				id: 'fe_ms_contrastacc',
-				title: 'Select Contrast Level',
-				options: [ 
-					{ id: 'auto', title: 'Auto (System)', icon: 'creation' }, 
-					{ id: 'low', title: 'Low Contrast', icon: 'circle' },
-					{ id: 'normal', title: 'Normal Contrast', icon: 'circle-half-full' }, 
-					{ id: 'high', title: 'High Contrast', icon: 'circle-outline' },
-				],
 				value: user.contrast || 'auto',
 				onChange: '$P().previewContrastMode(this)'
-			}),
-			caption: 'Select your desired preference for contrast.  This affects the brightness range between the text and background colors.'
+			})
 		});
 		
 		// color acc mode
 		html += this.getFormRow({
-			label: 'Vision:',
+			id: 'd_ms_coloracc',
 			content: this.getFormCheckbox({
 				id: 'fe_ms_coloracc',
-				label: 'Color Accessibility Mode',
 				checked: !!user.color_acc,
 				onChange: '$P().previewColorMode(this)'
-			}),
-			caption: 'Enable or disable color assistance, which uses indicators other than color for differentiation.'
+			})
 		});
 		
 		// flat appearance preference
 		html += this.getFormRow({
-			label: 'Appearance:',
+			id: 'd_ms_flatacc',
 			content: this.getFormCheckbox({
 				id: 'fe_ms_flatacc',
-				label: 'Flat Appearance',
 				checked: !!user.flat_acc,
 				onChange: '$P().previewFlatMode(this)'
-			}),
-			caption: 'Remove shadows from major interface elements for a simpler, flatter appearance.'
+			})
 		});
 		
 		// wide tables
 		html += this.getFormRow({
-			label: 'Tables:',
+			id: 'd_ms_widetables',
 			content: this.getFormCheckbox({
 				id: 'fe_ms_widetables',
-				label: 'Scroll Tables Horizontally',
 				checked: !!user.wide_tables,
 				onChange: '$P().saveChanges()'
-			}),
-			caption: 'When enabled, tables will scroll horiztonally instead of compressing and collapsing columns to fit the window.'
+			})
 		});
 		
 		// show page descriptions
 		html += this.getFormRow({
-			label: 'Assistance:',
+			id: 'd_ms_pageinfo',
 			content: this.getFormCheckbox({
 				id: 'fe_ms_pageinfo',
-				label: 'Show Page Descriptions',
 				checked: !!user.page_info,
 				onChange: '$P().saveChanges()'
-			}),
-			caption: 'Enable or disable page descriptions, which introduce each page in the app.  This can be helpful for new users.'
+			})
 		});
 		
 		// whimsy (effects)
 		html += this.getFormRow({
-			label: 'Whimsy:',
+			id: 'd_ms_effects',
 			content: this.getFormCheckbox({
 				id: 'fe_ms_effects',
-				label: 'Visual Effects',
 				checked: !!user.effects,
 				onChange: '$P().previewVisualEffects(this)'
-			}),
-			caption: 'Who doesn\'t need a little whimsy in their life?  This adds playful animations for certain app events.'
+			})
 		});
 		
 		// privacy mode
 		html += this.getFormRow({
-			label: 'Privacy:',
+			id: 'd_ms_privacy',
 			content: this.getFormCheckbox({
 				id: 'fe_ms_privacy',
-				label: 'Streamer Mode',
 				checked: !!user.privacy_mode,
 				onChange: '$P().previewPrivacyMode(this)'
 			}),
-			caption: 'Enable or disable streamer mode, which hides sensitive information such as IP addresses, hostnames, usernames, full names, and email addresses.',
 			'data-private': ''
 		});
 		
@@ -300,35 +258,25 @@ Page.MySettings = class MySettings extends Page.Base {
 		// notification settings
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'Notification Settings';
-			html += '<div class="button right phone_collapse" onClick="$P().reset_notify()"><i class="mdi mdi-undo-variant">&nbsp;</i><span>Reset to Defaults</span></div>';
+			html += config.ui.titles.notification_settings;
+			html += `<div class="button right phone_collapse" onClick="$P().reset_notify()"><i class="mdi mdi-undo-variant">&nbsp;</i><span>${config.ui.buttons.reset_to_defaults}</span></div>`;
 		html += '</div>';
 		html += '<div class="box_content" style="margin-bottom:30px">';
 		
 		// toast corner
 		html += this.getFormRow({
-			label: 'Screen Position:',
+			id: 'd_ms_toast_loc',
 			content: this.getFormMenuSingle({
 				id: 'fe_ms_toast_loc',
-				title: 'Select Position',
-				options: [ 
-					{ id: 'top_left', title: 'Top Left', icon: 'arrow-top-left-bold-box-outline' }, 
-					{ id: 'top_inset', title: 'Top Inset', icon: 'arrow-up-bold-box-outline' },
-					{ id: 'top_right', title: 'Top Right', icon: 'arrow-top-right-bold-box-outline' }, 
-					{ id: 'bottom_left', title: 'Bottom Left', icon: 'arrow-bottom-left-bold-box-outline' }, 
-					{ id: 'bottom_inset', title: 'Bottom Inset', icon: 'arrow-down-bold-box-outline' },
-					{ id: 'bottom_right', title: 'Bottom Right', icon: 'arrow-bottom-right-bold-box-outline' }, 
-				],
 				value: user.toast_loc || 'bottom_left',
 				onChange: '$P().previewToast()',
 			}),
-			suffix: '<div class="form_suffix_icon mdi mdi-play-circle-outline" title="Test Notification..." onClick="$P().testToast(event)" onMouseDown="event.preventDefault();"></div>',
-			caption: 'Select the desired position for notifications to show onscreen.'
+			suffix: `<div class="form_suffix_icon mdi mdi-play-circle-outline" title="${encode_attrib_entities(config.ui.tooltips.test_notification)}" onClick="$P().testToast(event)" onMouseDown="event.preventDefault();"></div>`
 		});
 		
 		// toast_max_unstacked
 		html += this.getFormRow({
-			label: 'Max Unstacked:',
+			id: 'd_ms_toast_max_unstacked',
 			content: this.getFormRange({
 				id: 'fe_ms_toast_max_unstacked',
 				min: 1,
@@ -336,13 +284,12 @@ Page.MySettings = class MySettings extends Page.Base {
 				step: 1,
 				value: user.toast_max_unstacked || 2,
 				onChange: '$P().previewToast()'
-			}),
-			caption: 'Select the maximum number of individual notifications to allow per type, before they are collapsed into a stack.'
+			})
 		});
 		
 		// toast_max_stacked
 		html += this.getFormRow({
-			label: 'Max Per Type:',
+			id: 'd_ms_toast_max_stacked',
 			content: this.getFormRange({
 				id: 'fe_ms_toast_max_stacked',
 				min: 1,
@@ -350,21 +297,19 @@ Page.MySettings = class MySettings extends Page.Base {
 				step: 1,
 				value: user.toast_max_stacked || 8,
 				onChange: '$P().previewToast()'
-			}),
-			caption: 'Select the total number of notifications to allow per type, before the oldest are deleted.'
+			})
 		});
 		
 		// os notifications
 		html += this.getFormRow({
-			label: 'System:',
+			id: 'd_ms_notify',
 			content: this.getFormCheckbox({
 				id: 'fe_ms_notify',
-				label: 'Use System Notifications',
 				checked: user.notifications,
 				disabled: !app.secure,
 				onChange: '$P().saveChanges()'
 			}),
-			caption: 'Optionally use system notifications for custom channel messages' + (app.secure ? '' : ' (requires TLS)') + '.'
+			caption: config.ui.pages.MySettings.notify_requires_tls
 		});
 		
 		html += '</div>'; // box_content
@@ -373,15 +318,15 @@ Page.MySettings = class MySettings extends Page.Base {
 		// a/v settings
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'Audio / Visual Adjustments';
-			html += '<div class="button right phone_collapse" onClick="$P().reset_av()"><i class="mdi mdi-undo-variant">&nbsp;</i><span>Reset to Defaults</span></div>';
-			html += '<div class="box_subtitle" style="font-style:italic; color:var(--label-color)">(Press &ldquo;Escape&rdquo; key to reset these.)</div>';
+			html += config.ui.titles.audio_visual_adjustments;
+			html += `<div class="button right phone_collapse" onClick="$P().reset_av()"><i class="mdi mdi-undo-variant">&nbsp;</i><span>${config.ui.buttons.reset_to_defaults}</span></div>`;
+			html += `<div class="box_subtitle" style="font-style:italic; color:var(--label-color)">${config.ui.labels.reset_av_shortcut}</div>`;
 		html += '</div>';
 		html += '<div class="box_content" style="margin-bottom:30px">';
 		
 		// sound volume
 		html += this.getFormRow({
-			label: 'Sound Volume:',
+			id: 'd_ms_volume',
 			content: this.getFormRange({
 				id: 'fe_ms_volume',
 				min: 0,
@@ -390,13 +335,13 @@ Page.MySettings = class MySettings extends Page.Base {
 				value: user.volume || 0,
 				onChange: '$P().saveChanges()'
 			}),
-			suffix: '<div class="form_suffix_icon mdi mdi-play-circle-outline" title="Preview Volume..." onClick="$P().playPreviewSound()" onMouseDown="event.preventDefault();"></div>',
+			suffix: `<div class="form_suffix_icon mdi mdi-play-circle-outline" title="${encode_attrib_entities(config.ui.tooltips.preview_volume)}" onClick="$P().playPreviewSound()" onMouseDown="event.preventDefault();"></div>`,
 			// caption: 'Select your desired audio volume level for app notifications.'
 		});
 		
 		// brightness
 		html += this.getFormRow({
-			label: 'Brightness:',
+			id: 'd_ms_brightness',
 			content: this.getFormRange({
 				id: 'fe_ms_brightness',
 				min: 0,
@@ -406,12 +351,12 @@ Page.MySettings = class MySettings extends Page.Base {
 				onInput: '$P().previewFilters()',
 				onChange: '$P().saveChanges()'
 			}),
-			suffix: '<div class="form_suffix_symbol">%</div>',
+			suffix: '<div class="form_suffix_symbol">%</div>'
 		});
 		
 		// contrast
 		html += this.getFormRow({
-			label: 'Contrast:',
+			id: 'd_ms_contrast',
 			content: this.getFormRange({
 				id: 'fe_ms_contrast',
 				min: 0,
@@ -421,12 +366,12 @@ Page.MySettings = class MySettings extends Page.Base {
 				onInput: '$P().previewFilters()',
 				onChange: '$P().saveChanges()'
 			}),
-			suffix: '<div class="form_suffix_symbol">%</div>',
+			suffix: '<div class="form_suffix_symbol">%</div>'
 		});
 		
 		// hue
 		html += this.getFormRow({
-			label: 'Hue:',
+			id: 'd_ms_hue',
 			content: this.getFormRange({
 				id: 'fe_ms_hue',
 				min: -180,
@@ -436,12 +381,12 @@ Page.MySettings = class MySettings extends Page.Base {
 				onInput: '$P().previewFilters()',
 				onChange: '$P().saveChanges()'
 			}),
-			suffix: '<div class="form_suffix_symbol"><i class="mdi mdi-triangle-outline"></i></div>',
+			suffix: '<div class="form_suffix_symbol"><i class="mdi mdi-triangle-outline"></i></div>'
 		});
 		
 		// saturation
 		html += this.getFormRow({
-			label: 'Saturation:',
+			id: 'd_ms_saturation',
 			content: this.getFormRange({
 				id: 'fe_ms_saturation',
 				min: 0,
@@ -451,12 +396,12 @@ Page.MySettings = class MySettings extends Page.Base {
 				onInput: '$P().previewFilters()',
 				onChange: '$P().saveChanges()'
 			}),
-			suffix: '<div class="form_suffix_symbol">%</div>',
+			suffix: '<div class="form_suffix_symbol">%</div>'
 		});
 		
 		// sepia
 		html += this.getFormRow({
-			label: 'Sepia:',
+			id: 'd_ms_sepia',
 			content: this.getFormRange({
 				id: 'fe_ms_sepia',
 				min: 0,
@@ -466,12 +411,12 @@ Page.MySettings = class MySettings extends Page.Base {
 				onInput: '$P().previewFilters()',
 				onChange: '$P().saveChanges()'
 			}),
-			suffix: '<div class="form_suffix_symbol">%</div>',
+			suffix: '<div class="form_suffix_symbol">%</div>'
 		});
 		
 		// grayscale
 		html += this.getFormRow({
-			label: 'Grayscale:',
+			id: 'd_ms_grayscale',
 			content: this.getFormRange({
 				id: 'fe_ms_grayscale',
 				min: 0,
@@ -481,7 +426,7 @@ Page.MySettings = class MySettings extends Page.Base {
 				onInput: '$P().previewFilters()',
 				onChange: '$P().saveChanges()'
 			}),
-			suffix: '<div class="form_suffix_symbol">%</div>',
+			suffix: '<div class="form_suffix_symbol">%</div>'
 		});
 		
 		html += '</div>'; // box_content
@@ -490,8 +435,8 @@ Page.MySettings = class MySettings extends Page.Base {
 		// hot keys
 		html += '<div class="box" id="d_hot_keys">';
 			html += '<div class="box_title">';
-				html += '<span>Keyboard Shortcuts</span>';
-				html += '<div class="button right phone_collapse" onClick="$P().reset_keys()"><i class="mdi mdi-undo-variant">&nbsp;</i><span>Reset to Defaults</span></div>';
+				html += `<span>${config.ui.titles.keyboard_shortcuts}</span>`;
+				html += `<div class="button right phone_collapse" onClick="$P().reset_keys()"><i class="mdi mdi-undo-variant">&nbsp;</i><span>${config.ui.buttons.reset_to_defaults}</span></div>`;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += this.getHotKeyTable();
@@ -502,42 +447,36 @@ Page.MySettings = class MySettings extends Page.Base {
 		if (app.isAdmin()) {
 			html += '<div class="box">';
 			html += '<div class="box_title">';
-				html += 'Administrator Settings';
-				html += '<div class="button right phone_collapse" onClick="$P().reset_admin()"><i class="mdi mdi-undo-variant">&nbsp;</i><span>Reset to Defaults</span></div>';
+				html += config.ui.titles.administrator_settings;
+				html += `<div class="button right phone_collapse" onClick="$P().reset_admin()"><i class="mdi mdi-undo-variant">&nbsp;</i><span>${config.ui.buttons.reset_to_defaults}</span></div>`;
 			html += '</div>';
 			html += '<div class="box_content" style="margin-bottom:30px">';
 			
 			html += this.getFormRow({
-				label: 'System Events:',
+				id: 'd_ms_admin_notify_sys',
 				content: this.getFormCheckbox({
 					id: 'fe_ms_admin_notify_sys',
-					label: 'Show Notifications for System Events',
 					checked: !user.admin_hide_notify_sys,
 					onChange: '$P().saveChanges()'
-				}),
-				caption: 'Check this box to show notifications for system activity, such as servers connecting or disconnecting.'
+				})
 			});
 			
 			html += this.getFormRow({
-				label: 'User Events:',
+				id: 'd_ms_admin_notify_user',
 				content: this.getFormCheckbox({
 					id: 'fe_ms_admin_notify_user',
-					label: 'Show Notifications for User Events',
 					checked: !user.admin_hide_notify_user,
 					onChange: '$P().saveChanges()'
-				}),
-				caption: 'Check this box to show notifications for user activity, including every time a user makes a change.'
+				})
 			});
 			
 			html += this.getFormRow({
-				label: 'Show Invisibles:',
+				id: 'd_ms_admin_show_invisibles',
 				content: this.getFormCheckbox({
 					id: 'fe_ms_admin_show_invisibles',
-					label: 'Show Invisible Jobs',
 					checked: !!user.admin_show_invisibles,
 					onChange: '$P().saveChanges()'
-				}),
-				caption: 'Check this box to show all invisible jobs (those running with the [Quiet Modifier](#Docs/triggers/quiet) and "Invisible Jobs" mode set).'
+				})
 			});
 			
 			html += '</div>'; // box_content
@@ -553,26 +492,19 @@ Page.MySettings = class MySettings extends Page.Base {
 	testToast(event) {
 		// send a randomly generated test notification
 		var type = rand_array([ 'info', 'success', 'warning', 'error', 'critical', 'suspended', 'channel' ]);
-		var thing = config.ui.data_types[ rand_array( Object.keys(config.ui.data_types) ) ].name;
-		var action = rand_array([ 'created', 'updated', 'deleted' ]);
-		var verb = rand_array([ 'create', 'update', 'delete' ]);
-		var msg = '';
+		var messages = config.ui.pages.MySettings.test_notifications;
+		var lifetime = event.altKey ? 600 : 10;
 		
-		switch (type) {
-			case 'info': msg = `Test Info: Here is some information about the ${thing}. Enjoy!`; break;
-			case 'success': msg = `Test Success: The ${thing} was ${action} successfully. Yay!`; break;
-			case 'warning': msg = `Test Warning: The ${thing} raised a concern, which is concerning.`; break;
-			case 'error': msg = `Test Error: Failed to ${verb} the ${thing}.`; break;
-			case 'critical': msg = `Test Critical: The ${thing} needs immediate attention. Yikes!`; break;
-			case 'suspended': msg = `Test Suspend: The job was suspended! User action required!`; break;
-			case 'channel':
-				var channel = rand_array( app.channels || [] ) || { id: 'unknown' };
-				app.showChannelMessage({ channel: channel.id, message: `Test: This is a custom channel message!`, lifetime: event.altKey ? 600 : 10, });
-				return;
-			break;
+		if (type == 'channel') {
+			var channel = rand_array( app.channels || [] ) || { id: 'unknown' };
+			app.showChannelMessage({ channel: channel.id, message: messages.channel, lifetime: lifetime });
+			return;
 		}
 		
-		app.showMessage(type, msg, event.altKey ? 600 : 10);
+		var thing = config.ui.data_types[ rand_array( Object.keys(config.ui.data_types) ) ].name;
+		var template = messages[type];
+		if (Array.isArray(template)) template = rand_array(template);
+		app.showMessage(type, substitute(template, { thing }), lifetime);
 	}
 	
 	previewToast() {
@@ -693,7 +625,7 @@ Page.MySettings = class MySettings extends Page.Base {
 	getHotKeyTable() {
 		// get HTML for hot key table
 		var self = this;
-		var cols = ["Group", "Action", "Bound Keys", "Edited", "Actions"];
+		var groups = config.ui.pages.MySettings.hot_key_groups;
 		var html = '';
 		var rows = [];
 		var user_keys = app.user.hot_keys || {};
@@ -721,19 +653,19 @@ Page.MySettings = class MySettings extends Page.Base {
 		} // foreach page
 		
 		var grid_args = {
+			id: 't_ms_hot_keys',
 			rows: rows,
-			cols: cols,
-			data_type: 'action',
 			class: 'data_grid hot_key_grid',
 		};
 		
 		html += this.getBasicGrid( grid_args, function(item, idx) {
+			var group = groups[item.page_id] || item.page_id;
 			var tds = [
-				'<span><i class="mdi mdi-' + ((item.page_id == 'Global') ? 'earth' : 'folder-open-outline') + '">&nbsp;</i>' + item.page_id + '</span>',
+				'<span><i class="mdi mdi-' + ((item.page_id == 'Global') ? 'earth' : 'folder-open-outline') + '">&nbsp;</i>' + group + '</span>',
 				`<a class="link icon_pad" onClick="$P().doEditHotKey(this)" data-keyid="${item.id}"><i class="mdi mdi-keyboard-outline"></i><b>${item.title}</b></a>`,
 				self.getNiceHotKeyList(item.keys, ' , ') || '&nbsp;',
 				item.edited ? '<i class="mdi mdi-checkbox-marked-outline"></i>' : '-',
-				`<button class="link" onClick="$P().doEditHotKey(this)" data-keyid="${item.id}"><b>Edit Keys</b></button>`
+				`<button class="link" onClick="$P().doEditHotKey(this)" data-keyid="${item.id}"><b>${config.ui.links.edit_keys}</b></button>`
 			];
 			return tds;
 		}); // grid
@@ -750,31 +682,29 @@ Page.MySettings = class MySettings extends Page.Base {
 		var key_def = page_keys[key_id];
 		var user_keys = app.user.hot_keys || {};
 		var values = user_keys[full_key_id] || key_def.keys;
-		var title = page_id + ': ' + key_def.title;
+		var group = config.ui.pages.MySettings.hot_key_groups[page_id] || page_id;
+		var title = substitute(config.ui.titles.edit_hot_key, { group, action: key_def.title });
 		var html = '<div class="dialog_box_content maximize">';
 		
 		// hot key
 		html += this.getFormRow({
-			label: 'Bound Keys:',
+			id: 'd_ms_bound_keys',
 			content: this.getFormMenuMulti({
 				id: 'fe_hot_keys',
-				title: 'Type new key combo:',
-				placeholder: '(None)',
 				options: values.map( function(key) { return { id: key, title: KeySelect.getKeyLabel(key) }; } ),
 				values: values,
 				icon: 'keyboard-outline',
 				default_icon: 'keyboard-outline',
 				// 'data-shrinkwrap': 1
-			}),
-			caption: 'Click above to add a key combo, or click the "X" icons to remove.'
+			})
 		});
 		
 		html += '</div>';
 		
 		var buttons_html = "";
-		buttons_html += '<div class="button mobile_collapse" onClick="Dialog.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
-		buttons_html += '<div class="button danger mobile_collapse" id="btn_hotkey_reset"><i class="mdi mdi-undo-variant">&nbsp;</i><span>Reset to Defaults</span></div>';
-		buttons_html += '<div class="button primary" id="btn_hotkey_save"><i class="mdi mdi-floppy">&nbsp;</i><span>Save Changes</span></div>';
+		buttons_html += `<div class="button mobile_collapse" onClick="Dialog.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>${config.ui.buttons.cancel}</span></div>`;
+		buttons_html += `<div class="button danger mobile_collapse" id="btn_hotkey_reset"><i class="mdi mdi-undo-variant">&nbsp;</i><span>${config.ui.buttons.reset_to_defaults}</span></div>`;
+		buttons_html += `<div class="button primary" id="btn_hotkey_save"><i class="mdi mdi-floppy">&nbsp;</i><span>${config.ui.buttons.save_changes}</span></div>`;
 		
 		Dialog.showSimpleDialog(title, html, buttons_html);
 		

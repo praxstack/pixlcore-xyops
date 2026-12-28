@@ -7,11 +7,13 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const cp = require('child_process');
 const Tools = require('pixl-tools');
+const Config = require('pixl-config');
 const PixlMail = require('pixl-mail');
 const API = require('../../lib/api.js');
 const Actions = require('../../lib/action.js');
 const FancyMailer = require('../../lib/mailer.js');
 const Util = require('../../lib/util.js');
+const ui = require('../../internal/ui.json');
 
 function collectActivity(headers) {
 	// Use synthetic credentials only, and retain a session ID as login activity
@@ -29,10 +31,7 @@ function captureHook(action, data, hook) {
 	// commands, storing tickets, or sending email.
 	var outputs = {};
 	var receiver = {
-		config: {
-			get: key => (key == 'hooks') ? { '*': hook } : null,
-			getPath: () => null
-		},
+		config: new Config({ hooks: { '*': hook }, ui: { server: ui.server } }, false, true),
 		server: { __version: 'test' },
 		hostID: 'test-conductor',
 		messageSub: Util.prototype.messageSub,
@@ -94,7 +93,7 @@ function renderMail(args, format) {
 			base_app_url: 'https://example.invalid',
 			client: { name: 'xyOps', company: 'PixlCore', logo_url: 'logo.png' },
 			email_format: format,
-			ui: { marked_config: {} }
+			ui: { ...ui, marked_config: {} }
 		};
 		var mime = '';
 		var receiver = {
@@ -140,10 +139,14 @@ function captureJobActionMail(job) {
 		var captured = null;
 		var action = { condition: 'success', email: 'notice@example.com' };
 		var receiver = {
+			config: new Config({ ui }, false, true),
 			jobDetails: { [job.id]: { output: 'Job output' } },
 			getJobHookData() { return { display: {} }; },
 			loadMultipleUsers(ids, callback) { callback(null, []); },
 			appendMetaLog() {},
+			getJobMetaMessage: Util.prototype.getJobMetaMessage,
+			smartSub: Util.prototype.smartSub,
+			messageSub: Util.prototype.messageSub,
 			encodeEntities: Util.prototype.encodeEntities,
 			sendFancyMail(name, args, callback) {
 				captured = Tools.copyHash(args, true);

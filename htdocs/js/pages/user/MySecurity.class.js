@@ -18,8 +18,8 @@ Page.MySecurity = class MySecurity extends Page.Base {
 		this.args = args;
 		
 		app.showSidebar(true);
-		app.setHeaderTitle( '<i class="mdi mdi-shield-account">&nbsp;</i>User Security Log' );
-		app.setWindowTitle( "User Security Log" );
+		app.setHeaderTitle('user_security_log');
+		app.setWindowTitle('user_security_log');
 		
 		this.loading();
 		
@@ -41,19 +41,18 @@ Page.MySecurity = class MySecurity extends Page.Base {
 		this.events = [];
 		if (resp.rows) this.events = resp.rows;
 		
-		var cols = ['Date/Time', 'Type', 'Description', 'User Agent', 'IP Address', 'Actions'];
+		var descriptions = config.ui.pages.MySecurity.activity_descriptions;
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'Recent User Activity';
+			html += config.ui.titles.recent_user_activity;
 			// html += '<div class="box_subtitle" style="font-style:italic; color:var(--label-color);">This shows all your user account related activity, including each time you logged in.  If you see any IP addresses or other events that you do not recognize, it is recommended that you logout all sessions using the button below, and reset your password right afterward.</div>';
 		html += '</div>';
 		html += '<div class="box_content table">';
 		
 		var grid_args = {
+			id: 't_ms_activity',
 			resp: resp,
-			cols: cols,
-			data_type: 'event',
 			offset: this.args.offset || 0,
 			limit: this.args.limit,
 			class: 'data_grid activity_grid',
@@ -83,16 +82,15 @@ Page.MySecurity = class MySecurity extends Page.Base {
 				
 				// users
 				case 'user_create':
-					desc = 'User created: <b>' + encode_entities(item.user.username) + "</b> (" + encode_entities(item.user.full_name) + ")";
+					desc = substitute(descriptions.user_create, {
+						username: encode_entities(item.user.username),
+						full_name: encode_entities(item.user.full_name)
+					});
 				break;
 				case 'user_update':
-					desc = 'User account details updated.';
-				break;
 				case 'user_login':
-					desc = 'User logged in.';
-				break;
 				case 'user_password':
-					desc = 'User password was changed.';
+					desc = descriptions[item.action];
 				break;
 				
 				// misc
@@ -114,7 +112,7 @@ Page.MySecurity = class MySecurity extends Page.Base {
 				'' + self.getNiceDateTimeText( item.epoch ) + '',
 				'<div class="td_big" style="white-space:nowrap; font-weight:normal;"><i class="mdi mdi-' + item_type.icon + '">&nbsp;</i>' + item_type.label + '</div>',
 				'' + desc + '',
-				'' + encode_entities(item.useragent || 'n/a') + '',
+				item.useragent ? encode_entities(item.useragent) : config.ui.labels.not_available,
 				self.getNiceIP(item.ip),
 				'' + (actions.join(' | ') || '-') + ''
 			];
@@ -127,7 +125,7 @@ Page.MySecurity = class MySecurity extends Page.Base {
 		html += '</div>'; // box_content
 		
 		html += '<div class="box_buttons">';
-			html += '<div class="button danger" onClick="$P().logoutAll()"><i class="mdi mdi-power-standby">&nbsp;</i>Logout All Sessions...</div>';
+			html += `<div class="button danger" onClick="$P().logoutAll()"><i class="mdi mdi-power-standby">&nbsp;</i>${config.ui.buttons.logout_all_sessions}</div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -140,35 +138,34 @@ Page.MySecurity = class MySecurity extends Page.Base {
 		var html = '';
 		
 		html += '<form action="post">';
-		html += '<div class="dialog_intro" style="margin-bottom:0">This will <b>logout all sessions</b> associated with your account.  You should only need to do this if you suspect that your account has been compromised.  Your current session will not be affected.  It is highly recommended that you change your password after completing this step.</div>';
+		html += `<div class="dialog_intro" style="margin-bottom:0">${config.ui.intros.logout_all_sessions}</div>`;
 		html += '<div class="box_content" style="padding-bottom:15px;">';
 		
 		html += this.getFormRow({
-			label: 'Password:',
+			id: 'd_la_password',
 			content: this.getFormText({
 				id: 'fe_la_password',
 				type: 'password',
 				spellcheck: 'false',
 				autocomplete: 'off'
 			}),
-			suffix: app.get_password_toggle_html(),
-			caption: 'Enter your current account password.'
+			suffix: app.get_password_toggle_html()
 		});
 		
 		html += '</div>';
 		html += '</form>';
 		
-		Dialog.confirmDanger( 'Logout Confirmation', html, ['power-standby', 'Confirm'], function(result) {
+		Dialog.confirmDanger( 'logout_confirmation', html, ['power-standby', config.ui.buttons.confirm], function(result) {
 			if (!result) return;
 			var password = $('#fe_la_password').val();
-			if (!password) return app.badField('#fe_la_password', "Please enter your current account password.");
+			if (!password) return app.badField('#fe_la_password');
 			
-			Dialog.showProgress( 1.0, "Logging out..." );
+			Dialog.showProgress( 1.0, 'logout' );
 			
 			app.api.post( 'app/logout_all', { password: password }, function(resp) {
 				// processing in background
 				Dialog.hideProgress();
-				app.showMessage('success', "Your request was successfully enqueued for background processing.");
+				app.showMessage('success', 'logout_all_enqueued');
 			} ); // api resp
 		} ); // Dialog.confirm
 		

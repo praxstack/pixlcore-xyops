@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const Tools = require('pixl-tools');
+const Config = require('pixl-config');
 const API = require('../../lib/api.js');
 const Actions = require('../../lib/action.js');
 const Util = require('../../lib/util.js');
@@ -37,7 +38,8 @@ exports.tests = [
 		
 		api.master = true;
 		api.api = { logError() {} };
-		api.config = { get() { return secret_key; } };
+		api.config = new Config({ secret_key, ui: require('../../internal/ui.json') }, false, true);
+		api.getErrorMessage = Util.prototype.getErrorMessage;
 		api.activeJobs = { [job.id]: job };
 		api.servers = { worker1: {}, worker2: {} };
 		api.web_hooks = [{ id: 'hook1' }];
@@ -88,11 +90,14 @@ exports.tests = [
 			web_hooks: [hook],
 			getJobHookData() { return { text: 'Base', job: { params: { TARGET: '{{ secrets.TOKEN }}' } } }; },
 			appendMetaLog() {},
+			getJobMetaMessage: Util.prototype.getJobMetaMessage,
+			smartSub: Util.prototype.smartSub,
 			logAction() {},
 			updateDailyCustomStat() {},
 			messageSub: util.messageSub.bind(util),
+			formatDuration: Util.prototype.formatDuration,
 			getSecretsForType() { return { TOKEN: 'SENTINEL' }; },
-			config: { get() { return {}; } },
+			config: this.xy.config,
 			fireWebHook: Actions.prototype.fireWebHook,
 			request: {
 				request(url, opts, callback) {
@@ -124,7 +129,8 @@ exports.tests = [
 			web_hooks: [hook],
 			getSecretsForType() { return { TOKEN: secret }; },
 			messageSub: util.messageSub.bind(util),
-			config: { get() { return {}; } },
+			formatDuration: Util.prototype.formatDuration,
+			config: this.xy.config,
 			logAction() {},
 			updateDailyCustomStat() {},
 			request: {

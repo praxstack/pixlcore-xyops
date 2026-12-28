@@ -31,8 +31,8 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 	
 	gosub_list(args) {
 		// show monitor list
-		app.setWindowTitle( "Monitors" );
-		app.setHeaderTitle( '<i class="mdi mdi-chart-areaspline">&nbsp;</i>Monitors' );
+		app.setWindowTitle('monitor_list');
+		app.setHeaderTitle('monitor_list');
 		
 		// this.loading();
 		// app.api.post( 'app/get_monitors', copy_object(args), this.receive_monitors.bind(this) );
@@ -56,32 +56,30 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 		if (!resp.rows) resp.rows = [];
 		this.monitors = resp.rows;
 		
-		// NOTE: Don't change these columns without also changing the responsive css column collapse rules in style.css
-		var cols = ['<i class="mdi mdi-drag-horizontal" title="Use row drag handles to reorder"></i>', 'Monitor Title', 'Monitor ID', 'Groups', 'Author', 'Created', 'Actions'];
-		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'Monitors';
+			html += config.ui.titles.monitors;
 		html += '</div>';
 		html += '<div class="box_content table">';
 		
+		// Column order must match the collapse rules for .monitor_grid in responsive.css.
 		var grid_opts = {
+			id: 't_ml_monitors',
 			rows: this.monitors,
-			cols: cols,
-			data_type: 'monitor',
-			grid_template_columns: 'min-content' + ' auto'.repeat( cols.length - 1 )
+			class: 'data_grid monitor_grid',
+			grid_template_columns: 'min-content auto auto auto auto auto auto'
 		};
 		
 		html += this.getBasicGrid( grid_opts, function(item, idx) {
 			var actions = [];
-			if (app.hasPrivilege('edit_monitors')) actions.push( '<button class="link" onClick="$P().edit_monitor('+idx+')"><b>Edit</b></button>' );
-			if (app.hasPrivilege('delete_monitors')) actions.push( '<button class="link danger" onClick="$P().delete_monitor('+idx+')"><b>Delete</b></button>' );
+			if (app.hasPrivilege('edit_monitors')) actions.push( '<button class="link" onClick="$P().edit_monitor('+idx+')"><b>' + config.ui.links.edit + '</b></button>' );
+			if (app.hasPrivilege('delete_monitors')) actions.push( '<button class="link danger" onClick="$P().delete_monitor('+idx+')"><b>' + config.ui.links.delete + '</b></button>' );
 			
 			var tds = [
-				'<div class="td_drag_handle" draggable="true" title="Drag to reorder"><i class="mdi mdi-drag-horizontal"></i></div>',
+				'<div class="td_drag_handle" draggable="true" title="' + encode_attrib_entities(config.ui.tooltips.drag_to_reorder) + '"><i class="mdi mdi-drag-horizontal"></i></div>',
 				'<b>' + self.getNiceMonitor(item, app.hasPrivilege('edit_monitors')) + '</b>',
 				'<span class="mono">' + item.id + '</span>',
-				self.getNiceGroupList(item.groups, '(All)'),
+				self.getNiceGroupList(item.groups, config.ui.menu_bits.generic_all),
 				self.getNiceUser(item.username, app.isAdmin()),
 				'<span title="'+self.getNiceDateTimeText(item.created)+'">'+self.getNiceDate(item.created)+'</span>',
 				actions.join(' | ')
@@ -94,10 +92,10 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 		html += '</div>'; // box_content
 		
 		html += '<div class="box_buttons">';
-			if (app.hasAnyPrivilege('create_monitors', 'edit_monitors')) html += '<div class="button mobile_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>Import File...</span></div>';
-			html += '<div class="button mobile_collapse" onClick="$P().do_sort()"><i class="mdi mdi-sort">&nbsp;</i><span>Sort Items...</span></div>';
-			html += '<div class="button secondary mobile_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>Revision History...</span></div>';
-			if (app.hasPrivilege('create_monitors')) html += '<div class="button default" id="btn_new" onClick="$P().edit_monitor(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>New Monitor...</span></div>';
+			if (app.hasAnyPrivilege('create_monitors', 'edit_monitors')) html += '<div class="button mobile_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>' + config.ui.buttons.import_file + '</span></div>';
+			html += '<div class="button mobile_collapse" onClick="$P().do_sort()"><i class="mdi mdi-sort">&nbsp;</i><span>' + config.ui.buttons.sort_items + '</span></div>';
+			html += '<div class="button secondary mobile_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>' + config.ui.buttons.revision_history + '</span></div>';
+			if (app.hasPrivilege('create_monitors')) html += '<div class="button default" id="btn_new" onClick="$P().edit_monitor(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>' + config.ui.buttons.new_monitor + '</span></div>';
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -139,39 +137,24 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 	do_sort() {
 		// pop dialog to allow the user to select a single-time sort
 		var self = this;
-		var title = "Sort Monitors";
-		var btn = ['sort', 'Apply Sort'];
+		var btn = ['sort', config.ui.buttons.apply_sort];
 		var html = '';
 		
-		html += `<div class="dialog_intro">This allows you to perform a one-time full sort of all your monitors.  Otherwise, drag controls are provided so you can custom sort them to your liking.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.sort_monitors}</div>`;
 		html += '<div class="dialog_box_content scroll maximize">';
 		
 		// sort options
-		var sort_items = [
-			{ id: 'title_asc', title: 'Alphabetical', icon: 'sort-ascending', group: 'Title:' },
-			{ id: 'title_desc', title: 'Reverse Alphabetical', icon: 'sort-descending' },
-			
-			{ id: 'author_asc', title: 'Alphabetical', icon: 'sort-ascending', group: 'Author:' },
-			{ id: 'author_desc', title: 'Reverse Alphabetical', icon: 'sort-descending' },
-			
-			{ id: 'date_desc', title: 'Newest on Top', icon: 'sort-descending', group: 'Creation Date:' },
-			{ id: 'date_asc', title: 'Oldest on Top', icon: 'sort-ascending' }
-		];
 		html += this.getFormRow({
 			id: 'd_ml_sort',
-			label: "Sort Method:",
 			content: this.getFormMenuSingle({
 				id: 'fe_ml_sort',
-				title: "Select Sort Method",
-				options: sort_items,
 				value: ''
-			}),
-			caption: "Select the desired sort column and sort direction."
+			})
 		});
 		
 		html += '</div>';
 		
-		Dialog.confirm( title, html, btn, function(result) {
+		Dialog.confirm( 'sort_monitors', html, btn, function(result) {
 			if (!result) return;
 			app.clearError();
 			
@@ -220,13 +203,13 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 				} )
 			};
 			
-			Dialog.showProgress( 1.0, "Sorting Monitors..." );
+			Dialog.showProgress( 1.0, 'sort_monitors' );
 			
 			app.api.post( 'app/multi_update_monitor', req, function(resp) {
 				Dialog.hideProgress();
 				if (!self.active) return; // sanity
 				
-				app.showMessage('success', "The monitors were sorted successfully.");
+				app.showMessage('success', 'monitors_sorted');
 			} ); // api.post
 		}); // Dialog.confirm
 		
@@ -253,19 +236,18 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 	gosub_history(args) {
 		// show revision history sub-page
 		app.setHeaderNav([
-			{ icon: 'chart-areaspline', loc: '#Monitors?sub=list', title: 'Monitors' },
-			{ icon: 'history', title: "Revision History" }
+			'monitor_list',
+			'monitor_revision_history'
 		]);
-		app.setWindowTitle( "Monitor Revision History" );
+		app.setWindowTitle( config.ui.titles.monitor_revision_history );
 		
 		this.goRevisionHistory({
 			activityType: 'monitors',
 			itemKey: 'monitor',
 			editPageID: 'Monitors',
 			itemMenu: {
-				label: '<i class="icon mdi mdi-chart-areaspline">&nbsp;</i>Monitor:',
-				title: 'Select Monitor',
-				options: [['', 'Any Monitor']].concat( app.monitors ),
+				label: '<i class="icon mdi mdi-chart-areaspline">&nbsp;</i>' + config.ui.labels.monitor_filter,
+				options: [['', config.ui.menu_bits.any_monitor]].concat( app.monitors ),
 				default_icon: 'chart-line'
 			}
 		});
@@ -274,24 +256,24 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 	gosub_new(args) {
 		// create new monitor
 		var html = '';
-		app.setWindowTitle( "New Monitor" );
+		app.setWindowTitle('new_monitor');
 		
 		app.setHeaderNav([
-			{ icon: 'chart-areaspline', loc: '#Monitors?sub=list', title: 'Monitors' },
-			{ icon: 'chart-line', title: "New Monitor" }
+			'monitor_list',
+			'new_monitor'
 		]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'New Monitor';
-			html += '<div class="box_subtitle"><a href="#Monitors?sub=list">&laquo; Back to Monitor List</a></div>';
+			html += config.ui.titles.new_monitor;
+			html += `<div class="box_subtitle"><a href="#Monitors?sub=list">${config.ui.links.back_to_monitor_list}</a></div>`;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
 		if (this.clone) {
 			this.monitor = this.clone;
 			delete this.clone;
-			app.showMessage('info', "The monitor has been cloned as an unsaved draft.", 8);
+			app.showMessage('info', 'monitor_clone_draft', 8);
 		}
 		else {
 			this.monitor = {
@@ -312,10 +294,10 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button phone_collapse" onClick="$P().cancel_monitor_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
-			html += '<div class="button secondary phone_collapse" onClick="$P().do_test_monitor()"><i class="mdi mdi-test-tube">&nbsp;</i><span>Test...</span></div>';
-			html += '<div class="button secondary phone_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
-			html += '<div class="button save" id="btn_save" onClick="$P().do_new_monitor()"><i class="mdi mdi-floppy">&nbsp;</i><span>Create Monitor</span></div>';
+			html += '<div class="button phone_collapse" onClick="$P().cancel_monitor_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>' + config.ui.buttons.cancel + '</span></div>';
+			html += '<div class="button secondary phone_collapse" onClick="$P().do_test_monitor()"><i class="mdi mdi-test-tube">&nbsp;</i><span>' + config.ui.buttons.test + '</span></div>';
+			html += '<div class="button secondary phone_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>' + config.ui.buttons.export + '</span></div>';
+			html += '<div class="button save" id="btn_save" onClick="$P().do_new_monitor()"><i class="mdi mdi-floppy">&nbsp;</i><span>' + config.ui.buttons.create_monitor + '</span></div>';
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -343,7 +325,7 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 		
 		this.monitor = monitor;
 		
-		Dialog.showProgress( 1.0, "Creating Monitor..." );
+		Dialog.showProgress( 1.0, 'create_monitor' );
 		app.api.post( 'app/create_monitor', monitor, this.new_monitor_finish.bind(this) );
 	}
 	
@@ -355,7 +337,7 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 		
 		$('.button.save').removeClass('primary');
 		Nav.go('Monitors?sub=list');
-		app.showMessage('success', "The new monitor was created successfully.");
+		app.showMessage('success', 'monitor_created');
 	}
 	
 	gosub_edit(args) {
@@ -371,24 +353,24 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 		if (this.args.rollback && this.rollbackData) {
 			resp.monitor = this.rollbackData;
 			delete this.rollbackData;
-			app.showMessage('info', `Revision ${resp.monitor.revision} has been loaded as a draft edit.  Click 'Save Changes' to complete the rollback.  Note that a new revision number will be assigned.`);
+			app.showMessage('info', substitute(config.ui.messages.rollback_draft, { revision: resp.monitor.revision }));
 		}
 		
 		this.monitor = resp.monitor;
 		if (!this.active) return; // sanity
 		
-		app.setWindowTitle( "Editing Monitor \"" + (this.monitor.title) + "\"" );
+		app.setWindowTitle( substitute(config.ui.titles.edit_monitor, { title: this.monitor.title }) );
 		
 		app.setHeaderNav([
-			{ icon: 'chart-areaspline', loc: '#Monitors?sub=list', title: 'Monitors' },
-			{ icon: this.monitor.icon || 'chart-line', title: this.monitor.title }
+			'monitor_list',
+			{ icon: this.monitor.icon || 'chart-line', title: encode_entities(this.monitor.title) }
 		]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += '<div class="button icon right secondary" title="Revision History..." onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>';
-			html += 'Edit Monitor Details';
-			html += '<div class="box_subtitle"><a href="#Monitors?sub=list">&laquo; Back to Monitor List</a></div>';
+			html += '<div class="button icon right secondary" title="' + encode_attrib_entities(config.ui.tooltips.revision_history) + '" onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>';
+			html += config.ui.titles.edit_monitor_details;
+			html += `<div class="box_subtitle"><a href="#Monitors?sub=list">${config.ui.links.back_to_monitor_list}</a></div>`;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
@@ -398,13 +380,13 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button cancel mobile_collapse" onClick="$P().cancel_monitor_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Close</span></div>';
-			html += '<div class="button danger mobile_collapse" onClick="$P().show_delete_monitor_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>Delete...</span></div>';
-			html += '<div class="button secondary mobile_collapse" onClick="$P().do_clone()"><i class="mdi mdi-content-copy">&nbsp;</i><span>Clone...</span></div>';
-			html += '<div class="button secondary mobile_collapse" onClick="$P().do_test_monitor()"><i class="mdi mdi-test-tube">&nbsp;</i><span>Test...</span></div>';
-			html += '<div class="button secondary mobile_hide" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
-			// html += '<div class="button secondary mobile_hide" onClick="$P().go_edit_history()"><i class="mdi mdi-history">&nbsp;</i><span>History...</span></div>';
-			html += '<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_monitor()"><i class="mdi mdi-floppy">&nbsp;</i><span>Save Changes</span></div>';
+			html += '<div class="button cancel mobile_collapse" onClick="$P().cancel_monitor_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>' + config.ui.buttons.close + '</span></div>';
+			html += '<div class="button danger mobile_collapse" onClick="$P().show_delete_monitor_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>' + config.ui.buttons.delete + '</span></div>';
+			html += '<div class="button secondary mobile_collapse" onClick="$P().do_clone()"><i class="mdi mdi-content-copy">&nbsp;</i><span>' + config.ui.buttons.clone + '</span></div>';
+			html += '<div class="button secondary mobile_collapse" onClick="$P().do_test_monitor()"><i class="mdi mdi-test-tube">&nbsp;</i><span>' + config.ui.buttons.test + '</span></div>';
+			html += '<div class="button secondary mobile_hide" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>' + config.ui.buttons.export + '</span></div>';
+			// html += '<div class="button secondary mobile_hide" onClick="$P().go_edit_history()"><i class="mdi mdi-history">&nbsp;</i><span>' + config.ui.buttons.history + '</span></div>';
+			html += '<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_monitor()"><i class="mdi mdi-floppy">&nbsp;</i><span>' + config.ui.buttons.save_changes + '</span></div>';
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -425,7 +407,7 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 		if (!monitor) return; // error
 		
 		var clone = deep_copy_object(monitor);
-		clone.title = "Copy of " + clone.title;
+		clone.title = substitute(config.ui.titles.copy_of, { title: clone.title });
 		delete clone.id;
 		delete clone.created;
 		delete clone.modified;
@@ -444,7 +426,7 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 		if (!monitor) return; // error
 		
 		this.showExportOptions({
-			name: 'monitor',
+			name: config.ui.data_types.monitor.name,
 			dataType: 'monitor',
 			api: this.args.id ? 'update_monitor' : 'create_monitor',
 			data: monitor
@@ -463,7 +445,7 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 		
 		this.monitor = monitor;
 		
-		Dialog.showProgress( 1.0, "Saving Monitor..." );
+		Dialog.showProgress( 1.0, 'save_monitor' );
 		app.api.post( 'app/update_monitor', monitor, this.save_monitor_finish.bind(this) );
 	}
 	
@@ -475,16 +457,17 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 		
 		// Nav.go( 'Monitors?sub=list' );
 		this.triggerSaveComplete();
-		app.showMessage('success', "The monitor was saved successfully.");
+		app.showMessage('success', 'monitor_saved');
 	}
 	
 	show_delete_monitor_dialog() {
 		// show dialog confirming monitor delete action
 		var self = this;
 		
-		Dialog.confirmDanger( 'Delete Monitor', "Are you sure you want to <b>permanently delete</b> the monitor &ldquo;" + this.monitor.title + "&rdquo;?  There is no way to undo this action.", ['trash-can', 'Delete'], function(result) {
+		var message = substitute(config.ui.messages.monitor_delete_confirm, { title: encode_entities(this.monitor.title) });
+		Dialog.confirmDanger( 'delete_monitor', message, ['trash-can', config.ui.buttons.delete_confirm], function(result) {
 			if (result) {
-				Dialog.showProgress( 1.0, "Deleting Monitor..." );
+				Dialog.showProgress( 1.0, 'delete_monitor' );
 				app.api.post( 'app/delete_monitor', self.monitor, self.delete_monitor_finish.bind(self) );
 			}
 		} );
@@ -498,7 +481,7 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 		
 		$('.button.save').removeClass('primary');
 		Nav.go('Monitors?sub=list', 'force');
-		app.showMessage('success', "The monitor &ldquo;" + this.monitor.title + "&rdquo; was deleted successfully.");
+		app.showMessage('success', substitute(config.ui.messages.monitor_deleted, { title: encode_entities(this.monitor.title) }));
 	}
 	
 	get_monitor_edit_html() {
@@ -509,7 +492,7 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 		if (monitor.id) {
 			// monitor id
 			html += this.getFormRow({
-				label: 'Monitor ID:',
+				id: 'd_em_id',
 				content: this.getFormText({
 					id: 'fe_em_id',
 					class: 'monospace',
@@ -517,106 +500,83 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 					disabled: 'disabled',
 					value: monitor.id
 				}),
-				suffix: this.getFormIDCopier(),
-				caption: 'This is a unique ID for the monitor, used by the xyOps API.  It cannot be changed.'
+				suffix: this.getFormIDCopier()
 			});
 		}
 		
 		// title
 		html += this.getFormRow({
-			label: 'Monitor Title:',
+			id: 'd_em_title',
 			content: this.getFormText({
 				id: 'fe_em_title',
 				spellcheck: 'false',
 				value: monitor.title
-			}),
-			caption: 'Enter the title of the monitor, for display purposes.'
+			})
 		});
 		
 		// status
 		html += this.getFormRow({
-			label: 'Display:',
+			id: 'd_em_display',
 			content: this.getFormCheckbox({
 				id: 'fe_em_display',
-				label: 'Show Monitor Graphs',
 				checked: monitor.display
-			}),
-			caption: 'Select whether this monitor should display a visible graph or not.'
+			})
 		});
 		
 		// icon
 		html += this.getFormRow({
-			label: 'Custom Icon:',
+			id: 'd_em_icon',
 			content: this.getFormMenuSingle({
 				id: 'fe_em_icon',
-				title: 'Select icon for monitor',
-				placeholder: 'Select icon for monitor...',
-				options: [['', '(None)']].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
+				options: [['', config.ui.menu_bits.generic_none]].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
 				value: monitor.icon || '',
 				// 'data-shrinkwrap': 1
-			}),
-			caption: 'Optionally choose an icon for the monitor.'
+			})
 		});
 		
 		// groups
 		html += this.getFormRow({
-			label: 'Server Groups:',
+			id: 'd_em_groups',
 			content: this.getFormMenuMulti({
 				id: 'fe_em_groups',
-				title: 'Select groups for the monitor',
-				placeholder: '(All Groups)',
 				options: app.groups,
 				values: monitor.groups,
 				default_icon: 'server-network',
 				'data-hold': 1
 				// 'data-shrinkwrap': 1
-			}),
-			caption: 'Select which server group(s) the monitor should apply to.'
+			})
 		});
 		
 		// data source
 		html += this.getFormRow({
-			label: 'Data Expression:',
+			id: 'd_em_source',
 			content: this.getFormText({
 				id: 'fe_em_source',
 				class: 'monospace',
 				spellcheck: 'false',
 				value: monitor.source
 			}),
-			suffix: `<div class="form_suffix_icon mdi mdi-database-search-outline" title="${config.ui.tooltips.server_data_explorer}" onClick="$P().openServerDataExplorer(this)"></div>`,
-			caption: 'Enter an expression for evaluating the data source using dot path notation (e.g. `stats.network.conns`).  For help, click the search icon above to open the Server Data Explorer, or [view the documentation](#Docs/monitors/expressions).'
+			suffix: `<div class="form_suffix_icon mdi mdi-database-search-outline" title="${encode_attrib_entities(config.ui.tooltips.server_data_explorer)}" onClick="$P().openServerDataExplorer(this)"></div>`
 		});
 		
 		// data match
 		html += this.getFormRow({
-			label: 'Data Match:',
+			id: 'd_em_data_match',
 			content: this.getFormText({
 				id: 'fe_em_data_match',
 				class: 'monospace',
 				spellcheck: 'false',
 				value: monitor.data_match
-			}),
-			caption: 'Optionally enter a regular expression to grab the desired data value out of a string.  Surround the match with parenthesis to isolate it.  This is mainly for custom commands.  [Learn More](#Docs/monitors/data-match)'
+			})
 		});
 		
 		// data type
-		var type_items = [
-			['integer', "Integer"],
-			['float', "Float"],
-			['bytes', "Bytes"],
-			['seconds', "Seconds"],
-			['milliseconds', "Milliseconds"]
-			// ['percent', "Percent"]
-		];
 		html += this.getFormRow({
-			label: 'Data Type:',
+			id: 'd_em_data_type',
 			content: this.getFormMenuSingle({
 				id: 'fe_em_data_type',
-				title: 'Select Data Type',
-				options: type_items,
 				value: monitor.data_type
-			}),
-			caption: 'Select the data type for the monitor, which controls how the value is read and displayed.'
+			})
 		});
 		
 		// delta features
@@ -628,27 +588,19 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 		}
 		
 		html += this.getFormRow({
-			label: 'Delta Features:',
+			id: 'd_em_delta',
 			content: this.getFormMenuMulti({
 				id: 'fe_em_delta',
-				title: 'Select delta features',
-				placeholder: '(None)',
-				options: [
-					{ id: 'delta', icon: 'finance', title: "Calc as Delta" },
-					{ id: 'delta_div', icon: 'av-timer', title: "Divide by Time" },
-					{ id: 'delta_min', icon: 'altimeter', title: "Zero Minimum" }
-				],
 				values: feats,
 				default_icon: 'delta',
 				'data-hold': 1
 				// 'data-shrinkwrap': 1
-			}),
-			caption: 'Optionally interpret the data value as a delta, and optionally divided by time.  This is mainly for measuring values that continually count upwards, and you want to graph the difference over time, instead of the absolute value.'
+			})
 		});
 		
 		// min_vert_scale
 		html += this.getFormRow({
-			label: 'Min Vert Range:',
+			id: 'd_em_min_vert_scale',
 			content: this.getFormText({
 				id: 'fe_em_min_vert_scale',
 				type: 'number',
@@ -657,30 +609,27 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 				min: 0,
 				step: 0.1,
 				value: monitor.min_vert_scale || 0
-			}),
-			caption: 'Optionally limit the vertical range of the monitor graph to the specified minimum value.  For example, a CPU % monitor may benefit from having a minimum range of <code>100</code>.  When set to <code>0</code>, the graph will automatically zoom to fit the current visible range.'
+			})
 		});
 		
 		// suffix
 		html += this.getFormRow({
-			label: 'Data Suffix:',
+			id: 'd_em_suffix',
 			content: this.getFormText({
 				id: 'fe_em_suffix',
 				spellcheck: 'false',
 				value: monitor.suffix
-			}),
-			caption: 'Optionally enter a suffix to be displayed after the data value, e.g. <code>/sec</code>.'
+			})
 		});
 		
 		// notes
 		html += this.getFormRow({
-			label: 'Notes:',
+			id: 'd_em_notes',
 			content: this.getFormTextarea({
 				id: 'fe_em_notes',
 				rows: 5,
 				value: monitor.notes
-			}),
-			caption: 'Optionally enter any notes for the monitor, for your own use.'
+			})
 		});
 		
 		return html;
@@ -719,15 +668,15 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 			// test regexp, as it was entered by a user
 			try { new RegExp(monitor.data_match); }
 			catch(err) {
-				return app.badField('fe_em_data_match', "Invalid regular expression: " + err);
+				return app.badField('#fe_em_data_match', null, { error: encode_entities(String(err)) });
 			}
 		}
 		
 		if (!monitor.title.length) {
-			return app.badField('#fe_em_title', "Please enter a title for the monitor.");
+			return app.badField('#fe_em_title');
 		}
 		if (!monitor.source.length) {
-			return app.badField('#fe_em_source', "Please enter a data source for the monitor.");
+			return app.badField('#fe_em_source');
 		}
 		
 		return monitor;
@@ -736,7 +685,6 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 	do_test_monitor() {
 		// open dialog for testing monitor on select server
 		var self = this;
-		var title = "Test Monitor";
 		var html = '';
 		
 		app.clearError();
@@ -744,9 +692,9 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 		if (!monitor) return; // error
 		
 		var servers = this.getCategorizedServers(true);
-		if (!servers.length) return app.doError(config.ui.errors.sde_no_servers);
+		if (!servers.length) return app.doError('sde_no_servers');
 		
-		html += `<div class="dialog_intro">Evaluate your monitor's data source expression against your own live server data, to see what the computed result comes out as.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.test_monitor}</div>`;
 		html += '<div class="dialog_box_content scroll maximize">';
 		
 		// server picker
@@ -763,9 +711,8 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 		// result
 		html += this.getFormRow({
 			id: 'd_emd_result',
-			label: monitor.title + ':',
-			content: `<div id="d_emd_form_result" class="form_result">...</div>`,
-			caption: 'Your monitor result will appear above.'
+			label: substitute(config.ui.pages.Monitors.d_emd_result.label, { title: encode_entities(monitor.title) }),
+			content: `<div id="d_emd_form_result" class="form_result">...</div>`
 		});
 		
 		html += '</div>'; // dialog_box_content
@@ -774,7 +721,7 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 		buttons_html += `<div id="btn_emd_retry" class="button"><i class="mdi mdi-refresh">&nbsp;</i>${config.ui.buttons.retry}</div>`;
 		buttons_html += `<div class="button primary" onClick="Dialog.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i>${config.ui.buttons.close}</div>`;
 		
-		Dialog.showSimpleDialog(title, html, buttons_html);
+		Dialog.showSimpleDialog('test_monitor', html, buttons_html);
 		
 		SingleSelect.init('#fe_ex_server');
 		
@@ -789,7 +736,7 @@ Page.Monitors = class Monitors extends Page.PageUtils {
 			// now test monitor
 			app.api.post( 'app/test_monitor', { ...monitor, server: id }, function(resp) {
 				if (resp.fail) {
-					$('#d_emd_form_result').addClass('invalid').html( `<i class="mdi mdi-alert-decagram-outline"></i><b>No Value</b>` );
+					$('#d_emd_form_result').addClass('invalid').html( `<i class="mdi mdi-alert-decagram-outline"></i><b>${config.ui.pages.Monitors.test_no_value}</b>` );
 					return;
 				}
 				

@@ -8,6 +8,7 @@ const ServerManager = require('../../lib/server.js');
 const Workflows = require('../../lib/workflow.js');
 const Actions = require('../../lib/action.js');
 const Util = require('../../lib/util.js');
+const ui = require('../../internal/ui.json');
 
 const RATE_TEST_EVENT_ID = 'rate-limit-unit-event';
 
@@ -140,6 +141,7 @@ exports.tests = [
 		// Stored workflow job lists are not proof that a referenced child
 		// belongs to this parent workflow.
 		const api = new API();
+		api.formatDuration = Util.prototype.formatDuration;
 		const parent = {
 			id: 'own_workflow', completed: 1, elapsed: 1,
 			workflow: {
@@ -148,12 +150,16 @@ exports.tests = [
 			}
 		};
 		const children = {
-			own_child: { id: 'own_child', elapsed: 1, workflow: { job: parent.id, node: 'slow' }, data: { own: true } },
+			own_child: { id: 'own_child', elapsed: 1, server: 'retired_server', workflow: { job: parent.id, node: 'slow' }, data: { own: true } },
 			foreign_child: { id: 'foreign_child', elapsed: 1, workflow: { job: 'foreign_workflow', node: 'slow' }, data: { foreign: true } }
 		};
-		api.config = { get(key) { return key == 'secret_key' ? 'test-secret' : ''; } };
+		api.config = {
+			get(key) { return key == 'secret_key' ? 'test-secret' : ''; },
+			getPath(key) { return Tools.getPath({ ui }, key); }
+		};
 		api.storage = { concurrency: 1 };
 		api.events = api.plugins = [];
+		api.servers = api.serverCache = {};
 		api.requireMaster = function() { return true; };
 		api.unbase = { get(index, id, callback) { callback(null, id == parent.id ? parent : children[id]); } };
 		const token = Tools.digestBase64('download' + parent.id + 'test-secret', 'sha256', 16);
@@ -162,6 +168,7 @@ exports.tests = [
 		});
 		assert.equal(report.code, 0);
 		assert.match(report.text, /own_child/);
+		assert.match(report.text, /Server ID:.*retired_server/);
 		assert.doesNotMatch(report.text, /foreign_child|"foreign": true/);
 	},
 
@@ -190,6 +197,10 @@ exports.tests = [
 		// Retrying a test job must retain its action condition selection.
 		var retry_job = null;
 		var jobs = Object.assign(new Jobs(), {
+			config: this.xy.config,
+			getJobMetaMessage: Util.prototype.getJobMetaMessage,
+			smartSub: Util.prototype.smartSub,
+			messageSub: Util.prototype.messageSub,
 			jobDetails: {},
 			appendMetaLog() {},
 			logJob() {},
@@ -221,6 +232,10 @@ exports.tests = [
 		};
 		let retry;
 		const jobs = Object.assign(new Jobs(), {
+			config: this.xy.config,
+			getJobMetaMessage: Util.prototype.getJobMetaMessage,
+			smartSub: Util.prototype.smartSub,
+			messageSub: Util.prototype.messageSub,
 			jobDetails: {}, appendMetaLog() {}, logJob() {},
 			launchJob(next, callback) { retry = next; callback(null, 'retry' + next.retry_count); }
 		});
@@ -237,6 +252,10 @@ exports.tests = [
 			retry.workflow.jobs = { leaf: [] };
 			const details = { workflowData: {}, wfJobData: {} };
 			const engine = Object.assign(new Workflows(), {
+				config: this.xy.config,
+				getJobMetaMessage: Util.prototype.getJobMetaMessage,
+				smartSub: Util.prototype.smartSub,
+				messageSub: Util.prototype.messageSub,
 				activeJobs: { [retry.id]: retry }, jobDetails: { [retry.id]: details },
 				mergeConcatInto: Util.prototype.mergeConcatInto,
 				getCompletedJobConditions: Jobs.prototype.getCompletedJobConditions,
@@ -262,6 +281,10 @@ exports.tests = [
 		for (const bubble of [undefined, '', 'leaf']) {
 			let retry;
 			const jobs = Object.assign(new Jobs(), {
+				config: this.xy.config,
+				getJobMetaMessage: Util.prototype.getJobMetaMessage,
+				smartSub: Util.prototype.smartSub,
+				messageSub: Util.prototype.messageSub,
 				jobDetails: {}, appendMetaLog() {}, logJob() {},
 				launchJob(next, callback) { retry = next; callback(null, 'retry'); }
 			});
@@ -278,6 +301,10 @@ exports.tests = [
 			const details = { wfJobData: {}, workflowData: {} };
 			const calls = [];
 			const engine = Object.assign(new Workflows(), {
+				config: this.xy.config,
+				getJobMetaMessage: Util.prototype.getJobMetaMessage,
+				smartSub: Util.prototype.smartSub,
+				messageSub: Util.prototype.messageSub,
 				activeJobs: { retry }, jobDetails: { retry: details },
 				mergeConcatInto: Util.prototype.mergeConcatInto,
 				getCompletedJobConditions: Jobs.prototype.getCompletedJobConditions,
@@ -311,8 +338,10 @@ exports.tests = [
 			categories: [{ id: 'general', enabled: true, actions: [], limits: [] }],
 			config: {
 				get(key) { return (key == 'job_env') ? {} : 0; },
-				getPath(key) { return key.startsWith('job_universal_') ? [] : ''; }
+				getPath: key => key.startsWith('job_universal_') ? [] : this.xy.config.getPath(key)
 			},
+			getJobMetaMessage: Util.prototype.getJobMetaMessage,
+			smartSub: Util.prototype.smartSub,
 			stats: { currentMinute: {} }, activeJobs: {}, jobDetails: { original: info },
 			deleteJobLaunchContext: API.prototype.deleteJobLaunchContext,
 			messageSub: value => value,
@@ -404,6 +433,10 @@ exports.tests = [
 	async function test_satellite_late_updates_check_archived_server(test) {
 		var archived = { id: 'old_job', server: 'server_b', code: 0, description: 'original', activity: [] };
 		var jobs = Object.assign(new Jobs(), {
+			config: this.xy.config,
+			getJobMetaMessage: Util.prototype.getJobMetaMessage,
+			smartSub: Util.prototype.smartSub,
+			messageSub: Util.prototype.messageSub,
 			activeJobs: {}, jobDetails: {}, hostID: 'test',
 			logJob() {}, debugLevel() { return false; },
 			doPageRestrictedBroadcast() {},
@@ -431,12 +464,19 @@ exports.tests = [
 		assert.equal(archived.code, 1);
 		assert.equal(archived.description, 'late result');
 		assert.equal(archived.server, 'server_b');
+		assert.equal(archived.activity.length, 1);
+		assert.equal(archived.activity[0].class, 'warning');
+		assert.equal(archived.activity[0].msg, 'WARNING: Received final job update post-completion.');
 	},
 	
 	async function test_job_retry_skips_aggregate_stats(test) {
 		// Intermediate attempts must not inflate averages for the final outcome.
 		var totals = {};
 		var jobs = Object.assign(new Jobs(), {
+			config: this.xy.config,
+			getJobMetaMessage: Util.prototype.getJobMetaMessage,
+			smartSub: Util.prototype.smartSub,
+			messageSub: Util.prototype.messageSub,
 			jobDetails: {},
 			stats: {},
 			applyJobCustomOverrides() {},
@@ -890,7 +930,15 @@ exports.tests = [
 			send(cmd) { new_commands.push(cmd); return true; }
 		};
 		const conductor = Object.assign(new Jobs(), {
-			config: { get(key) { return { dead_job_timeout: timeout, secret_key }[key]; }, getPath() { return {}; } },
+			config: {
+				get(key) { return { dead_job_timeout: timeout, secret_key }[key]; },
+				getPath(path) { return Tools.getPath({ ui }, path); }
+			},
+			getErrorMessage: Util.prototype.getErrorMessage,
+			formatDuration: Util.prototype.formatDuration,
+			getJobMetaMessage: Util.prototype.getJobMetaMessage,
+			smartSub: Util.prototype.smartSub,
+			messageSub: Util.prototype.messageSub,
 			activeJobs: { [lost.id]: lost, [surviving.id]: surviving, [refused.id]: refused, [during_join.id]: during_join },
 			jobDetails: { [lost.id]: {}, [surviving.id]: {}, [refused.id]: {}, [during_join.id]: {} },
 			jobRateLimits: {}, events: [{ id: 'etest', enabled: true }], server: {}, plugins: [],
@@ -1290,10 +1338,15 @@ exports.tests = [
 					}
 				};
 				const actions = Object.assign(new Actions(), {
+					config: this.xy.config,
 					events: [event],
 					copyEventForJob: API.prototype.copyEventForJob,
+					filterWorkflowNodeParams: API.prototype.filterWorkflowNodeParams,
 					jobDetails: { [parent.id]: { data: { value: 'forwarded-input' } } },
 					appendMetaLog() {}, logAction() {},
+					getJobMetaMessage: Util.prototype.getJobMetaMessage,
+					smartSub: Util.prototype.smartSub,
+					messageSub: Util.prototype.messageSub,
 					enqueueLaunch(job, callback) {
 						child = job;
 						callback(null, 'captured-child');
@@ -1326,7 +1379,9 @@ exports.tests = [
 				const jobs = Object.assign(new Jobs(), {
 					events: [event], plugins: [{ id: 'test-plugin', enabled: true, command: 'noop', params: [] }],
 					categories: [{ id: 'general', enabled: true }],
-					config: { get: () => 0, getPath: () => [] },
+					config: { get: () => 0, getPath: path => this.xy.config.getPath(path) },
+					getJobMetaMessage: Util.prototype.getJobMetaMessage,
+					smartSub: Util.prototype.smartSub,
 					stats: { currentMinute: {} }, activeJobs: {}, jobDetails: {},
 					deleteJobLaunchContext() {}, messageSub: Util.prototype.messageSub,
 					appendMetaLog() { throw stop; }

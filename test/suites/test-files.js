@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { Readable } = require('node:stream');
 const API = require('../../lib/api.js');
+const Util = require('../../lib/util.js');
 
 exports.tests = [
 	
@@ -50,6 +51,8 @@ exports.tests = [
 				var writes = [];
 				Object.assign(api, {
 					master: true,
+					config: this.xy.config,
+					getErrorMessage: Util.prototype.getErrorMessage,
 					usermgr: { config: { get: () => true }, normalizeUsername: name => name },
 					api: { logError() {} },
 					logError() {},

@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const Tools = require('pixl-tools');
 const API = require('../../lib/api.js');
+const Util = require('../../lib/util.js');
 
 // helper: sleep
 async function sleep(ms) {
@@ -45,6 +46,8 @@ exports.tests = [
 		var api = new API();
 		var user;
 		api.master = true;
+		api.config = this.xy.config;
+		api.getErrorMessage = Util.prototype.getErrorMessage;
 		api.api = { logError() {} };
 		api.roles = [
 			{ id: 'category_role', enabled: true, categories: ['limited_cat'] },
@@ -309,8 +312,9 @@ exports.tests = [
 		// "exp": "memory.total > 0",
 		assert.ok( !!alert.exp.match(/memory\.total/), "expected expression pattern in alert" );
 		
-		// "message": "Server has non-zero total memory: 906.2 MB",
-		assert.ok( !!alert.message.match(/total\s+memory\:\s+(\d+)/), "expected message pattern in alert" );
+		const memory = require('../fixtures/dumps/monitor.json').data.memory;
+		const expected_message = 'Server has non-zero total memory: ' + this.xy.formatBytes(memory.total);
+		assert.equal(alert.message, expected_message, 'alert message uses the localized byte formatter');
 		
 		// now wait for alert to show up in db (async)
 		let rows = await waitForAlertsDatabase(this, { query: '*' });
@@ -323,8 +327,7 @@ exports.tests = [
 		// "exp": "memory.total > 0",
 		assert.ok( !!db_alert.exp.match(/memory\.total/), "expected expression pattern in alert" );
 		
-		// "message": "Server has non-zero total memory: 906.2 MB",
-		assert.ok( !!db_alert.message.match(/total\s+memory\:\s+(\d+)/), "expected message pattern in alert" );
+		assert.equal(db_alert.message, expected_message, 'stored alert retains the localized message');
 		
 		this.alert_invocation_id = db_alert.id;
 		this.alert_invocation_groups = db_alert.groups;

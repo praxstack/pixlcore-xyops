@@ -31,8 +31,8 @@ Page.Categories = class Categories extends Page.PageUtils {
 	
 	gosub_list(args) {
 		// show category list
-		app.setWindowTitle( "Event Categories" );
-		app.setHeaderTitle( '<i class="mdi mdi-folder-multiple-outline">&nbsp;</i>Event Categories' );
+		app.setWindowTitle('event_categories');
+		app.setHeaderTitle('event_categories');
 		
 		// this.loading();
 		// app.api.post( 'app/get_categories', copy_object(args), this.receive_categories.bind(this) );
@@ -56,30 +56,27 @@ Page.Categories = class Categories extends Page.PageUtils {
 		if (!resp.rows) resp.rows = [];
 		this.categories = resp.rows;
 		
-		// NOTE: Don't change these columns without also changing the responsive css column collapse rules in style.css
-		var cols = ['<i class="mdi mdi-drag-horizontal" title="Use row drag handles to reorder"></i>', 'Category Title', 'Category ID', 'Events', 'Author', 'Created', 'Actions'];
-		// if (app.isCategoryLimited()) cols.shift();
-		
-		var drag_handle = app.isCategoryLimited() ? '<div class="td_drag_handle" style="cursor:default"><i class="mdi mdi-drag-horizontal"></i></div>' : 
-			'<div class="td_drag_handle" draggable="true" title="Drag to reorder"><i class="mdi mdi-drag-horizontal"></i></div>';
+		var drag_handle = app.isCategoryLimited() ? '<div class="td_drag_handle" style="cursor:default"><i class="mdi mdi-drag-horizontal"></i></div>' :
+			`<div class="td_drag_handle" draggable="true" title="${encode_attrib_entities(config.ui.tooltips.drag_to_reorder)}"><i class="mdi mdi-drag-horizontal"></i></div>`;
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'Event Categories';
+			html += config.ui.titles.event_categories;
 		html += '</div>';
 		html += '<div class="box_content table">';
 		
+		// Column order must match the collapse rules for .category_grid in responsive.css.
 		var grid_opts = {
+			id: 't_cl_categories',
 			rows: this.categories,
-			cols: cols,
-			data_type: 'category',
-			grid_template_columns: 'min-content' + ' auto'.repeat( cols.length - 1 )
+			class: 'data_grid category_grid',
+			grid_template_columns: 'min-content auto auto auto auto auto auto'
 		};
 		
 		html += this.getBasicGrid( grid_opts, function(item, idx) {
 			var classes = [], actions = [];
-			if (app.hasPrivilege('edit_categories')) actions.push( '<button class="link" onClick="$P().edit_category('+idx+')"><b>Edit</b></button>' );
-			if (app.hasPrivilege('delete_categories')) actions.push( '<button class="link danger" onClick="$P().delete_category('+idx+')"><b>Delete</b></button>' );
+			if (app.hasPrivilege('edit_categories')) actions.push( `<button class="link" onClick="$P().edit_category(${idx})"><b>${config.ui.links.edit}</b></button>` );
+			if (app.hasPrivilege('delete_categories')) actions.push( `<button class="link danger" onClick="$P().delete_category(${idx})"><b>${config.ui.links.delete}</b></button>` );
 			
 			var cat_events = find_objects( app.events, { category: item.id } );
 			var num_events = cat_events.length;
@@ -105,10 +102,10 @@ Page.Categories = class Categories extends Page.PageUtils {
 		html += '</div>'; // box_content
 		
 		html += '<div class="box_buttons">';
-			if (app.hasAnyPrivilege('create_categories', 'edit_categories')) html += '<div class="button mobile_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>Import File...</span></div>';
-			html += '<div class="button mobile_collapse" onClick="$P().do_sort()"><i class="mdi mdi-sort">&nbsp;</i><span>Sort Items...</span></div>';
-			html += '<div class="button secondary mobile_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>Revision History...</span></div>';
-			if (app.hasPrivilege('create_categories')) html += '<div class="button default" id="btn_new" onClick="$P().do_new_from_list()"><i class="mdi mdi-folder-plus-outline">&nbsp;</i><span>New Category...</span></div>';
+			if (app.hasAnyPrivilege('create_categories', 'edit_categories')) html += `<div class="button mobile_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>${config.ui.buttons.import_file}</span></div>`;
+			html += `<div class="button mobile_collapse" onClick="$P().do_sort()"><i class="mdi mdi-sort">&nbsp;</i><span>${config.ui.buttons.sort_items}</span></div>`;
+			html += `<div class="button secondary mobile_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>${config.ui.buttons.revision_history}</span></div>`;
+			if (app.hasPrivilege('create_categories')) html += `<div class="button default" id="btn_new" onClick="$P().do_new_from_list()"><i class="mdi mdi-folder-plus-outline">&nbsp;</i><span>${config.ui.buttons.new_category}</span></div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -150,42 +147,24 @@ Page.Categories = class Categories extends Page.PageUtils {
 	do_sort() {
 		// pop dialog to allow the user to select a single-time sort
 		var self = this;
-		var title = "Sort Categories";
-		var btn = ['sort', 'Apply Sort'];
+		var btn = ['sort', config.ui.buttons.apply_sort];
 		var html = '';
 		
-		html += `<div class="dialog_intro">This allows you to perform a one-time full sort of all your categories.  Otherwise, drag controls are provided so you can custom sort them to your liking.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.sort_categories}</div>`;
 		html += '<div class="dialog_box_content scroll maximize">';
 		
 		// sort options
-		var sort_items = [
-			{ id: 'title_asc', title: 'Alphabetical', icon: 'sort-ascending', group: 'Title:' },
-			{ id: 'title_desc', title: 'Reverse Alphabetical', icon: 'sort-descending' },
-			
-			{ id: 'author_asc', title: 'Alphabetical', icon: 'sort-ascending', group: 'Author:' },
-			{ id: 'author_desc', title: 'Reverse Alphabetical', icon: 'sort-descending' },
-			
-			{ id: 'events_desc', title: 'Highest on Top', icon: 'sort-descending', group: 'Event Count:' },
-			{ id: 'events_asc', title: 'Lowest on Top', icon: 'sort-ascending' },
-			
-			{ id: 'date_desc', title: 'Newest on Top', icon: 'sort-descending', group: 'Creation Date:' },
-			{ id: 'date_asc', title: 'Oldest on Top', icon: 'sort-ascending' }
-		];
 		html += this.getFormRow({
 			id: 'd_cl_sort',
-			label: "Sort Method:",
 			content: this.getFormMenuSingle({
 				id: 'fe_cl_sort',
-				title: "Select Sort Method",
-				options: sort_items,
 				value: ''
-			}),
-			caption: "Select the desired sort column and sort direction."
+			})
 		});
 		
 		html += '</div>';
 		
-		Dialog.confirm( title, html, btn, function(result) {
+		Dialog.confirm( 'sort_categories', html, btn, function(result) {
 			if (!result) return;
 			app.clearError();
 			
@@ -248,13 +227,13 @@ Page.Categories = class Categories extends Page.PageUtils {
 				} )
 			};
 			
-			Dialog.showProgress( 1.0, "Sorting Categories..." );
+			Dialog.showProgress( 1.0, 'sort_categories' );
 			
 			app.api.post( 'app/multi_update_category', req, function(resp) {
 				Dialog.hideProgress();
 				if (!self.active) return; // sanity
 				
-				app.showMessage('success', "The categories were sorted successfully.");
+				app.showMessage('success', 'categories_sorted');
 			} ); // api.post
 		}); // Dialog.confirm
 		
@@ -285,20 +264,16 @@ Page.Categories = class Categories extends Page.PageUtils {
 	
 	gosub_history(args) {
 		// show revision history sub-page
-		app.setHeaderNav([
-			{ icon: 'folder-multiple-outline', loc: '#Categories?sub=list', title: 'Categories' },
-			{ icon: 'history', title: "Revision History" }
-		]);
-		app.setWindowTitle( "Category Revision History" );
+		app.setHeaderNav([ 'category_list', 'category_revision_history' ]);
+		app.setWindowTitle( config.ui.titles.category_revision_history );
 		
 		this.goRevisionHistory({
 			activityType: 'categories',
 			itemKey: 'category',
 			editPageID: 'Categories',
 			itemMenu: {
-				label: '<i class="icon mdi mdi-folder-open-outline">&nbsp;</i>Category:',
-				title: 'Select Category',
-				options: [['', 'Any Category']].concat( app.categories ),
+				label: '<i class="icon mdi mdi-folder-open-outline">&nbsp;</i>' + config.ui.labels.category_filter,
+				options: [['', config.ui.menu_bits.any_category]].concat( app.categories ),
 				default_icon: 'folder-open-outline'
 			}
 		});
@@ -307,17 +282,14 @@ Page.Categories = class Categories extends Page.PageUtils {
 	gosub_new(args) {
 		// create new category
 		var html = '';
-		app.setWindowTitle( "New Category" );
+		app.setWindowTitle('new_category');
 		
-		app.setHeaderNav([
-			{ icon: 'folder-multiple-outline', loc: '#Categories?sub=list', title: 'Categories' },
-			{ icon: 'folder-plus-outline', title: "New Category" }
-		]);
+		app.setHeaderNav([ 'category_list', 'new_category' ]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'New Event Category';
-			html += '<div class="box_subtitle"><a href="#Categories?sub=list">&laquo; Back to Category List</a></div>';
+			html += config.ui.titles.new_event_category;
+			html += `<div class="box_subtitle"><a href="#Categories?sub=list">${config.ui.links.back_to_category_list}</a></div>`;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
@@ -340,9 +312,9 @@ Page.Categories = class Categories extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button phone_collapse" onClick="$P().cancel_category_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
-			html += '<div class="button secondary phone_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
-			html += '<div class="button save" id="btn_save" onClick="$P().do_new_category()"><i class="mdi mdi-floppy">&nbsp;</i><span>Create Category</span></div>';
+			html += `<div class="button phone_collapse" onClick="$P().cancel_category_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>${config.ui.buttons.cancel}</span></div>`;
+			html += `<div class="button secondary phone_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>${config.ui.buttons.export}</span></div>`;
+			html += `<div class="button save" id="btn_save" onClick="$P().do_new_category()"><i class="mdi mdi-floppy">&nbsp;</i><span>${config.ui.buttons.create_category}</span></div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -370,7 +342,7 @@ Page.Categories = class Categories extends Page.PageUtils {
 		
 		this.category = category;
 		
-		Dialog.showProgress( 1.0, "Creating Category..." );
+		Dialog.showProgress( 1.0, 'create_category' );
 		app.api.post( 'app/create_category', category, this.new_category_finish.bind(this) );
 	}
 	
@@ -382,7 +354,7 @@ Page.Categories = class Categories extends Page.PageUtils {
 		
 		$('.button.save').removeClass('primary');
 		Nav.go('Categories?sub=list');
-		app.showMessage('success', "The new category was created successfully.");
+		app.showMessage('success', 'category_created');
 	}
 	
 	gosub_edit(args) {
@@ -399,26 +371,26 @@ Page.Categories = class Categories extends Page.PageUtils {
 		if (this.args.rollback && this.rollbackData) {
 			resp.category = this.rollbackData;
 			delete this.rollbackData;
-			app.showMessage('info', `Revision ${resp.category.revision} has been loaded as a draft edit.  Click 'Save Changes' to complete the rollback.  Note that a new revision number will be assigned.`);
+			app.showMessage('info', substitute(config.ui.messages.rollback_draft, { revision: resp.category.revision }) );
 		}
 		
 		this.category = resp.category;
 		this.limits = this.category.limits; // for res limit editor
 		this.actions = this.category.actions; // for job action editor
 		
-		app.setWindowTitle( "Editing Category \"" + (this.category.title) + "\"" );
+		app.setWindowTitle( substitute(config.ui.titles.edit_category, { title: this.category.title }) );
 		
 		app.setHeaderNav([
-			{ icon: 'folder-multiple-outline', loc: '#Categories?sub=list', title: 'Categories' },
-			{ icon: this.category.icon || 'folder-open-outline', title: this.category.title }
+			'category_list',
+			{ icon: this.category.icon || 'folder-open-outline', title: encode_entities(this.category.title) }
 		]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += '<div class="button icon right secondary" title="Revision History..." onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>';
-			html += '<div class="button icon right secondary sm_hide" title="Job History..." onClick="$P().go_job_history()"><i class="mdi mdi-cloud-search-outline"></i></div>';
-			html += 'Edit Category Details';
-			html += '<div class="box_subtitle"><a href="#Categories?sub=list">&laquo; Back to Category List</a></div>';
+			html += `<div class="button icon right secondary" title="${encode_attrib_entities(config.ui.tooltips.revision_history)}" onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>`;
+			html += `<div class="button icon right secondary sm_hide" title="${encode_attrib_entities(config.ui.tooltips.job_history)}" onClick="$P().go_job_history()"><i class="mdi mdi-cloud-search-outline"></i></div>`;
+			html += config.ui.titles.edit_category_details;
+			html += `<div class="box_subtitle"><a href="#Categories?sub=list">${config.ui.links.back_to_category_list}</a></div>`;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
@@ -428,11 +400,10 @@ Page.Categories = class Categories extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button cancel mobile_collapse" onClick="$P().cancel_category_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Close</span></div>';
-			html += '<div class="button danger mobile_collapse" onClick="$P().show_delete_category_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>Delete...</span></div>';
-			html += '<div class="button secondary mobile_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
-			// html += '<div class="button secondary mobile_collapse" onClick="$P().go_edit_history()"><i class="mdi mdi-history">&nbsp;</i><span>History...</span></div>';
-			html += '<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_category()"><i class="mdi mdi-floppy">&nbsp;</i><span>Save Changes</span></div>';
+			html += `<div class="button cancel mobile_collapse" onClick="$P().cancel_category_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>${config.ui.buttons.close}</span></div>`;
+			html += `<div class="button danger mobile_collapse" onClick="$P().show_delete_category_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>${config.ui.buttons.delete}</span></div>`;
+			html += `<div class="button secondary mobile_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>${config.ui.buttons.export}</span></div>`;
+			html += `<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_category()"><i class="mdi mdi-floppy">&nbsp;</i><span>${config.ui.buttons.save_changes}</span></div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -457,7 +428,7 @@ Page.Categories = class Categories extends Page.PageUtils {
 		if (!category) return; // error
 		
 		this.showExportOptions({
-			name: 'category',
+			name: config.ui.data_types.category.name,
 			dataType: 'category',
 			api: this.args.id ? 'update_category' : 'create_category',
 			data: category
@@ -476,7 +447,7 @@ Page.Categories = class Categories extends Page.PageUtils {
 		
 		this.category = category;
 		
-		Dialog.showProgress( 1.0, "Saving Category..." );
+		Dialog.showProgress( 1.0, 'save_category' );
 		app.api.post( 'app/update_category', category, this.save_category_finish.bind(this) );
 	}
 	
@@ -488,7 +459,7 @@ Page.Categories = class Categories extends Page.PageUtils {
 		
 		// Nav.go( 'Categories?sub=list' );
 		this.triggerSaveComplete();
-		app.showMessage('success', "The event category was saved successfully.");
+		app.showMessage('success', 'category_saved');
 	}
 	
 	show_delete_category_dialog() {
@@ -498,7 +469,7 @@ Page.Categories = class Categories extends Page.PageUtils {
 		// check for events first
 		var cat_events = find_objects( app.events, { category: this.category.id } );
 		var num_events = cat_events.length;
-		if (num_events) return app.doError("Sorry, you cannot delete a category that has events assigned to it.");
+		if (num_events) return app.doError('category_delete_has_events');
 		
 		// check inside workflows too
 		find_objects( app.events, { type: 'workflow' } ).forEach( function(event) {
@@ -507,11 +478,12 @@ Page.Categories = class Categories extends Page.PageUtils {
 				if ((node.type == 'job') && node.data && (node.data.category == self.category.id)) num_events++;
 			} );
 		} );
-		if (num_events) return app.doError("Sorry, you cannot delete a category that has workflow jobs assigned to it.");
+		if (num_events) return app.doError('category_delete_has_workflow_jobs');
 		
-		Dialog.confirmDanger( 'Delete Category', "Are you sure you want to <b>permanently delete</b> the event category &ldquo;" + this.category.title + "&rdquo;?  There is no way to undo this action.", ['trash-can', 'Delete'], function(result) {
+		var message = substitute(config.ui.messages.category_delete_confirm, { title: encode_entities(this.category.title) });
+		Dialog.confirmDanger( 'delete_category', message, ['trash-can', config.ui.buttons.delete_confirm], function(result) {
 			if (result) {
-				Dialog.showProgress( 1.0, "Deleting Category..." );
+				Dialog.showProgress( 1.0, 'delete_category' );
 				app.api.post( 'app/delete_category', self.category, self.delete_category_finish.bind(self) );
 			}
 		} );
@@ -525,7 +497,7 @@ Page.Categories = class Categories extends Page.PageUtils {
 		
 		$('.button.save').removeClass('primary');
 		Nav.go('Categories?sub=list', 'force');
-		app.showMessage('success', "The event category &ldquo;" + this.category.title + "&rdquo; was deleted successfully.");
+		app.showMessage('success', substitute(config.ui.messages.category_deleted, { title: encode_entities(this.category.title) }) );
 	}
 	
 	get_category_edit_html() {
@@ -536,7 +508,7 @@ Page.Categories = class Categories extends Page.PageUtils {
 		if (category.id) {
 			// category id
 			html += this.getFormRow({
-				label: 'Category ID:',
+				id: 'd_ec_id',
 				content: this.getFormText({
 					id: 'fe_ec_id',
 					class: 'monospace',
@@ -544,84 +516,72 @@ Page.Categories = class Categories extends Page.PageUtils {
 					disabled: 'disabled',
 					value: category.id
 				}),
-				suffix: this.getFormIDCopier(),
-				caption: 'This is a unique ID for the category, used by the xyOps API.  It cannot be changed.'
+				suffix: this.getFormIDCopier()
 			});
 		}
 		
 		// title
 		html += this.getFormRow({
-			label: 'Category Title:',
+			id: 'd_ec_title',
 			content: this.getFormText({
 				id: 'fe_ec_title',
 				spellcheck: 'false',
 				value: category.title
-			}),
-			caption: 'Enter the title of the category, for display purposes.'
+			})
 		});
 		
 		// enabled
 		html += this.getFormRow({
-			label: 'Status:',
+			id: 'd_ec_enabled',
 			content: this.getFormCheckbox({
 				id: 'fe_ec_enabled',
-				label: 'Category Enabled',
 				checked: category.enabled
-			}),
-			caption: 'Check this box to enable jobs to run in the category.'
+			})
 		});
 		
 		// icon
 		html += this.getFormRow({
-			label: 'Custom Icon:',
+			id: 'd_ec_icon',
 			content: this.getFormMenuSingle({
 				id: 'fe_ec_icon',
-				title: 'Select icon for category',
-				placeholder: 'Select icon for category...',
-				options: [['', '(None)']].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
+				options: [['', config.ui.menu_bits.generic_none]].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
 				value: category.icon || '',
 				// 'data-shrinkwrap': 1
-			}),
-			caption: 'Optionally choose an icon for the category.'
+			})
 		});
 		
 		// color
 		html += this.getFormRow({
-			label: 'Highlight Color:',
+			id: 'd_ec_color',
 			content: this.getFormMenuSingle({
 				id: 'fe_ec_color',
-				title: "Select Highlight Color",
-				options: config.ui.category_colors,
+				options: config.ui.menus.category_colors,
 				value: category.color
-			}),
-			caption: 'Optionally select a highlight color for the category, which will show on applicable event and job listings.'
+			})
 		});
 		
 		// actions
 		// (requires this.actions to be populated)
 		html += this.getFormRow({
-			label: 'Job Actions:',
-			content: '<div id="d_ec_jobact_table">' + this.getJobActionTable() + '</div>',
-			caption: 'Optionally select custom actions to perform for all jobs in this category.  Events can include more actions.'
+			id: 'd_ec_job_actions',
+			content: '<div id="d_ec_jobact_table">' + this.getJobActionTable() + '</div>'
 		});
 		
 		// default resource limits
 		// (requires this.limits to be populated)
 		html += this.getFormRow({
-			label: 'Resource Limits:',
-			content: '<div id="d_ec_reslim_table">' + this.getResLimitTable() + '</div>',
-			caption: 'Optionally select default resource limits for jobs in this category.  These can be overridden at the event level.'
+			id: 'd_ec_resource_limits',
+			content: '<div id="d_ec_reslim_table">' + this.getResLimitTable() + '</div>'
 		});
 		
 		// notes
 		html += this.getFormRow({
-			label: 'Notes:',
+			id: 'd_ec_notes',
 			content: this.getFormTextarea({
 				id: 'fe_ec_notes',
 				rows: 5,
 				value: category.notes
-			}),
-			caption: 'Optionally enter any notes for the category, for your own use.'
+			})
 		});
 		
 		return html;
@@ -640,7 +600,7 @@ Page.Categories = class Categories extends Page.PageUtils {
 		category.notes = $('#fe_ec_notes').val();
 		
 		if (!category.title.length) {
-			return app.badField('#fe_ec_title', "Please enter a title for the category.");
+			return app.badField('#fe_ec_title');
 		}
 		
 		return category;

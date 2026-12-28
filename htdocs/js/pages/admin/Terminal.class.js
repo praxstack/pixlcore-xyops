@@ -10,8 +10,16 @@ Page.Terminal = class TermPage extends Page.PageUtils {
 		// called once at page load
 		var self = this;
 		
+		app.doUserLogin = function(resp) {
+			delete resp.code;
+			for (var key in resp) {
+				this[key] = resp[key];
+			}
+			app.setPref('username', resp.username);
+		};
+		
 		app.doUserLogout = function() {
-			if (self.term) self.term.write("Access denied.\r\n");
+			if (self.term) self.term.write(config.ui.pages.Terminal.access_denied + "\r\n");
 		};
 		
 		app.comm.handleStatusUpdate = function() {};
@@ -27,6 +35,7 @@ Page.Terminal = class TermPage extends Page.PageUtils {
 			obj: {
 				handleLogin: function() {
 					// user has logged in or reconnected
+					if (!self.term) return;
 					app.comm.sendCommand('termClientStart', { 
 						id: self.termID,  
 						server: self.server, 
@@ -51,13 +60,15 @@ Page.Terminal = class TermPage extends Page.PageUtils {
 		// page activation
 		// title, icon, fields, limits, body
 		var self = this;
+		if (!this.requireLogin(args)) return true;
+		
 		$('body').addClass('terminal');
 		
 		if (!args) args = {};
 		this.args = args;
 		
-		app.setWindowTitle( "Terminal" );
-		app.setHeaderTitle( '<i class="mdi mdi-console">&nbsp;</i>Terminal' );
+		app.setWindowTitle('terminal');
+		app.setHeaderTitle('terminal');
 		app.showSidebar(false);
 		app.setupDragDrop();
 		
@@ -66,7 +77,7 @@ Page.Terminal = class TermPage extends Page.PageUtils {
 		app.comm.init();
 		
 		if (!app.getPref('username')) {
-			this.term.write( "Access denied.\r\n" );
+			this.term.write( config.ui.pages.Terminal.access_denied + "\r\n" );
 		}
 		
 		return true;
@@ -198,8 +209,9 @@ Page.Terminal = class TermPage extends Page.PageUtils {
 		};
 		
 		// welcome message
-		var os = info.os || { platform: 'Unknown', distro: '', release: '' };
-		var cpu = info.cpu || { combo: 'Unknown', cores: 0 };
+		var text = config.ui.pages.Terminal.welcome;
+		var os = info.os || { platform: config.ui.labels.unknown, distro: '', release: '' };
+		var cpu = info.cpu || { combo: config.ui.labels.unknown, cores: 0 };
 		var nice_cpu = cpu.combo + (info.virt?.vendor ? ` / ${info.virt.vendor}` : '');
 		var nice_mem = get_text_from_bytes( info.memory?.total || 0 );
 		var colors = { blue: [55, 145, 245], green: [40, 167, 69], orange: [253, 126, 20], gray: [138, 147, 155], purple: [140, 60, 220], cyan: [23, 162, 184], teal: [32, 201, 151] };
@@ -207,30 +219,30 @@ Page.Terminal = class TermPage extends Page.PageUtils {
 		
 		var welcome = [
 			// Blue product title, with a quieter version number.
-			ansiColor( colors.blue, ansiBold('🚀  xyOps Terminal Emulator') ) +
+			ansiColor( colors.blue, ansiBold('🚀  ' + text.title) ) +
 				ansiColor( colors.gray, ' v' + app.version ),
 			
 			// Highlight the server name, with secondary connection details in gray.
-			ansiColor( colors.gray, 'Server: ' ) +
+			ansiColor( colors.gray, text.server + ' ' ) +
 				ansiColor( colors.green, ansiBold(server.title || server.hostname) ) +
 				ansiColor( colors.gray, ' (' + (server.title ? `${server.hostname}, ${server.ip}` : server.ip) + ')' ),
 			
 			// Hardware values use the terminal's normal foreground color.
-			ansiColor( colors.gray, 'Hardware: ' ) +
+			ansiColor( colors.gray, text.hardware + ' ' ) +
 				ansiColor( colors.purple, ansiBold(nice_cpu) ) +
-				ansiColor( colors.gray, ' (' + cpu.cores + ' CPU cores, ' + nice_mem + ' RAM)' ),
+				ansiColor( colors.gray, ' ' + substitute(text.hardware_details, { cores: cpu.cores, memory: nice_mem }) ),
 			
 			// OS values also use the normal foreground, with architecture in gray.
-			ansiColor( colors.gray, 'OS: ' ) +
+			ansiColor( colors.gray, text.os + ' ' ) +
 				ansiColor( colors.cyan, ansiBold(os.platform + ' ' + os.distro + ' ' + os.release) ) + 
 				ansiColor( colors.gray, ' (' + os.arch + ')' )
 		];
 		
-		if (info.features?.termSend) welcome.push(
-			ansiColor( colors.gray, `Drag & drop files to upload, or type ` ) +
-				ansiColor( colors.teal, ansiBold('xysend FILE') ) +
-				ansiColor( colors.gray, ' to download.' )
-		);
+		if (info.features?.termSend) {
+			// Allow the command to move within the translated hint while keeping its ANSI styling.
+			var command = ansiColor( colors.teal, ansiBold('xysend FILE') );
+			welcome.push( text.file_transfer_hint.split('[command]').map( part => ansiColor(colors.gray, part) ).join(command) );
+		}
 		
 		this.term.write( welcome.join(eol) + eol + eol );
 	}
@@ -251,77 +263,73 @@ Page.Terminal = class TermPage extends Page.PageUtils {
 		window.location = data.url;
 		
 		var file = data.file;
-		app.showMessage('info', "Your requested file is downloading: " + encode_entities(file.name) + " (" + get_text_from_bytes(file.size) + ")");
+		app.showMessage('info', substitute(config.ui.messages.terminal_file_downloading, {
+			filename: encode_entities(file.name),
+			size: get_text_from_bytes(file.size)
+		}));
 		
 		setTimeout( () => { delete this.allowDeactivate; }, 1000 );
 	}
 	
 	comm_termClose(socket, data) {
 		// terminal has closed remotely
-		this.term.write( "\r\n\r\n(Terminal has closed on the remote side.)\r\n" );
+		this.term.write( "\r\n\r\n" + config.ui.pages.Terminal.remote_closed + "\r\n" );
 		delete this.termID;
 	}
 	
 	doUploadFiles(prefill) {
 		// show dialog to upload files to server
 		var self = this;
-		var title = "Upload Files to Server";
-		var btn = ['file-move', 'Transfer Now'];
+		var btn = ['file-move', config.ui.buttons.transfer_now];
 		var html = '';
 		
 		app.clearError();
 		
-		html += `<div class="dialog_intro">Upload and transfer files directly to a specific directory on the server.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.upload_terminal_files}</div>`;
 		html += '<div class="dialog_box_content scroll maximize">';
 		
 		// files
 		html += this.getFormRow({
-			label: 'Upload Files:',
-			content: this.getDialogFileUploader(),
-			caption: 'Select one or more files to upload.'
+			id: 'd_t_files',
+			content: this.getDialogFileUploader()
 		});
 		
 		// cwd
 		html += this.getFormRow({
-			label: 'Target Directory:',
+			id: 'd_t_cwd',
 			content: this.getFormText({
 				id: 'fe_t_cwd',
 				class: 'monospace',
 				spellcheck: 'false',
 				value: this.termStats?.cwd || ''
-			}),
-			caption: 'Enter the full path to the target directory, or leave blank to use the server\'s temp directory.'
+			})
 		});
 		
 		// UID
 		html += this.getFormRow({
 			id: 'd_t_uid',
-			label: 'Save as User:',
 			content: this.getFormText({
 				id: 'fe_t_uid',
 				class: 'monospace',
 				spellcheck: 'false',
 				value: this.termStats?.uid ?? ''
-			}),
-			caption: "Optionally set the User ID (UID) to save the files as.  The UID may be either numerical or a string (`root`, `www`, etc.).  Linux/macOS only."
+			})
 		});
 		
 		// GID
 		html += this.getFormRow({
 			id: 'd_t_gid',
-			label: 'Save as Group:',
 			content: this.getFormText({
 				id: 'fe_t_gid',
 				class: 'monospace',
 				spellcheck: 'false',
 				value: this.termStats?.gid ?? ''
-			}),
-			caption: "Optionally set the Group ID (GID) to save the files as.  The GID may be either numerical or a string (`wheel`, `admin`, etc.).  Linux/macOS only."
+			})
 		});
 		
 		html += '</div>';
 		
-		Dialog.confirm( title, html, btn, function(result) {
+		Dialog.confirm( 'upload_terminal_files', html, btn, function(result) {
 			if (!result) return;
 			app.clearError();
 			
@@ -330,7 +338,7 @@ Page.Terminal = class TermPage extends Page.PageUtils {
 			var gid = $('#fe_t_gid').val();
 			
 			if (!self.dialogFiles || !self.dialogFiles.length) {
-				return app.doError("Please upload one or more files to send to the server.");
+				return app.doError('terminal_upload_no_files');
 			}
 			
 			app.comm.sendCommand('termClientFiles', {
@@ -343,7 +351,7 @@ Page.Terminal = class TermPage extends Page.PageUtils {
 			
 			Dialog.hide();
 			delete self.dialogFiles; // destructive
-			app.showMessage('info', "Your files are being transferred in the background.");
+			app.showMessage('info', 'terminal_files_transferring');
 		}); // Dialog.confirm
 		
 		Dialog.onDragDrop = function(files) {
@@ -364,7 +372,7 @@ Page.Terminal = class TermPage extends Page.PageUtils {
 	
 	onDragDrop(files) {
 		if (!this.termID) return;
-		if (!this.serverInfo?.features?.termFiles) return app.doError("This server does not support file uploads.  Please upgrade to the latest xyOps Satellite.");
+		if (!this.serverInfo?.features?.termFiles) return app.doError('terminal_upload_unsupported');
 		this.doUploadFiles(files);
 	}
 	
@@ -376,10 +384,13 @@ Page.Terminal = class TermPage extends Page.PageUtils {
 	onBeforeUnload() {
 		// Request confirmation while a terminal session is active.
 		if (this.allowDeactivate) return false;
-		if (this.termID) return 'Close this terminal session?';
+		if (this.termID) return config.ui.pages.Terminal.close_confirmation;
 	}
 	
 	onDeactivate() {
+		// Allow the login workflow to refresh or redirect before rendering.
+		if (!this.term) return true;
+		
 		// do not allow page to deactivate (standalone)
 		if (this.allowDeactivate) return true;
 		return false;

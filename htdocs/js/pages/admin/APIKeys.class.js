@@ -31,8 +31,8 @@ Page.APIKeys = class APIKeys extends Page.PageUtils {
 	
 	gosub_list(args) {
 		// show API Key list
-		app.setWindowTitle( "API Keys" );
-		app.setHeaderTitle( '<i class="mdi mdi-key-chain">&nbsp;</i>API Keys' );
+		app.setWindowTitle('api_key_list');
+		app.setHeaderTitle('api_key_list');
 		this.loading();
 		app.api.post( 'app/get_api_keys', copy_object(args), this.receive_keys.bind(this), this.fullPageError.bind(this) );
 	}
@@ -50,29 +50,33 @@ Page.APIKeys = class APIKeys extends Page.PageUtils {
 			return a.title.toLowerCase().localeCompare( b.title.toLowerCase() );
 		} );
 		
-		// NOTE: Don't change these columns without also changing the responsive css column collapse rules in style.css
-		var cols = ['App Title', 'Partial Key', 'Status', 'Author', 'Created', 'Last Used', 'Actions'];
-		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'API Keys';
+			html += config.ui.titles.api_keys;
 		html += '</div>';
 		html += '<div class="box_content table">';
 		
 		var self = this;
-		html += this.getBasicGrid( this.api_keys, cols, 'key', function(item, idx) {
+		// Column order must match the collapse rules for .key_grid in responsive.css.
+		var grid_opts = {
+			id: 't_ak_keys',
+			rows: this.api_keys,
+			class: 'data_grid key_grid'
+		};
+		
+		html += this.getBasicGrid( grid_opts, function(item, idx) {
 			var actions = [
-				'<button class="link" onClick="$P().edit_api_key('+idx+')"><b>Edit</b></button>',
-				'<button class="link danger" onClick="$P().delete_api_key('+idx+')"><b>Delete</b></button>'
+				`<button class="link" onClick="$P().edit_api_key(${idx})"><b>${config.ui.links.edit}</b></button>`,
+				`<button class="link danger" onClick="$P().delete_api_key(${idx})"><b>${config.ui.links.delete}</b></button>`
 			];
 			
 			var nice_status = '';
 			if (item.active) {
-				if (item.expires && (app.epoch >= item.expires)) nice_status = '<span class="color_label yellow"><i class="mdi mdi-alert-outline">&nbsp;</i>Expired</span>';
-				else nice_status = '<span class="color_label green"><i class="mdi mdi-check-circle">&nbsp;</i>Active</span>'
+				if (item.expires && (app.epoch >= item.expires)) nice_status = `<span class="color_label yellow"><i class="mdi mdi-alert-outline">&nbsp;</i>${config.ui.labels.expired}</span>`;
+				else nice_status = `<span class="color_label green"><i class="mdi mdi-check-circle">&nbsp;</i>${config.ui.labels.active}</span>`;
 			}
 			else {
-				nice_status = '<span class="color_label red"><i class="mdi mdi-alert-circle">&nbsp;</i>Disabled</span>';
+				nice_status = `<span class="color_label red"><i class="mdi mdi-alert-circle">&nbsp;</i>${config.ui.labels.disabled}</span>`;
 			}
 			
 			var last_used_epoch = get_path( app.state, `api_keys.${item.id}.date` ) || 0;
@@ -83,7 +87,7 @@ Page.APIKeys = class APIKeys extends Page.PageUtils {
 				nice_status,
 				self.getNiceUser(item.username, app.isAdmin()),
 				'<span title="' + self.getNiceDateTimeText(item.created) + '">' + self.getNiceDate(item.created) + '</span>',
-				last_used_epoch ? self.getRelativeDateTime(last_used_epoch) : 'Never',
+				last_used_epoch ? self.getRelativeDateTime(last_used_epoch) : config.ui.labels.never,
 				actions.join(' | ')
 			];
 		} ); // getBasicGrid
@@ -91,9 +95,9 @@ Page.APIKeys = class APIKeys extends Page.PageUtils {
 		html += '</div>'; // box_content
 		
 		html += '<div class="box_buttons">';
-			html += '<div class="button phone_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>Import File...</span></div>';
-			html += '<div class="button secondary phone_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>Revision History...</span></div>';
-			html += '<div class="button default" id="btn_new" onClick="$P().do_new_from_list()"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>New API Key...</span></div>';
+			html += `<div class="button phone_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>${config.ui.buttons.import_file}</span></div>`;
+			html += `<div class="button secondary phone_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>${config.ui.buttons.revision_history}</span></div>`;
+			html += `<div class="button default" id="btn_new" onClick="$P().do_new_from_list()"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>${config.ui.buttons.new_api_key}</span></div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -127,24 +131,21 @@ Page.APIKeys = class APIKeys extends Page.PageUtils {
 	gosub_new(args) {
 		// create new API Key
 		var html = '';
-		app.setWindowTitle( "New API Key" );
+		app.setWindowTitle('new_api_key');
 		
-		app.setHeaderNav([
-			{ icon: 'key-chain', loc: '#APIKeys?sub=list', title: 'API Keys' },
-			{ icon: 'key-plus', title: "New API Key" }
-		]);
+		app.setHeaderNav([ 'api_key_list', 'new_api_key' ]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'New API Key';
-			html += '<div class="box_subtitle"><a href="#APIKeys?sub=list">&laquo; Back to Key List</a></div>';
+			html += config.ui.titles.new_api_key;
+			html += `<div class="box_subtitle"><a href="#APIKeys?sub=list">${config.ui.links.back_to_api_key_list}</a></div>`;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
 		if (this.clone) {
 			this.api_key = this.clone;
 			delete this.clone;
-			app.showMessage('info', "The API Key has been cloned as an unsaved draft.", 8);
+			app.showMessage('info', 'api_key_clone_draft', 8);
 		}
 		else {
 			this.api_key = { 
@@ -158,7 +159,7 @@ Page.APIKeys = class APIKeys extends Page.PageUtils {
 		
 		// API Key
 		html += this.getFormRow({
-			label: 'API Key:',
+			id: 'd_ak_new_key',
 			content: this.getFormText({
 				id: 'fe_ak_key',
 				class: 'monospace',
@@ -166,8 +167,7 @@ Page.APIKeys = class APIKeys extends Page.PageUtils {
 				readonly: 'readonly',
 				value: ('*').repeat(32),
 				'data-private': ''
-			}),
-			caption: 'The API Key will be revealed to you once upon saving.'
+			})
 		});
 		
 		html += this.get_api_key_edit_html();
@@ -176,9 +176,9 @@ Page.APIKeys = class APIKeys extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button phone_collapse" onClick="$P().cancel_api_key_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
-			html += '<div class="button secondary phone_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
-			html += '<div class="button save" id="btn_save" onClick="$P().do_new_api_key()"><i class="mdi mdi-floppy">&nbsp;</i><span>Create Key</span></div>';
+			html += `<div class="button phone_collapse" onClick="$P().cancel_api_key_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>${config.ui.buttons.cancel}</span></div>`;
+			html += `<div class="button secondary phone_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>${config.ui.buttons.export}</span></div>`;
+			html += `<div class="button save" id="btn_save" onClick="$P().do_new_api_key()"><i class="mdi mdi-floppy">&nbsp;</i><span>${config.ui.buttons.create_key}</span></div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -205,12 +205,12 @@ Page.APIKeys = class APIKeys extends Page.PageUtils {
 		if (!api_key) return; // error
 		
 		if (!api_key.title.length) {
-			return app.badField('#fe_ak_title', "Please enter an app title for the new API Key.");
+			return app.badField('#fe_ak_title');
 		}
 		
 		this.api_key = api_key;
 		
-		Dialog.showProgress( 1.0, "Creating API Key..." );
+		Dialog.showProgress( 1.0, 'create_api_key' );
 		app.api.post( 'app/create_api_key', api_key, this.new_api_key_finish.bind(this) );
 	}
 	
@@ -220,31 +220,30 @@ Page.APIKeys = class APIKeys extends Page.PageUtils {
 		Dialog.hideProgress();
 		if (!this.active) return; // sanity
 		
-		app.showMessage('success', "The new API Key was created successfully.");
+		app.showMessage('success', 'api_key_created');
 		
 		// show dialog so user can copy plain key (once only)
 		var html = '<div class="dialog_box_content maximize">';
 		
 		// api key
 		html += this.getFormRow({
-			label: 'API Key Secret:',
+			id: 'd_ak_plain_key',
 			content: this.getFormText({
 				id: 'fe_ak_plain_key',
 				spellcheck: 'false',
 				class: 'monospace',
 				value: resp.plain_key,
 				'data-private': ''
-			}),
-			caption: 'Please copy the new API Key to your clipboard and store it safely.  **It will never be displayed again.**'
+			})
 		});
 		
 		html += '</div>';
 		
 		var buttons_html = "";
-		buttons_html += '<div class="button" onClick="$P().copyAPIKey()"><i class="mdi mdi-clipboard-text-outline">&nbsp;</i>Copy to Clipboard</div>';
-		buttons_html += '<div class="button primary" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-close-circle-outline">&nbsp;</i>Close</div>';
+		buttons_html += `<div class="button" onClick="$P().copyAPIKey()"><i class="mdi mdi-clipboard-text-outline">&nbsp;</i>${config.ui.buttons.copy_to_clipboard}</div>`;
+		buttons_html += `<div class="button primary" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-close-circle-outline">&nbsp;</i>${config.ui.buttons.close}</div>`;
 		
-		Dialog.showSimpleDialog('New API Key Created', html, buttons_html);
+		Dialog.showSimpleDialog('api_key_created', html, buttons_html);
 		
 		// special mode for key capture
 		Dialog.active = 'confirmation';
@@ -268,7 +267,7 @@ Page.APIKeys = class APIKeys extends Page.PageUtils {
 	copyAPIKey() {
 		// copy api key to clipboard
 		copyToClipboard( $('#fe_ak_plain_key').val() );
-		app.showMessage('info', "The API Key was copied to your clipboard.");
+		app.showMessage('info', 'api_key_copied');
 	}
 	
 	receive_key(resp) {
@@ -277,24 +276,24 @@ Page.APIKeys = class APIKeys extends Page.PageUtils {
 		this.api_key = resp.api_key;
 		if (!this.active) return; // sanity
 		
-		app.setWindowTitle( "Editing API Key \"" + (this.api_key.title) + "\"" );
+		app.setWindowTitle( substitute(config.ui.titles.edit_api_key, { title: this.api_key.title }) );
 		
 		app.setHeaderNav([
-			{ icon: 'key-chain', loc: '#APIKeys?sub=list', title: 'API Keys' },
-			{ icon: this.api_key.icon || 'key', title: this.api_key.title }
+			'api_key_list',
+			{ icon: this.api_key.icon || 'key', title: encode_entities(this.api_key.title) }
 		]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += '<div class="button icon right secondary" title="Revision History..." onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>';
-			html += 'Edit API Key Details';
-			html += '<div class="box_subtitle"><a href="#APIKeys?sub=list">&laquo; Back to Key List</a></div>';
+			html += `<div class="button icon right secondary" title="${encode_attrib_entities(config.ui.tooltips.revision_history)}" onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>`;
+			html += config.ui.titles.edit_api_key_details;
+			html += `<div class="box_subtitle"><a href="#APIKeys?sub=list">${config.ui.links.back_to_api_key_list}</a></div>`;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
 		// id
 		html += this.getFormRow({
-			label: 'Key ID:',
+			id: 'd_ak_id',
 			content: this.getFormText({
 				id: 'fe_ak_id',
 				class: 'monospace',
@@ -302,13 +301,12 @@ Page.APIKeys = class APIKeys extends Page.PageUtils {
 				disabled: 'disabled',
 				value: this.api_key.id
 			}),
-			suffix: this.getFormIDCopier(),
-			caption: 'This is the internal ID for the API Key (not used for authentication).  It cannot be changed.'
+			suffix: this.getFormIDCopier()
 		});
 		
 		// API Key
 		html += this.getFormRow({
-			label: 'API Key:',
+			id: 'd_ak_key',
 			content: this.getFormText({
 				id: 'fe_ak_key',
 				class: 'monospace',
@@ -316,8 +314,7 @@ Page.APIKeys = class APIKeys extends Page.PageUtils {
 				disabled: 'disabled',
 				value: this.api_key.mask,
 				'data-private': ''
-			}),
-			caption: 'This shows the first and last 4 characters of the API Key.  The full key cannot be retrieved.'
+			})
 		});
 		
 		html += this.get_api_key_edit_html();
@@ -326,12 +323,12 @@ Page.APIKeys = class APIKeys extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button cancel mobile_collapse" onClick="$P().cancel_api_key_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Close</span></div>';
-			html += '<div class="button danger mobile_collapse" onClick="$P().show_delete_api_key_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>Delete...</span></div>';
-			html += '<div class="button secondary mobile_collapse" onClick="$P().do_clone()"><i class="mdi mdi-content-copy">&nbsp;</i><span>Clone...</span></div>';
-			html += '<div class="button secondary mobile_hide" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
+			html += `<div class="button cancel mobile_collapse" onClick="$P().cancel_api_key_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>${config.ui.buttons.close}</span></div>`;
+			html += `<div class="button danger mobile_collapse" onClick="$P().show_delete_api_key_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>${config.ui.buttons.delete}</span></div>`;
+			html += `<div class="button secondary mobile_collapse" onClick="$P().do_clone()"><i class="mdi mdi-content-copy">&nbsp;</i><span>${config.ui.buttons.clone}</span></div>`;
+			html += `<div class="button secondary mobile_hide" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>${config.ui.buttons.export}</span></div>`;
 			// html += '<div class="button secondary mobile_hide" onClick="$P().go_edit_history()"><i class="mdi mdi-history">&nbsp;</i><span>History...</span></div>';
-			html += '<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_api_key()"><i class="mdi mdi-floppy">&nbsp;</i><span>Save Changes</span></div>';
+			html += `<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_api_key()"><i class="mdi mdi-floppy">&nbsp;</i><span>${config.ui.buttons.save_changes}</span></div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -352,7 +349,7 @@ Page.APIKeys = class APIKeys extends Page.PageUtils {
 		if (!api_key) return; // error
 		
 		var clone = deep_copy_object(api_key);
-		clone.title = "Copy of " + clone.title;
+		clone.title = substitute( config.ui.titles.copy_of, { title: clone.title } );
 		delete clone.id;
 		delete clone.key;
 		delete clone.mask;
@@ -373,7 +370,7 @@ Page.APIKeys = class APIKeys extends Page.PageUtils {
 		if (!api_key) return; // error
 		
 		this.showExportOptions({
-			name: 'API key',
+			name: config.ui.data_types.api_key.name,
 			dataType: 'api_key',
 			api: this.args.id ? 'update_api_key' : 'create_api_key',
 			data: api_key
@@ -392,7 +389,7 @@ Page.APIKeys = class APIKeys extends Page.PageUtils {
 		
 		this.api_key = api_key;
 		
-		Dialog.showProgress( 1.0, "Saving API Key..." );
+		Dialog.showProgress( 1.0, 'save_api_key' );
 		app.api.post( 'app/update_api_key', api_key, this.save_api_key_finish.bind(this) );
 	}
 	
@@ -404,16 +401,17 @@ Page.APIKeys = class APIKeys extends Page.PageUtils {
 		
 		// Nav.go( 'APIKeys?sub=list' );
 		this.triggerSaveComplete();
-		app.showMessage('success', "The API Key was saved successfully.");
+		app.showMessage('success', 'api_key_saved');
 	}
 	
 	show_delete_api_key_dialog() {
 		// show dialog confirming api key delete action
 		var self = this;
+		var message = substitute( config.ui.messages.api_key_delete_confirm, { title: encode_entities(this.api_key.title) } );
 		
-		Dialog.confirmDanger( 'Delete API Key', "Are you sure you want to <b>permanently delete</b> the API Key &ldquo;" + this.api_key.title + "&rdquo;?  There is no way to undo this action.", ['trash-can', 'Delete'], function(result) {
+		Dialog.confirmDanger( 'delete_api_key', message, ['trash-can', config.ui.buttons.delete_confirm], function(result) {
 			if (result) {
-				Dialog.showProgress( 1.0, "Deleting API Key..." );
+				Dialog.showProgress( 1.0, 'delete_api_key' );
 				app.api.post( 'app/delete_api_key', self.api_key, self.delete_api_key_finish.bind(self) );
 			}
 		} );
@@ -427,7 +425,7 @@ Page.APIKeys = class APIKeys extends Page.PageUtils {
 		
 		$('.button.save').removeClass('primary');
 		Nav.go('APIKeys?sub=list', 'force');
-		app.showMessage('success', "The API Key &ldquo;" + this.api_key.title + "&rdquo; was deleted successfully.");
+		app.showMessage('success', substitute(config.ui.messages.api_key_deleted, { title: encode_entities(this.api_key.title) }) );
 	}
 	
 	get_api_key_edit_html() {
@@ -437,64 +435,51 @@ Page.APIKeys = class APIKeys extends Page.PageUtils {
 		
 		// status
 		html += this.getFormRow({
-			label: 'Status:',
+			id: 'd_ak_status',
 			content: this.getFormMenuSingle({
 				id: 'fe_ak_status',
-				title: 'Select Status',
-				options: [
-					{ "id": "1", title: "Active", icon: "check-circle" },
-					{ "id": "0", title: "Disabled", icon: "cancel" }
-				],
 				value: api_key.active ? '1' : '0'
-			}),
-			caption: '&ldquo;Disabled&rdquo; means that the API Key remains in the system, but it cannot be used for any API calls.'
+			})
 		});
 		
 		// title
 		html += this.getFormRow({
-			label: 'App Title:',
+			id: 'd_ak_title',
 			content: this.getFormText({
 				id: 'fe_ak_title',
 				spellcheck: 'false',
 				value: api_key.title
-			}),
-			caption: 'Enter the title of the application that will be using the API Key.'
+			})
 		});
 		
 		// description
 		html += this.getFormRow({
-			label: 'App Description:',
+			id: 'd_ak_desc',
 			content: this.getFormTextarea({
 				id: 'fe_ak_desc',
 				rows: 5,
 				value: api_key.description
-			}),
-			caption: 'Optionally enter a more detailed description of the application.'
+			})
 		});
 		
 		// roles
 		html += this.getFormRow({
-			label: 'Roles:',
+			id: 'd_ak_roles',
 			content: this.getFormMenuMulti({
 				id: 'fe_ak_roles',
-				title: 'Assign roles to key',
-				placeholder: '(None)',
 				options: app.roles,
 				values: api_key.roles || [],
 				default_icon: 'account-group-outline',
 				onChange: '$P().onRoleChange(this)',
 				'data-hold': 1
-			}),
-			caption: 'Assign one or more roles to the key.  These automatically import privileges, which are additive.'
+			})
 		});
 		
 		// privilege list
 		html += this.getFormRow({
-			label: 'Privileges:',
+			id: 'd_ak_privs',
 			content: this.getFormMenuMulti({
 				id: 'fe_ak_privs',
-				title: 'Select Privileges',
-				placeholder: 'Click to assign privileges...',
 				options: config.ui.privilege_list,
 				values: hash_keys_to_array( api_key.privileges ),
 				default_icon: 'card-bulleted-outline',
@@ -503,31 +488,28 @@ Page.APIKeys = class APIKeys extends Page.PageUtils {
 				'data-volatile': 1,
 				'data-admin_set': api_key.privileges.admin ? 1 : '',
 				'data-inherited': this.getInheritedPrivList(api_key.roles || []).join(','),
-				'data-itooltip': "Inherited from role"
-			}),
-			caption: 'Select which privileges the API Key account should have. Administrators have <b>all</b> privileges.'
+				'data-itooltip': config.ui.tooltips.inherited_from_role
+			})
 		});
 		
 		// rate limit
 		html += this.getFormRow({
-			label: 'Rate Limit:',
+			id: 'd_ak_limit',
 			content: this.getFormText({
 				id: 'fe_ak_limit',
 				type: 'number',
 				value: api_key.max_per_sec || 0
-			}),
-			caption: 'Optionally set a rate limit for the API key (maximum requests per second).  Set to `0` for unlimited.'
+			})
 		});
 		
 		// expiration date
 		html += this.getFormRow({
-			label: 'Expiration:',
+			id: 'd_ak_expires',
 			content: this.getFormText({
 				id: 'fe_ak_expires',
 				type: 'date',
 				value: api_key.expires ? yyyy_mm_dd(api_key.expires, '-') : ''
-			}),
-			caption: 'Optionally set an expiration date for the API Key.  It cannot be used on or after the specified date.'
+			})
 		});
 		
 		return html;

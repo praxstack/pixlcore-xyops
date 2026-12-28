@@ -311,6 +311,13 @@ div.box_title_widget:focus-within i.mdi {
 	color: var(--theme-color);
 }
 
+/* Keep Change beside the server view title while reserving room for the right-side buttons. */
+div.box_title.grid.server_view {
+	grid-template-columns: minmax(0, max-content) max-content minmax(max-content, 1fr);
+	align-items: center;
+	column-gap: 0;
+}
+
 div.box_title_right {
 	float: right;
 	height: 30px;

@@ -1447,7 +1447,6 @@ Additional behaviors:
 - [Event](data.md#event) record properties can be supplied here, including unsaved edits for UI test runs. Existing protections retain the saved event type, category, and field declarations.
 - Supported job inputs also include `workflowData`, `now`, `priority`, `label`, `tickets`, `invisible`, `ephemeral`, `test_actions`, `test_limits`, and `test_conditions`. Only known Event properties are copied into jobs; unknown properties remain on saved events. Job inputs are accepted only from the run request, and job output and runtime fields are discarded before launch.
 - Parameter names beginning with `_xy_override_` are reserved except for `_xy_override_targets`, `_xy_override_algo`, and `_xy_override_expression`. Empty values leave the event defaults intact; existing targeting access checks still apply.
-- Nested keys using `parent/child` can be supplied as flat parameters (e.g. `params/foo=bar`).
 - When using multipart uploads, the `json` field should contain the exact JSON you would otherwise POST.
 - If the `post_data` query parameter is present, all raw POST fields are placed under `post_data` instead of being merged (advanced usage).
 - Non-admins have locked plugin/event parameters enforced; required fields must be present.
@@ -4077,7 +4076,7 @@ Parameters:
 
 | Property Name | Type | Description |
 |---------------|------|-------------|
-| `index` | String | **(Required)** Database index ID to query. Supported indexes are `jobs`, `tickets`, `servers`, `alerts`, `snapshots`, and `activity`. |
+| `index` | String | **(Required)** Database index ID to query. Supported indexes are `jobs`, `tickets`, `servers`, `alerts`, and `snapshots`. |
 | `query` | String | Optional search query. Defaults to `*`. The query format depends on the selected index. |
 | `columns` | Array(String) or String | **(Required)** Column IDs to include in the export, in the desired order. For HTTP GET query strings, pass a comma-separated list. |
 | `sort_by` | String | Optional. Sorter ID for the index. Defaults to `_id`. |
@@ -4092,7 +4091,6 @@ Query syntax and examples are documented in the search APIs for each index:
 - [search_servers](#search_servers)
 - [search_alerts](#search_alerts)
 - [search_snapshots](#search_snapshots)
-- [search_activity](#search_activity)
 
 For searchable fields and index definitions, see [Database](db.md).
 
@@ -5201,7 +5199,6 @@ Parameters (JSON):
 
 | Property Name | Type | Description |
 |---------------|------|-------------|
-| `id` | String | Optional. If omitted, a unique ID is generated. Must be alphanumeric if provided. |
 | `subject` | String | **(Required)** Short summary for the ticket. HTML is stripped. |
 | (Other) | Various | Ticket fields such as `type`, `status`, `category`, `server`, `assignees` (array), `cc` (array), `notify` (array of email), `tags` (array), and `body` (Markdown). Set `due` to a Unix timestamp in seconds, a relative duration such as `"7 days"`, or `0` to clear the due date. See [Ticket](data.md#ticket). |
 | `template` | String | Optional. Auto-generate the `body` from a template. Allowed values: `job` or `alert` (see below). |

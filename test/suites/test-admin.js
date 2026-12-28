@@ -3,8 +3,11 @@ const async = require('async');
 const fs = require('node:fs');
 const { Writable } = require('node:stream');
 const Tools = require('pixl-tools');
+const Config = require('pixl-config');
+const ui = require('../../internal/ui.json');
 const Admin = require('../../lib/api/admin.js');
 const API = require('../../lib/api.js');
+const Util = require('../../lib/util.js');
 
 // Keep the download and read-only exceptions out of this list.  Token creation,
 // test jobs, email, and broadcasts still require POST, PUT, or DELETE.
@@ -36,6 +39,7 @@ var write_endpoints = [
 function runMockAdminExport(opts) {
 	return new Promise( function(resolve, reject) {
 		var admin = new Admin();
+		admin.config = new Config({ ui }, false, true);
 		var response = new Writable({
 			write(chunk, encoding, callback) { callback(); }
 		});
@@ -228,7 +232,8 @@ exports.tests = [
 					var api = new API();
 					Object.assign(api, {
 						master: true,
-						config: { getPath: key => (key == 'ui.list_list') ? [{ id: 'tags' }] : false },
+						config: { getPath: key => (key == 'ui.list_list') ? [{ id: 'tags' }] : this.xy.config.getPath(key) },
+						getErrorMessage: Util.prototype.getErrorMessage,
 						usermgr: { config: { get: () => true } },
 						api: { logError() {} },
 						logError() {},
@@ -339,7 +344,8 @@ exports.tests = [
 	async function test_api_marketplace_extension_validation(test) {
 		const api = Object.assign(new API(), {
 			master: true,
-			config: { get: () => ({}) },
+			config: new Config({ ui }, false, true),
+			getErrorMessage: Util.prototype.getErrorMessage,
 			api: { logError() {} },
 			loadSession(args, callback) { callback(new Error('Stop before Marketplace lookup')); }
 		});

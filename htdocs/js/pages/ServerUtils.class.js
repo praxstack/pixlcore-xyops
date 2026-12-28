@@ -10,6 +10,7 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		// pop dialog with process details
 		var self = this;
 		var html = '';
+		var labels = config.ui.labels.process_details;
 		if (!snapshot) snapshot = this.snapshot;
 		var list = snapshot.data.processes.list;
 		var proc = find_object( list, { pid } );
@@ -25,7 +26,7 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		// command
 		html += '<div class="summary_grid single" style="margin-top:10px; margin-bottom:20px;">';
 			html += '<div>';
-				html += '<div class="info_label">Command</div>';
+				html += `<div class="info_label">${labels.command}</div>`;
 				html += '<div class="info_value overflow" style="word-break:break-word;">' + encode_entities(cmd) + '</div>';
 			html += '</div>';
 		html += '</div>';
@@ -36,120 +37,120 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		// server
 		if (proc.server) {
 			html += '<div>';
-				html += '<div class="info_label">Server</div>';
+				html += `<div class="info_label">${labels.server}</div>`;
 				html += '<div class="info_value">' + this.getNiceServer(proc.server, true) + '</div>';
 			html += '</div>';
 		}
 		
 		// pid
 		html += '<div>';
-			html += '<div class="info_label">Process ID</div>';
+			html += `<div class="info_label">${labels.process_id}</div>`;
 			html += '<div class="info_value">' + proc.pid + '</div>';
 		html += '</div>';
 		
 		// parent pid
 		if (proc.parentPid) {
 			html += '<div>';
-				html += '<div class="info_label">Parent PID</div>';
+				html += `<div class="info_label">${labels.parent_pid}</div>`;
 				html += '<div class="info_value"><button class="link" onClick="$P().showProcessInfo(' + proc.parentPid + ')">' + proc.parentPid + '</button></div>';
 			html += '</div>';
 		}
 		
 		// user
 		html += '<div>';
-			html += '<div class="info_label">User</div>';
-			html += '<div class="info_value">' + (proc.user || 'n/a') + '</div>';
+			html += `<div class="info_label">${labels.user}</div>`;
+			html += '<div class="info_value">' + (proc.user || config.ui.labels.not_available) + '</div>';
 		html += '</div>';
 		
 		// group
 		html += '<div>';
-			html += '<div class="info_label">Group</div>';
-			html += '<div class="info_value">' + (proc.group || 'n/a') + '</div>';
+			html += `<div class="info_label">${labels.group}</div>`;
+			html += '<div class="info_value">' + (proc.group || config.ui.labels.not_available) + '</div>';
 		html += '</div>';
 		
 		// cpu
 		html += '<div>';
-			html += '<div class="info_label">CPU</div>';
+			html += `<div class="info_label">${labels.cpu}</div>`;
 			html += '<div class="info_value">' + short_float(proc.cpu || 0) + '%</div>';
 		html += '</div>';
 		
 		// mem (%)
 		html += '<div>';
-			html += '<div class="info_label">Memory</div>';
+			html += `<div class="info_label">${labels.memory}</div>`;
 			html += '<div class="info_value">' + short_float(proc.mem || 0) + '%</div>';
 		html += '</div>';
 		
 		// memVsz (virtual)
 		html += '<div>';
-			html += '<div class="info_label">Virtual Memory</div>';
+			html += `<div class="info_label">${labels.virtual_memory}</div>`;
 			html += '<div class="info_value">' + get_text_from_bytes(proc.memVsz || 0) + '</div>';
 		html += '</div>';
 		
 		// memRss (resident)
 		html += '<div>';
-			html += '<div class="info_label">Resident Memory</div>';
+			html += `<div class="info_label">${labels.resident_memory}</div>`;
 			html += '<div class="info_value">' + get_text_from_bytes(proc.memRss || 0) + '</div>';
 		html += '</div>';
 		
 		// started (age)
 		html += '<div>';
-			html += '<div class="info_label">Age</div>';
+			html += `<div class="info_label">${labels.age}</div>`;
 			html += '<div class="info_value">' + get_text_from_seconds( proc.age || 0, false, true ) + '</div>';
 		html += '</div>';
 		
 		// state
 		html += '<div>';
-			html += '<div class="info_label">State</div>';
-			html += '<div class="info_value">' + ucfirst(proc.state) + '</div>';
+			html += `<div class="info_label">${labels.state}</div>`;
+			html += '<div class="info_value">' + this.getNiceMonitoringLabel(proc.state, config.ui.labels.process_states) + '</div>';
 		html += '</div>';
 		
 		// tty
 		html += '<div>';
-			html += '<div class="info_label">TTY</div>';
-			html += '<div class="info_value">' + (proc.tty || 'n/a') + '</div>';
+			html += `<div class="info_label">${labels.tty}</div>`;
+			html += '<div class="info_value">' + (proc.tty || config.ui.labels.not_available) + '</div>';
 		html += '</div>';
 		
 		// priority
 		html += '<div>';
-			html += '<div class="info_label">Priority</div>';
-			html += '<div class="info_value">' + (proc.priority || 'n/a') + '</div>';
+			html += `<div class="info_label">${labels.priority}</div>`;
+			html += '<div class="info_value">' + (proc.priority || config.ui.labels.not_available) + '</div>';
 		html += '</div>';
 		
 		// nice
 		html += '<div>';
-			html += '<div class="info_label">Nice</div>';
-			html += '<div class="info_value">' + (proc.nice || 'n/a') + '</div>';
+			html += `<div class="info_label">${labels.nice}</div>`;
+			html += '<div class="info_value">' + (proc.nice || config.ui.labels.not_available) + '</div>';
 		html += '</div>';
 		
 		// threads
 		html += '<div>';
-			html += '<div class="info_label">Threads</div>';
-			html += '<div class="info_value">' + (proc.threads || 'n/a') + '</div>';
+			html += `<div class="info_label">${labels.threads}</div>`;
+			html += '<div class="info_value">' + (proc.threads || config.ui.labels.not_available) + '</div>';
 		html += '</div>';
 		
 		if (proc.job) {
 			// job id
 			html += '<div>';
-				html += '<div class="info_label">Job ID</div>';
+				html += `<div class="info_label">${labels.job_id}</div>`;
 				html += '<div class="info_value">' + this.getNiceJob(proc.job, true) + '</div>';
 			html += '</div>';
 			
 			// disk
 			html += '<div>';
-				html += '<div class="info_label">Total I/O</div>';
+				html += `<div class="info_label">${labels.total_io}</div>`;
 				html += '<div class="info_value">' + get_text_from_bytes(proc.disk || 0) + '</div>';
 			html += '</div>';
 			
 			// conns
 			html += '<div>';
-				html += '<div class="info_label">Net Connections</div>';
+				html += `<div class="info_label">${labels.net_connections}</div>`;
 				html += '<div class="info_value">' + commify(proc.conns || 0) + '</div>';
 			html += '</div>';
 			
 			// net
 			html += '<div>';
-				html += '<div class="info_label">Net Throughput</div>';
-				html += '<div class="info_value">' + get_text_from_bytes(proc.net || 0) + '/sec</div>';
+				html += `<div class="info_label">${labels.net_throughput}</div>`;
+				html += '<div class="info_value">' + substitute(config.ui.labels.bytes_per_second, { value: get_text_from_bytes(proc.net || 0) }) + '</div>';
 			html += '</div>';
 		}
 		
@@ -186,8 +187,7 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 			
 			var opts = {
 				rows: rows,
-				cols: ['Command', 'User', 'PID'],
-				data_type: 'process',
+				id: 't_process_family',
 				attribs: {
 					class: 'data_grid dialog_proc_grid'
 				},
@@ -215,11 +215,11 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		
 		var buttons_html = "";
 		if (app.isAdmin() && this.ID.match(/^(Servers|Groups)$/)) {
-			buttons_html += `<div class="button danger" data-pid="${pid}" data-server="${proc.server || ''}" onClick="$P().killCurrentProcess(this)"><i class="mdi mdi-target">&nbsp;</i>Kill Process...</div>`;
+			buttons_html += `<div class="button danger" data-pid="${pid}" data-server="${proc.server || ''}" onClick="$P().killCurrentProcess(this)"><i class="mdi mdi-target">&nbsp;</i>${config.ui.buttons.kill_process}</div>`;
 		}
-		buttons_html += '<div class="button primary" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-close-circle-outline">&nbsp;</i>Close</div>';
+		buttons_html += `<div class="button primary" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-close-circle-outline">&nbsp;</i>${config.ui.buttons.close}</div>`;
 		
-		Dialog.showSimpleDialog('Process Details', html, buttons_html);
+		Dialog.showSimpleDialog('process_details', html, buttons_html);
 		
 		// special mode for key capture
 		Dialog.active = 'confirmation';
@@ -233,6 +233,7 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		var self = this;
 		var data = server.data;
 		var html = '';
+		var labels = config.ui.labels.mem_details;
 		var mem = data.memory || data.mem;
 		
 		/* "memory": {
@@ -253,12 +254,12 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		}, */
 		
 		html += '<div class="dash_donut_grid">';
-			html += this.getDonutDashUnit({ id: 'mem_used', value: mem.used || 0, max: mem.total, type: 'bytes', suffix: '', label: 'Used', color: app.colors[2] });
-			html += this.getDonutDashUnit({ id: 'mem_active', value: mem.active || 0, max: mem.total, type: 'bytes', suffix: '', label: 'Active', color: app.colors[3] });
-			html += this.getDonutDashUnit({ id: 'mem_available', value: mem.available || 0, max: mem.total, type: 'bytes', suffix: '', label: 'Available', color: app.colors[0] });
-			html += this.getDonutDashUnit({ id: 'mem_free', value: mem.free || 0, max: mem.total, type: 'bytes', suffix: '', label: 'Free', color: app.colors[1] });
-			html += this.getDonutDashUnit({ id: 'mem_buffers', value: mem.buffers || 0, max: mem.total, type: 'bytes', suffix: '', label: 'Buffered', color: app.colors[4] });
-			html += this.getDonutDashUnit({ id: 'mem_cached', value: mem.cached || 0, max: mem.total, type: 'bytes', suffix: '', label: 'Cached', color: app.colors[5] });
+			html += this.getDonutDashUnit({ id: 'mem_used', value: mem.used || 0, max: mem.total, type: 'bytes', suffix: '', label: labels.used, color: app.colors[2] });
+			html += this.getDonutDashUnit({ id: 'mem_active', value: mem.active || 0, max: mem.total, type: 'bytes', suffix: '', label: labels.active, color: app.colors[3] });
+			html += this.getDonutDashUnit({ id: 'mem_available', value: mem.available || 0, max: mem.total, type: 'bytes', suffix: '', label: labels.available, color: app.colors[0] });
+			html += this.getDonutDashUnit({ id: 'mem_free', value: mem.free || 0, max: mem.total, type: 'bytes', suffix: '', label: labels.free, color: app.colors[1] });
+			html += this.getDonutDashUnit({ id: 'mem_buffers', value: mem.buffers || 0, max: mem.total, type: 'bytes', suffix: '', label: labels.buffers, color: app.colors[4] });
+			html += this.getDonutDashUnit({ id: 'mem_cached', value: mem.cached || 0, max: mem.total, type: 'bytes', suffix: '', label: labels.cached, color: app.colors[5] });
 		html += '</div>';
 		
 		return html;
@@ -269,27 +270,26 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		var self = this;
 		var data = server.data;
 		var html = '';
+		var labels = config.ui.labels.cpu_details;
 		var cpu_totals = data.cpu.totals;
 		
 		html += '<div class="dash_donut_grid">';
-			html += this.getDonutDashUnit({ id: 'cpu_user', value: cpu_totals.user || 0, max: 100, type: 'float', suffix: '%', label: 'User %', color: app.colors[6] });
-			html += this.getDonutDashUnit({ id: 'cpu_system', value: cpu_totals.system || 0, max: 100, type: 'float', suffix: '%', label: 'System %', color: app.colors[7] });
-			html += this.getDonutDashUnit({ id: 'cpu_nice', value: cpu_totals.nice || 0, max: 100, type: 'float', suffix: '%', label: 'Nice %', color: app.colors[8] });
-			html += this.getDonutDashUnit({ id: 'cpu_iowait', value: cpu_totals.iowait || 0, max: 100, type: 'float', suffix: '%', label: 'I/O Wait %', color: app.colors[9] });
-			html += this.getDonutDashUnit({ id: 'cpu_irq', value: cpu_totals.irq || 0, max: 100, type: 'float', suffix: '%', label: 'Hard IRQ %', color: app.colors[10] });
-			html += this.getDonutDashUnit({ id: 'cpu_softirq', value: cpu_totals.softirq || 0, max: 100, type: 'float', suffix: '%', label: 'Soft IRQ %', color: app.colors[11] });
+			html += this.getDonutDashUnit({ id: 'cpu_user', value: cpu_totals.user || 0, max: 100, type: 'float', suffix: '%', label: labels.user, color: app.colors[6] });
+			html += this.getDonutDashUnit({ id: 'cpu_system', value: cpu_totals.system || 0, max: 100, type: 'float', suffix: '%', label: labels.system, color: app.colors[7] });
+			html += this.getDonutDashUnit({ id: 'cpu_nice', value: cpu_totals.nice || 0, max: 100, type: 'float', suffix: '%', label: labels.nice, color: app.colors[8] });
+			html += this.getDonutDashUnit({ id: 'cpu_iowait', value: cpu_totals.iowait || 0, max: 100, type: 'float', suffix: '%', label: labels.iowait, color: app.colors[9] });
+			html += this.getDonutDashUnit({ id: 'cpu_irq', value: cpu_totals.irq || 0, max: 100, type: 'float', suffix: '%', label: labels.irq, color: app.colors[10] });
+			html += this.getDonutDashUnit({ id: 'cpu_softirq', value: cpu_totals.softirq || 0, max: 100, type: 'float', suffix: '%', label: labels.softirq, color: app.colors[11] });
 		html += '</div>';
 		
 		html += '<div style="height:30px;"></div>';
 		
 		var rows = (data.cpu && data.cpu.cpus) ? data.cpu.cpus : [];
 		
-		var cols = ['CPU #', 'User %', 'System %', 'Nice %', 'I/O Wait %', 'Hard IRQ %', 'Soft IRQ %', 'Total %'];
-		
 		var grid_args = {
 			rows: rows,
-			cols: cols,
-			data_type: 'cpu',
+			id: 't_cpu_details',
+			class: 'data_grid cpu_grid',
 			grid_template_columns: 'repeat(7, 1fr) min-content'
 		};
 		
@@ -357,6 +357,7 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		var self = this;
 		var data = server.data;
 		var html = '';
+		var abbreviations = config.ui.labels.monitor_abbreviations;
 		
 		app.monitors.forEach( function(mon_def) {
 			if (!mon_def.display) return;
@@ -364,12 +365,12 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 			
 			var label = mon_def.title
 				.replace(/\b(Total)\b/g, '')
-				.replace(/\b(Average)\b/g, 'Avg')
-				.replace(/\b(Operations)\b/g, 'Ops')
+				.replace(/\b(Average)\b/g, () => abbreviations.average)
+				.replace(/\b(Operations)\b/g, () => abbreviations.operations)
 				// .replace(/\b(Network)\b/g, 'Net')
-				.replace(/\b(Connections)\b/g, 'Conns')
-				.replace(/\b(Available)\b/g, 'Avail')
-				.replace(/\b(Memory)\b/g, 'Mem')
+				.replace(/\b(Connections)\b/g, () => abbreviations.connections)
+				.replace(/\b(Available)\b/g, () => abbreviations.available)
+				.replace(/\b(Memory)\b/g, () => abbreviations.memory)
 				// .replace(/\b(Processes)\b/g, 'Procs')
 				.replace(/\(.+\)/g, '')
 				.replace(/\%/g, '')
@@ -460,17 +461,20 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 			} );
 		}
 		
-		var cols = ["Alert ID", "Title", "Message", "Server", "Status", "Started", "Duration"];
 		var html = '';
 		
 		var grid_args = {
 			rows: alerts,
-			cols: cols,
-			data_type: 'alert'
+			id: 't_alert_invocations',
+			class: 'data_grid alert_grid'
 		};
 		
 		html += this.getBasicGrid( grid_args, function(item, idx) {
-			if (item.err) return [ '(Alert deleted)', 'n/a', 'n/a', 'n/a', 'n/a', 'n/a', 'n/a' ];
+			if (item.err) return [
+				config.ui.labels.alert_deleted_parens,
+				config.ui.labels.not_available, config.ui.labels.not_available, config.ui.labels.not_available,
+				config.ui.labels.not_available, config.ui.labels.not_available, config.ui.labels.not_available
+			];
 			
 			return [
 				'<b>' + self.getNiceAlertID(item, true) + '</b>',
@@ -507,13 +511,16 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		
 		var grid_args = {
 			rows: jobs,
-			cols: ['Job ID', 'Server', 'Source', 'Started', 'Elapsed', 'Avg CPU/Mem', 'Result'],
-			data_type: 'job',
+			id: 't_server_job_history',
 			class: 'data_grid job_history_grid'
 		};
 		
 		html += this.getBasicGrid( grid_args, function(job, idx) {
-			if (job.err) return [ '(Job deleted)', 'n/a', 'n/a', 'n/a', 'n/a', 'n/a', 'n/a' ];
+			if (job.err) return [
+				config.ui.labels.job_deleted,
+				config.ui.labels.not_available, config.ui.labels.not_available, config.ui.labels.not_available,
+				config.ui.labels.not_available, config.ui.labels.not_available, config.ui.labels.not_available
+			];
 			
 			var tds = [
 				'<b>' + self.getNiceJob(job, true) + '</b>',
@@ -545,20 +552,18 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		
 		var cont_opts = {
 			id: 't_snap_conts',
-			item_name: 'container',
+			class: 'data_grid container_grid',
 			sort_by: 'cpu',
 			sort_dir: -1,
-			filter: '',
-			column_ids: ['name', 'id', 'cpu', 'mem_usage', 'mem_total', 'net_read', 'net_write', 'disk_read', 'disk_write', ''],
-			column_labels: ['Container Name', 'ID', 'CPU', 'Mem Usage', 'Mem Total', 'Net In', 'Net Out', 'Disk Read', 'Disk Write', 'Actions']
+			filter: ''
 		};
 		
 		return this.getSortableTable( containers, cont_opts, function(cont) {
 			var actions = [];
 			if (app.isAdmin() && self.ID.match(/^(Servers|Groups)$/)) {
 				actions = [
-					`<button class="link danger" data-id="${cont.id}" data-name="${encode_attrib_entities(cont.name)}" onClick="$P().restartContainer(this)"><b>Restart</b></button>`,
-					`<button class="link danger" data-id="${cont.id}" data-name="${encode_attrib_entities(cont.name)}" onClick="$P().stopContainer(this)"><b>Stop</b></button>`
+					`<button class="link danger" data-id="${cont.id}" data-name="${encode_attrib_entities(cont.name)}" onClick="$P().restartContainer(this)"><b>${config.ui.links.restart}</b></button>`,
+					`<button class="link danger" data-id="${cont.id}" data-name="${encode_attrib_entities(cont.name)}" onClick="$P().stopContainer(this)"><b>${config.ui.links.stop}</b></button>`
 				];
 			}
 			return [
@@ -584,9 +589,9 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		var cont_name = $elem.data('name');
 		var server_id = $elem.attr('data-server') || this.server.id;
 		
-		var msg = `Are you sure you want to restart the container &ldquo;<b>${cont_name}</b>&rdquo; running on the &ldquo;<b>${self.getNiceServerText(server_id)}</b>&rdquo; host?`;
+		var msg = substitute(config.ui.messages.restart_container_confirm, { container: encode_entities(cont_name), host: encode_entities(self.getNiceServerText(server_id)) });
 		
-		Dialog.confirmDanger( 'Restart Container', msg, ['restart', 'Restart'], function(result) {
+		Dialog.confirmDanger( 'restart_container', msg, ['restart', config.ui.buttons.restart], function(result) {
 			if (!result) return;
 			Dialog.hide();
 			app.clearError();
@@ -602,9 +607,9 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		var cont_name = $elem.data('name');
 		var server_id = $elem.attr('data-server') || this.server.id;
 		
-		var msg = `Are you sure you want to stop the container &ldquo;<b>${cont_name}</b>&rdquo; running on the &ldquo;<b>${self.getNiceServerText(server_id)}</b>&rdquo; host?`;
+		var msg = substitute(config.ui.messages.stop_container_confirm, { container: encode_entities(cont_name), host: encode_entities(self.getNiceServerText(server_id)) });
 		
-		Dialog.confirmDanger( 'Stop Container', msg, ['power-standby', 'Stop'], function(result) {
+		Dialog.confirmDanger( 'stop_container', msg, ['power-standby', config.ui.buttons.stop], function(result) {
 			if (!result) return;
 			Dialog.hide();
 			app.clearError();
@@ -618,17 +623,19 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		var server = app.servers[server_id];
 		var cat_def = find_object( app.categories, { id: 'general' } ) || app.categories[0];
 		
-		if (!server) return app.doError("Server not found in active list: " + server_id);
-		if (!cat_def) return app.doError("No categories found.  Please add a category before killing processes.");
-		if (!find_object(app.plugins, { id: 'shellplug' })) return app.doError("The built-in Shell Plugin was not found.");
-		if (!cont_id.match(/^\w+$/)) return app.doError("Malformed Container ID: " + cont_id);
-		if (!cmd.match(/^\w+$/)) return app.doError("Malformed Container Command: " + cmd);
+		if (!server) return app.doError('process_server_missing', { id: encode_entities(server_id) });
+		if (!cat_def) return app.doError('container_command_no_categories');
+		if (!find_object(app.plugins, { id: 'shellplug' })) return app.doError('shell_plugin_missing');
+		if (!cont_id.match(/^\w+$/)) return app.doError('container_id_invalid', { value: encode_entities(cont_id) });
+		if (!cmd.match(/^\w+$/)) return app.doError('container_command_invalid', { value: encode_entities(cmd) });
 		
-		var script = `#!/bin/sh\nset -e\necho "${ucfirst(cmd)} container ${cont_name} (${cont_id})..."\ndocker ${cmd} ${cont_id}\necho "Done."\n`;
+		var msg = substitute( config.ui.messages.container_job_messages[cmd], { cont_name, cont_id });
+		var done = config.ui.messages.container_job_messages.done;
+		var script = `#!/bin/sh\nset -e\necho "${msg}"\ndocker ${cmd} ${cont_id}\necho "${done}"\n`;
 		
 		var event = {
 			enabled: true,
-			title: ucfirst(cmd) + " Container",
+			title: config.ui.titles[cmd + '_container'] || '',
 			icon: 'docker',
 			category: cat_def.id,
 			targets: [ server_id ],
@@ -650,7 +657,7 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		};
 		
 		var job = deep_copy_object(event);
-		job.label = ucfirst(cmd) + " Container";
+		job.label = event.title;
 		
 		// pre-open new window/tab for job details
 		var win = window.open('', '_blank');
@@ -670,12 +677,12 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 			function(err) {
 				// capture error so we can close the window we just opened
 				win.close();
-				app.doError("API Error: " + err.description);
+				app.doError('api_error', { err: { description: encode_entities(err.description) } });
 			}); // run_event error
 		},
 		function(err) {
 			win.close();
-			app.doError("API Error: " + err.description);
+			app.doError('api_error', { err: { description: encode_entities(err.description) } });
 		} ); // create_event error
 	}
 	
@@ -686,12 +693,10 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		
 		var proc_opts = {
 			id: 't_snap_procs',
-			item_name: 'process',
+			class: 'data_grid process_grid',
 			sort_by: 'cpu',
 			sort_dir: -1,
-			filter: '',
-			column_ids: ['command', 'user', 'pid', 'parentPid', 'cpu', 'memRss', 'age', 'state'],
-			column_labels: ['Command', 'User', 'PID', 'Parent', 'CPU', 'Memory', 'Age', 'State']
+			filter: ''
 		};
 		
 		return this.getSortableTable( snapshot.data.processes.list, proc_opts, function(proc) {
@@ -699,11 +704,11 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 				'<b>' + self.getNiceProcess(proc, true) + '</b>',
 				proc.user || '-',
 				'<button class="link" onClick="$P().showProcessInfo(' + proc.pid + ')">' + proc.pid + '</button>',
-				proc.parentPid ? ('<button class="link" onClick="$P().showProcessInfo(' + proc.parentPid + ')">' + proc.parentPid + '</button>') : 'n/a',
+				proc.parentPid ? ('<button class="link" onClick="$P().showProcessInfo(' + proc.parentPid + ')">' + proc.parentPid + '</button>') : config.ui.labels.not_available,
 				pct( proc.cpu, 100 ),
 				get_text_from_bytes( proc.memRss ),
 				get_text_from_seconds( proc.age || 0, true, true ),
-				ucfirst(proc.state || 'unknown')
+				self.getNiceMonitoringLabel(proc.state, config.ui.labels.process_states)
 			];
 		});
 	}
@@ -715,23 +720,21 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		
 		var conn_opts = {
 			id: 't_snap_conns',
-			item_name: 'connection',
+			class: 'data_grid connection_grid',
 			sort_by: 'state',
 			sort_dir: 1,
-			filter: '',
-			column_ids: ['state', 'type', 'local_addr', 'remote_addr', 'command', 'bytes_in', 'bytes_out'],
-			column_labels: ['State', 'Protocol', 'Local Address', 'Remote Address', 'Process', 'Bytes In', 'Bytes Out']
+			filter: ''
 		};
 		
 		return this.getSortableTable( snapshot.data.conns, conn_opts, function(conn) {
-			var nice_state = conn.state.toString().split(/_/).map( function(word) { return ucfirst(word); } ).join(' ');
+			var nice_state = self.getNiceConnectionState(conn.state);
 			var proc = conn.pid ? find_object(snapshot.data.processes.list, { pid: conn.pid }) : null;
 			return [
 				'<i class="mdi mdi-network-outline">&nbsp;</i>' + nice_state,
 				conn.type.toUpperCase(),
 				conn.local_addr,
 				conn.remote_addr,
-				proc ? self.getNiceProcess(proc, true) : (conn.pid || '(None)'),
+				proc ? self.getNiceProcess(proc, true) : (conn.pid || config.ui.labels.none_parens),
 				get_text_from_bytes( conn.bytes_in || 0 ),
 				get_text_from_bytes( conn.bytes_out || 0 )
 			];
@@ -745,29 +748,28 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		
 		var iface_opts = {
 			id: 't_snap_ifaces',
-			item_name: 'interface',
+			class: 'data_grid interface_grid',
 			sort_by: 'iface',
 			sort_dir: 1,
-			filter: '',
-			column_ids: ['iface', 'ip4', 'ip6', 'operstate', 'type', 'speed', 'rx_sec', 'tx_sec'],
-			column_labels: ['Name', 'IPv4', 'IPv6', 'State', 'Type', 'Speed', 'Bytes In', 'Bytes Out']
+			filter: ''
 		};
 		
 		return this.getSortableTable( Object.values(snapshot.data.interfaces), iface_opts, function(iface) {
-			var nice_speed = 'n/a';
-			if (iface.speed && (iface.speed >= 1000000)) nice_speed = Math.floor(iface.speed / 1000000) + ' Tb';
-			else if (iface.speed && (iface.speed >= 1000)) nice_speed = Math.floor(iface.speed / 1000) + ' Gb';
-			else if (iface.speed) nice_speed = iface.speed + ' Mb';
+			// Interface speed is reported in megabits per second. Keep the existing display scale.
+			var nice_speed = config.ui.labels.not_available;
+			if (iface.speed >= 1000000) nice_speed = format_display_unit(Math.floor(iface.speed / 1000000), 'terabit', 'short');
+			else if (iface.speed >= 1000) nice_speed = format_display_unit(Math.floor(iface.speed / 1000), 'gigabit', 'short');
+			else if (iface.speed) nice_speed = format_display_unit(iface.speed, 'megabit', 'short');
 			
 			return [
 				'<i class="mdi mdi-lan">&nbsp;</i>' + iface.iface,
-				iface.ip4 || 'n/a',
-				iface.ip6 || 'n/a',
-				ucfirst(iface.operstate || 'Unknown'),
-				ucfirst(iface.type || 'Unknown'),
+				iface.ip4 || config.ui.labels.not_available,
+				iface.ip6 || config.ui.labels.not_available,
+				self.getNiceMonitoringLabel(iface.operstate, config.ui.labels.interface_states),
+				self.getNiceMonitoringLabel(iface.type, config.ui.labels.interface_types),
 				nice_speed,
-				get_text_from_bytes( iface.rx_sec || 0 ) + '/sec',
-				get_text_from_bytes( iface.tx_sec || 0 ) + '/sec'
+				substitute(config.ui.labels.bytes_per_second, { value: get_text_from_bytes( iface.rx_sec || 0 ) }),
+				substitute(config.ui.labels.bytes_per_second, { value: get_text_from_bytes( iface.tx_sec || 0 ) })
 			];
 		});
 	}
@@ -779,12 +781,10 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		
 		var fs_opts = {
 			id: 't_snap_fs',
-			item_name: 'mount',
+			class: 'data_grid mount_grid',
 			sort_by: 'mount',
 			sort_dir: 1,
-			filter: '',
-			column_ids: ['mount', 'type', 'fs', 'size', 'used', 'avail', 'use'],
-			column_labels: ['Mount Point', 'Type', 'Device', 'Total Size', 'Used', 'Available', 'Use %']
+			filter: ''
 		};
 		
 		return this.getSortableTable( Object.values(snapshot.data.mounts), fs_opts, function(item) {
@@ -808,8 +808,8 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		// show dialog to select historical view for server
 		var self = this;
 		var args = this.args;
-		var title = "View Historical " + (group_mode ? 'Group' : 'Server') + " Data";
-		var btn = ['check-circle', "Accept"];
+		var title = group_mode ? 'view_historical_group_data' : 'view_historical_server_data';
+		var btn = ['check-circle', config.ui.buttons.accept];
 		
 		var html = '<div class="dialog_box_content scroll">';
 		
@@ -826,29 +826,18 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		// zoom level
 		html += this.getFormRow({
 			id: 'd_esh_mode',
-			label: 'Zoom Level:',
 			content: this.getFormMenuSingle({
 				id: 'fe_esh_mode',
-				title: "Select Zoom Level",
-				options: [ 
-					{ id: 'yearly', title: "Yearly", icon: 'earth' },
-					{ id: 'monthly', title: "Monthly", icon: 'calendar-month-outline' },
-					{ id: 'daily', title: "Daily", icon: 'calendar-today-outline' },
-					{ id: 'hourly', title: "Hourly", icon: 'clock-outline' }
-				],
 				value: args.mode,
 				'data-shrinkwrap': 1
 			}),
-			caption: 'Select the desired zoom level for the timeline view.'
 		});
 		
 		// year
 		html += this.getFormRow({
 			id: 'd_esh_year',
-			label: 'Year:',
 			content: this.getFormMenuSingle({
 				id: 'fe_esh_year',
-				title: 'Select Year',
 				options: this.getYearOptions(),
 				value: args.year || '',
 				'data-shrinkwrap': 1
@@ -858,10 +847,8 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		// month
 		html += this.getFormRow({
 			id: 'd_esh_month',
-			label: 'Month:',
 			content: this.getFormMenuSingle({
 				id: 'fe_esh_month',
-				title: 'Select Month',
 				options: this.getMonthOptions(),
 				value: args.month || '',
 				'data-shrinkwrap': 1
@@ -871,10 +858,8 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		// day
 		html += this.getFormRow({
 			id: 'd_esh_day',
-			label: 'Day:',
 			content: this.getFormMenuSingle({
 				id: 'fe_esh_day',
-				title: 'Select Day',
 				options: this.getDayOptions(),
 				value: args.day || '',
 				'data-shrinkwrap': 1
@@ -884,10 +869,8 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		// hour
 		html += this.getFormRow({
 			id: 'd_esh_hour',
-			label: 'Hour:',
 			content: this.getFormMenuSingle({
 				id: 'fe_esh_hour',
-				title: 'Select Hour',
 				options: this.getHourOptions(),
 				value: args.hour || '',
 				'data-shrinkwrap': 1
@@ -897,10 +880,8 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		// limit
 		html += this.getFormRow({
 			id: 'd_esh_limit',
-			label: 'Limit:',
 			content: this.getFormText({
 				id: 'fe_esh_limit',
-				title: 'Select Limit',
 				type: 'number',
 				spellcheck: 'false',
 				maxlength: 2,
@@ -965,7 +946,6 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 					$('#d_esh_month').hide();
 					$('#d_esh_day').hide();
 					$('#d_esh_hour').hide();
-					$('#d_esh_limit > .fr_label').html( '# of Years:' );
 				break;
 				
 				case 'monthly':
@@ -973,7 +953,6 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 					$('#d_esh_month').show();
 					$('#d_esh_day').hide();
 					$('#d_esh_hour').hide();
-					$('#d_esh_limit > .fr_label').html( '# of Months:' );
 				break;
 				
 				case 'daily':
@@ -981,7 +960,6 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 					$('#d_esh_month').show();
 					$('#d_esh_day').show();
 					$('#d_esh_hour').hide();
-					$('#d_esh_limit > .fr_label').html( '# of Days:' );
 				break;
 				
 				case 'hourly':
@@ -989,10 +967,11 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 					$('#d_esh_month').show();
 					$('#d_esh_day').show();
 					$('#d_esh_hour').show();
-					$('#d_esh_limit > .fr_label').html( '# of Hours:' );
 				break;
 			} // switch new_mode
 			
+			var label = config.ui.labels.history_limit[new_mode];
+			if (label) $('#d_esh_limit > .fr_label').html(label);
 			app.clearError();
 			Dialog.autoResize();
 		}; // change_mode
@@ -1110,51 +1089,42 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		
 		// label
 		html += this.getFormRow({
-			label: 'Server Label:',
+			id: 'd_as_title',
 			content: this.getFormText({
 				id: 'fe_as_title',
 				spellcheck: 'false',
-				placeholder: '(Use Hostname)',
 				value: '',
 				onChange: '$P().fetchServerInstallCode()'
 			}),
-			caption: 'Optionally enter a custom label for the new server.  Leave blank if adding multiple servers.'
 		});
 		
 		// status
 		html += this.getFormRow({
-			label: 'Status:',
+			id: 'd_as_enabled',
 			content: this.getFormCheckbox({
 				id: 'fe_as_enabled',
-				label: 'Server Enabled',
 				checked: true,
 				onChange: '$P().fetchServerInstallCode()'
 			}),
-			caption: 'Enable or disable the new server(s).  Disabled servers will not be chosen for any jobs.'
 		});
 		
 		// icon
 		html += this.getFormRow({
-			label: 'Custom Icon:',
+			id: 'd_as_icon',
 			content: this.getFormMenuSingle({
 				id: 'fe_as_icon',
-				title: 'Select icon for server',
-				placeholder: 'Select icon for server...',
-				options: [['', '(None)']].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
+				options: [['', config.ui.labels.none_parens]].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
 				value: '',
 				onChange: '$P().fetchServerInstallCode()'
 				// 'data-shrinkwrap': 1
 			}),
-			caption: 'Optionally choose an icon for the new server(s).'
 		});
 		
 		// groups
 		html += this.getFormRow({
-			label: 'Server Groups:',
+			id: 'd_as_groups',
 			content: this.getFormMenuMulti({
 				id: 'fe_as_groups',
-				title: 'Select groups for new server',
-				placeholder: '(Automatic)',
 				options: app.groups,
 				values: default_groups || [],
 				default_icon: 'server-network',
@@ -1162,25 +1132,22 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 				'data-hold': 1
 				// 'data-shrinkwrap': 1
 			}),
-			caption: 'Set the group(s) for the new server.  By default these are auto-assigned using the server hostname.'
 		});
 		
 		// select platform
 		html += this.getFormRow({
-			label: 'Platform:',
+			id: 'd_as_platform',
 			content: this.getFormMenuSingle({
 				id: 'fe_as_platform',
-				title: 'Select Platform',
-				options: config.ui.satellite_install_menu,
+				options: config.ui.menus.satellite_install_menu,
 				value: app.getPref('fe_as_platform') || 'standard',
 				onChange: '$P().updateServerInstallCode()',
 			}),
-			caption: 'Select the target platform to generate the install command for.'
 		});
 		
 		// install commands
 		html += this.getFormRow({
-			label: 'Command:',
+			id: 'd_as_install_code',
 			content: this.getFormTextarea({
 				id: 'fe_as_install_code',
 				rows: 6,
@@ -1190,16 +1157,15 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 				maxlength: 8192,
 				value: ""
 			}),
-			caption: 'For Docker, Linux and macOS, paste this into a Terminal.  For Windows, hit <code>Win+R</code> and paste it right into the "Run" dialog.'
 		});
 		
 		html += '</div>';
 		
 		var buttons_html = "";
-		buttons_html += '<div class="button" onClick="$P().copyServerInstallCode()"><i class="mdi mdi-clipboard-text-outline">&nbsp;</i>Copy to Clipboard</div>';
-		buttons_html += '<div class="button primary" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-close-circle-outline">&nbsp;</i>Close</div>';
+		buttons_html += `<div class="button" onClick="$P().copyServerInstallCode()"><i class="mdi mdi-clipboard-text-outline">&nbsp;</i>${config.ui.buttons.copy_to_clipboard}</div>`;
+		buttons_html += `<div class="button primary" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-close-circle-outline">&nbsp;</i>${config.ui.buttons.close}</div>`;
 		
-		Dialog.showSimpleDialog('Add Server to Network', html, buttons_html);
+		Dialog.showSimpleDialog('add_server_to_network', html, buttons_html);
 		
 		// special mode for key capture
 		Dialog.active = 'confirmation';
@@ -1247,44 +1213,46 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		// copy install code to clipboard
 		var code = $('#fe_as_install_code').val();
 		copyToClipboard(code);
-		app.showMessage('info', "The install command was copied to your clipboard.");
+		app.showMessage('info', 'server_install_command_copied');
 	}
 	
 	getNiceArches(servers) {
 		// get nice list of unique arches from all servers
 		var self = this;
-		return [...new Set( servers.map( function(server) { return self.getNiceArch(server.info.arch); } ) )].join(', ') || 'n/a';
+		return [...new Set( servers.map( function(server) { return self.getNiceArch(server.info.arch); } ) )].join(', ') || config.ui.labels.not_available;
 	}
 	
 	getNiceOSes(servers) {
 		// get nice list of unique oses from all servers
-		var self = this;
-		return [...new Set( servers.map( function(server) { return self.getNiceShortOS(server.info.os); } ) )].join(', ') || 'n/a';
+		var oses = servers.filter( server => server.info?.os?.distro )
+			.map( server => this.getNiceShortOS(server.info.os) );
+		return [...new Set(oses)].join(', ') || config.ui.labels.not_available;
 	}
 	
 	getNiceCPUTypes(servers) {
 		// get nice list of unique cpu types from all servers
 		var self = this;
-		return [...new Set( servers.map( function(server) { return self.getNiceCPUType(server.info.cpu); } ) )].join(', ') || 'n/a';
+		return [...new Set( servers.map( function(server) { return self.getNiceCPUType(server.info.cpu); } ) )].join(', ') || config.ui.labels.not_available;
 	}
 	
 	getNiceVirts(servers) {
 		// get nice list of unique virts from all servers
 		var self = this;
-		return [...new Set( servers.map( function(server) { return self.getNiceVirtualization(server.info.virt); } ) )].join(', ') || 'n/a';
+		return [...new Set( servers.map( function(server) { return self.getNiceVirtualization(server.info.virt); } ) )].join(', ') || config.ui.labels.not_available;
 	}
 	
 	getGroupMemDetails() {
 		// get memory details
 		var html = '';
+		var labels = config.ui.labels.mem_details;
 		
 		html += '<div class="dash_donut_grid">';
-			html += this.getDonutDashUnit({ id: 'mem_used', value: 0, max: 1, type: 'bytes', suffix: '', label: 'Used', color: app.colors[2] });
-			html += this.getDonutDashUnit({ id: 'mem_active', value: 0, max: 1, type: 'bytes', suffix: '', label: 'Active', color: app.colors[3] });
-			html += this.getDonutDashUnit({ id: 'mem_available', value: 0, max: 1, type: 'bytes', suffix: '', label: 'Available', color: app.colors[0] });
-			html += this.getDonutDashUnit({ id: 'mem_free', value: 0, max: 1, type: 'bytes', suffix: '', label: 'Free', color: app.colors[1] });
-			html += this.getDonutDashUnit({ id: 'mem_buffers', value: 0, max: 1, type: 'bytes', suffix: '', label: 'Buffered', color: app.colors[4] });
-			html += this.getDonutDashUnit({ id: 'mem_cached', value: 0, max: 1, type: 'bytes', suffix: '', label: 'Cached', color: app.colors[5] });
+			html += this.getDonutDashUnit({ id: 'mem_used', value: 0, max: 1, type: 'bytes', suffix: '', label: labels.used, color: app.colors[2] });
+			html += this.getDonutDashUnit({ id: 'mem_active', value: 0, max: 1, type: 'bytes', suffix: '', label: labels.active, color: app.colors[3] });
+			html += this.getDonutDashUnit({ id: 'mem_available', value: 0, max: 1, type: 'bytes', suffix: '', label: labels.available, color: app.colors[0] });
+			html += this.getDonutDashUnit({ id: 'mem_free', value: 0, max: 1, type: 'bytes', suffix: '', label: labels.free, color: app.colors[1] });
+			html += this.getDonutDashUnit({ id: 'mem_buffers', value: 0, max: 1, type: 'bytes', suffix: '', label: labels.buffers, color: app.colors[4] });
+			html += this.getDonutDashUnit({ id: 'mem_cached', value: 0, max: 1, type: 'bytes', suffix: '', label: labels.cached, color: app.colors[5] });
 		html += '</div>';
 		
 		return html;
@@ -1293,14 +1261,15 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 	getGroupCPUDetails() {
 		// get table of individual cpu details
 		var html = '';
+		var labels = config.ui.labels.cpu_details;
 		
 		html += '<div class="dash_donut_grid">';
-			html += this.getDonutDashUnit({ id: 'cpu_user', value: 0, max: 100, type: 'float', suffix: '%', label: 'User %', color: app.colors[6] });
-			html += this.getDonutDashUnit({ id: 'cpu_system', value: 0, max: 100, type: 'float', suffix: '%', label: 'System %', color: app.colors[7] });
-			html += this.getDonutDashUnit({ id: 'cpu_nice', value: 0, max: 100, type: 'float', suffix: '%', label: 'Nice %', color: app.colors[8] });
-			html += this.getDonutDashUnit({ id: 'cpu_iowait', value: 0, max: 100, type: 'float', suffix: '%', label: 'I/O Wait %', color: app.colors[9] });
-			html += this.getDonutDashUnit({ id: 'cpu_irq', value: 0, max: 100, type: 'float', suffix: '%', label: 'Hard IRQ %', color: app.colors[11] });
-			html += this.getDonutDashUnit({ id: 'cpu_softirq', value: 0, max: 100, type: 'float', suffix: '%', label: 'Soft IRQ %', color: app.colors[12] });
+			html += this.getDonutDashUnit({ id: 'cpu_user', value: 0, max: 100, type: 'float', suffix: '%', label: labels.user, color: app.colors[6] });
+			html += this.getDonutDashUnit({ id: 'cpu_system', value: 0, max: 100, type: 'float', suffix: '%', label: labels.system, color: app.colors[7] });
+			html += this.getDonutDashUnit({ id: 'cpu_nice', value: 0, max: 100, type: 'float', suffix: '%', label: labels.nice, color: app.colors[8] });
+			html += this.getDonutDashUnit({ id: 'cpu_iowait', value: 0, max: 100, type: 'float', suffix: '%', label: labels.iowait, color: app.colors[9] });
+			html += this.getDonutDashUnit({ id: 'cpu_irq', value: 0, max: 100, type: 'float', suffix: '%', label: labels.irq, color: app.colors[11] });
+			html += this.getDonutDashUnit({ id: 'cpu_softirq', value: 0, max: 100, type: 'float', suffix: '%', label: labels.softirq, color: app.colors[12] });
 		html += '</div>';
 		
 		return html;
@@ -1450,8 +1419,8 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		// get box title widget for selecting merge type
 		return '<div class="box_title_widget" style="overflow:visible; min-width:100px; max-width:200px; font-size:13px;">' + this.getFormMenuSingle({
 			class: 'sel_cpu_mem_merge',
-			title: 'Select merge type',
-			options: config.ui.cpu_mem_merge_menu,
+			title: config.ui.menu_bits.select_cpu_mem_merge,
+			options: config.ui.menus.cpu_mem_merge_menu,
 			value: app.getPref('cpu_mem_merge_' + key) || 'total',
 			onChange: `$P().applyCPUMemMerge('${key}',this)`,
 			'data-shrinkwrap': 1,
@@ -1505,54 +1474,49 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 			return parseInt(a.id) - parseInt(b.id);
 		} );
 		
-		var filter_opts = [
-			{ id: '', title: 'All Servers', icon: 'server' },
-			{ id: 'z_online', title: 'Online Only', icon: 'checkbox-marked-outline' },
-		].concat(
-			this.buildOptGroup( opt_groups.os_platform, "OS Platform:", '', 'osp_' ),
-			this.buildOptGroup( opt_groups.os_distro, "OS Distro:", '', 'osd_' ),
-			this.buildOptGroup( opt_groups.os_release, "OS Release:", '', 'osr_' ),
-			this.buildOptGroup( opt_groups.os_arch, "OS Arch:", '', 'osa_' ),
-			this.buildOptGroup( opt_groups.cpu_type, "CPU Type:", '', 'cput_' ),
-			this.buildOptGroup( opt_groups.cpu_cores, "CPU Cores:", '', 'cpuc_' ),
-			this.buildOptGroup( opt_groups.cpu_virt, "Virtualization:", '', 'virt_' )
+		var filter_labels = config.ui.menu_bits.group_server_filter;
+		var filter_opts = config.ui.menus.group_server_filter.concat(
+			this.buildOptGroup( opt_groups.os_platform, filter_labels.os_platform, '', 'osp_' ),
+			this.buildOptGroup( opt_groups.os_distro, filter_labels.os_distro, '', 'osd_' ),
+			this.buildOptGroup( opt_groups.os_release, filter_labels.os_release, '', 'osr_' ),
+			this.buildOptGroup( opt_groups.os_arch, filter_labels.os_arch, '', 'osa_' ),
+			this.buildOptGroup( opt_groups.cpu_type, filter_labels.cpu_type, '', 'cput_' ),
+			this.buildOptGroup( opt_groups.cpu_cores, filter_labels.cpu_cores, '', 'cpuc_' ),
+			this.buildOptGroup( opt_groups.cpu_virt, filter_labels.cpu_virt, '', 'virt_' )
 		);
-		
-		// NOTE: Don't change these columns without also changing the responsive css column collapse rules in style.css
-		var cols = ['Server', 'IP Address', 'Groups', '# CPUs', 'RAM', 'Arch', 'OS', 'xySat', 'Uptime', '# Jobs', '# Alerts'];  
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
 			// html += '<div class="header_search_widget"><i class="mdi mdi-magnify">&nbsp;</i><input type="text" size="15" placeholder="Search"/></div>';
 			
-			html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(\'#fe_vg_search\').focus()">&nbsp;</i><input type="text" id="fe_vg_search" placeholder="Filter" value="' + encode_attrib_entities(args.search ?? '') + '" onInput="$P().applyServerTableFiltersDebounce()"/></div>';
+			html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$('#fe_vg_search').focus()">&nbsp;</i><input type="text" id="fe_vg_search" placeholder="${encode_attrib_entities(config.ui.labels.filter)}" value="` + encode_attrib_entities(args.search ?? '') + '" onInput="$P().applyServerTableFiltersDebounce()"/></div>';
 			
 			html += '<div class="box_title_widget" style="overflow:visible; min-width:120px; max-width:200px; font-size:13px;">' + this.getFormMenuSingle({
 				id: 'fe_vg_filter',
-				title: 'Filter server list',
 				options: filter_opts,
 				value: args.filter || '',
 				onChange: '$P().applyServerTableFilters()',
 				'data-shrinkwrap': 1
 			}) + '</div>';
 			
-			html += 'Group Servers';
+			html += config.ui.titles.group_servers;
 			if (this.histTitle) html += ' &mdash; ' + this.histTitle;
 			
 		html += '</div>';
 		html += '<div class="box_content table">';
 		
+		// The column order in t_group_servers must match the collapse rules in responsive.css.
 		var grid_opts = {
 			rows: this.servers,
-			cols: cols,
-			data_type: 'server',
-			below: '<ul class="grid_row_empty" id="ul_vg_none_found" style="display:none"><div style="grid-column: 1 / -1;">No servers found matching your filters.</div></ul>'
+			id: 't_group_servers',
+			class: 'data_grid server_grid',
+			below: `<ul class="grid_row_empty" id="ul_vg_none_found" style="display:none"><div style="grid-column: 1 / -1;">${config.ui.labels.group_servers_no_matches}</div></ul>`
 		};
 		
 		html += this.getBasicGrid( grid_opts, function(item, idx) {
 			var classes = [];
 			if (!item.info) item.info = {};
-			if (!item.info.os) item.info.os = { distro: 'Unknown', release: '' };
+			if (!item.info.os) item.info.os = {};
 			if (!item.info.cpu) item.info.cpu = {};
 			if (!item.info.memory) item.info.memory = {};
 			
@@ -1563,32 +1527,33 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 			
 			switch (self.groupMode) {
 				case 'live':
-					nice_jobs = 'Idle';
+					nice_jobs = config.ui.labels.idle;
 					var num_jobs = find_objects( app.activeJobs, { server: item.id } ).length;
 					if (num_jobs > 0) nice_jobs = '<i class="mdi mdi-autorenew mdi-spin">&nbsp;</i><b>' + num_jobs + '</b>';
 					
-					nice_alerts = 'None';
+					nice_alerts = config.ui.labels.none;
 					var num_alerts = find_objects( app.activeAlerts, { server: item.id } ).length;
 					if (num_alerts > 0) nice_alerts = '<i class="mdi mdi-bell-outline">&nbsp;</i><b>' + num_alerts + '</b>';
 				break;
 				
 				case 'snapshot':
-					nice_jobs = 'None';
+					nice_jobs = config.ui.labels.none;
 					var num_jobs = find_objects( self.jobs || [], { server: item.id } ).length;
 					if (num_jobs > 0) nice_jobs = '<b>' + num_jobs + '</b>';
 					
-					nice_alerts = 'None';
+					nice_alerts = config.ui.labels.none;
 					var num_alerts = find_objects( self.alerts || [], { server: item.id } ).length;
 					if (num_alerts > 0) nice_alerts = '<i class="mdi mdi-bell-outline">&nbsp;</i><b>' + num_alerts + '</b>';
 				break;
 				
 				case 'history':
-					nice_jobs = 'n/a';
-					nice_alerts = 'n/a';
+					nice_jobs = config.ui.labels.not_available;
+					nice_alerts = config.ui.labels.not_available;
 				break;
 			}
 			
-			var nice_uptime = (!item.offline && item.info.booted) ? self.getNiceUptime( now - item.info.booted ) : 'Offline';
+			var nice_uptime = (!item.offline && item.info.booted) ? self.getNiceUptime( now - item.info.booted ) : config.ui.labels.server_offline;
+			var os = item.info.os;
 			
 			var tds = [
 				'<span style="font-weight:bold">' + color_swatch + self.getNiceServer(item, true) + '</span>',
@@ -1597,7 +1562,7 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 				'<i class="mdi mdi-chip">&nbsp;</i>' + (item.info.cpu.cores || 0),
 				'<i class="mdi mdi-memory">&nbsp;</i>' + get_text_from_bytes(item.info.memory.total || 0),
 				self.getNiceArch(item.info.arch),
-				self.getNiceShortOS(item.info.os),
+				os.distro ? self.getNiceShortOS(os) : '',
 				'<i class="mdi mdi-tag-text-outline">&nbsp;</i>v' + (item.info.satellite || '0.0.0'),
 				'<div id="d_vg_server_uptime_' + item.id + '">' + nice_uptime + '</div>',
 				'<div id="d_vg_server_jobs_' + item.id + '">' + nice_jobs + '</div>',
@@ -1645,7 +1610,7 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		else this.div.find('#ul_vg_none_found').hide();
 		
 		// show filtered label on all sections below table, if applicable
-		if (is_filtered) this.div.find('span.s_grp_filtered').html('(Filtered)').show();
+		if (is_filtered) this.div.find('span.s_grp_filtered').html(config.ui.labels.filtered_parens).show();
 		else this.div.find('span.s_grp_filtered').hide();
 		
 		// do history.replaceState jazz here (NO, not doing this, it breaks the page data stream)
@@ -1737,15 +1702,12 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		
 		var cont_opts = {
 			id: 't_grp_conts',
-			item_name: 'container',
 			attribs: {
 				class: 'data_grid grp_cont_grid'
 			},
 			sort_by: 'cpu',
 			sort_dir: -1,
-			filter: '',
-			column_ids: ['name', 'id', 'server_label', 'cpu', 'mem_usage', 'mem_total', 'net_read', 'net_write', 'disk_read', 'disk_write', ''],
-			column_labels: ['Container Name', 'ID', 'Server', 'CPU', 'Mem Usage', 'Mem Total', 'Net In', 'Net Out', 'Disk Read', 'Disk Write', 'Actions']
+			filter: ''
 		};
 		
 		var cont_list = [];
@@ -1774,8 +1736,8 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 			var actions = [];
 			if (app.isAdmin() && self.ID.match(/^(Servers|Groups)$/)) {
 				actions = [
-					`<button class="link danger" data-id="${cont.id}" data-server="${cont.server}" data-name="${encode_attrib_entities(cont.name)}" onClick="$P().restartContainer(this)"><b>Restart</b></button>`,
-					`<button class="link danger" data-id="${cont.id}" data-server="${cont.server}" data-name="${encode_attrib_entities(cont.name)}" onClick="$P().stopContainer(this)"><b>Stop</b></button>`
+					`<button class="link danger" data-id="${cont.id}" data-server="${cont.server}" data-name="${encode_attrib_entities(cont.name)}" onClick="$P().restartContainer(this)"><b>${config.ui.links.restart}</b></button>`,
+					`<button class="link danger" data-id="${cont.id}" data-server="${cont.server}" data-name="${encode_attrib_entities(cont.name)}" onClick="$P().stopContainer(this)"><b>${config.ui.links.stop}</b></button>`
 				];
 			}
 			return [
@@ -1803,15 +1765,12 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		
 		var proc_opts = {
 			id: 't_grp_procs',
-			item_name: 'process',
 			attribs: {
 				class: 'data_grid grp_proc_grid'
 			},
 			sort_by: 'cpu',
 			sort_dir: -1,
-			filter: '',
-			column_ids: ['command', 'server_label', 'user', 'pid', 'parentPid', 'cpu', 'memRss', 'age', 'state'],
-			column_labels: ['Command', 'Server', 'User', 'PID', 'Parent', 'CPU', 'Memory', 'Age', 'State']
+			filter: ''
 		};
 		
 		var proc_list = [];
@@ -1837,11 +1796,11 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 				self.getNiceServer(proc.server, true),
 				proc.user || '-',
 				`<button class="link" onClick="$P().showGroupProcessInfo(${proc.pid},'${proc.server}')">${proc.pid}</button>`,
-				proc.parentPid ? (`<button class="link" onClick="$P().showGroupProcessInfo(${proc.parentPid},'${proc.server}')">${proc.parentPid}</button>`) : 'n/a',
+				proc.parentPid ? (`<button class="link" onClick="$P().showGroupProcessInfo(${proc.parentPid},'${proc.server}')">${proc.parentPid}</button>`) : config.ui.labels.not_available,
 				pct( proc.cpu, 100 ),
 				get_text_from_bytes( proc.memRss ),
 				get_text_from_seconds( proc.age || 0, true, true ),
-				ucfirst(proc.state || 'unknown')
+				self.getNiceMonitoringLabel(proc.state, config.ui.labels.process_states)
 			];
 		});
 		
@@ -1867,15 +1826,12 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		
 		var conn_opts = {
 			id: 't_grp_conns',
-			item_name: 'connection',
 			attribs: {
 				class: 'data_grid grp_conn_grid'
 			},
 			sort_by: 'state',
 			sort_dir: 1,
-			filter: '',
-			column_ids: ['state', 'server_label', 'type', 'local_addr', 'remote_addr', 'command', 'bytes_in', 'bytes_out'],
-			column_labels: ['State', 'Server', 'Protocol', 'Local Address', 'Remote Address', 'Process', 'Bytes In', 'Bytes Out']
+			filter: ''
 		};
 		
 		var conn_list = [];
@@ -1902,14 +1858,14 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		});
 		
 		var html = this.getSortableTable( conn_list, conn_opts, function(conn) {
-			var nice_state = conn.state.toString().split(/_/).map( function(word) { return ucfirst(word); } ).join(' ');
+			var nice_state = self.getNiceConnectionState(conn.state);
 			return [
 				'<i class="mdi mdi-network-outline">&nbsp;</i>' + nice_state,
 				self.getNiceServer(conn.server, true),
 				conn.type.toUpperCase(),
 				conn.local_addr,
 				conn.remote_addr,
-				conn.proc ? self.getNiceProcess(conn.proc, true) : (conn.pid || '(None)'),
+				conn.proc ? self.getNiceProcess(conn.proc, true) : (conn.pid || config.ui.labels.none_parens),
 				get_text_from_bytes( conn.bytes_in || 0 ),
 				get_text_from_bytes( conn.bytes_out || 0 )
 			];
@@ -2173,8 +2129,7 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		
 		var grid_args = {
 			resp: resp,
-			cols: ['Job ID', 'Server', 'Source', 'Started', 'Elapsed', 'Avg CPU/Mem', 'Result'],
-			data_type: 'job',
+			id: 't_server_job_history',
 			offset: args.offset || 0,
 			limit: args.limit,
 			class: 'data_grid job_history_grid',
@@ -2230,7 +2185,6 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 	renderAlertHistory(resp) {
 		// render alert history
 		var self = this;
-		var cols = ["Alert ID", "Title", "Message", "Server", "Status", "Started", "Duration"];
 		var html = '';
 		
 		// make sure page is still active (API may be slow)
@@ -2238,12 +2192,12 @@ Page.ServerUtils = class ServerUtils extends Page.PageUtils {
 		
 		var grid_args = {
 			resp: resp,
-			cols: cols,
+			id: 't_alert_invocations',
 			offset: 0,
 			limit: config.alt_items_per_page,
 			sort_by: '_id',
 			sort_dir: -1,
-			data_type: 'alert',
+			class: 'data_grid alert_grid',
 			pagination_link: '$P().alertHistoryNav'
 		};
 		

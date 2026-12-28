@@ -1,9 +1,16 @@
 const assert = require('node:assert/strict');
 const EventEmitter = require('node:events');
+const fs = require('node:fs');
+const vm = require('node:vm');
 const WebSocket = require('ws');
+const marked = require('marked');
+const Tools = require('pixl-tools');
 const Communication = require('../../lib/comm.js');
 const Multi = require('../../lib/multi.js');
+const Util = require('../../lib/util.js');
 const Engine = require('../../lib/engine.js');
+const ServerManager = require('../../lib/server.js');
+const ui = require('../../internal/ui.json');
 
 // Cover valid JSON with invalid protocol shapes, including each command that
 // can inspect data before authentication.  None should enter a command handler.
@@ -35,12 +42,219 @@ function createListener() {
 }
 
 exports.tests = [
+	function test_browser_socket_requires_session_csrf_token(test) {
+		// Browser authentication requires the session's CSRF token when present.
+		// The configured email URL must not restrict the browser's origin.
+		var conductor = new Communication();
+		var messages, logs, session_token, use_csrf, loads = 0, starts = 0;
+		Object.assign(conductor, {
+			master: true,
+			config: { get: () => 'https://xyops.example.com:443/app/' },
+			usermgr: { config: { get: () => use_csrf } },
+			server: { __version: 'test' },
+			logComm(...args) { logs.push(args); },
+			getErrorMessage() { return 'Invalid session'; },
+			getExtensionChecksum() { return ''; },
+			getComputedUser() { return { privileges: {} }; },
+			loadSession(args, callback) {
+				loads++;
+				callback(null, { id: 'test', csrf_token: session_token }, { username: 'test' });
+			},
+			termClientStart() { starts++; }
+		});
+		
+		// Disabling CSRF must also work for sessions that already contain a token.
+		// Keep compatibility with older sessions that have no token yet.
+		for (var scenario of [
+			{ enabled: true, token: 'private-token' },
+			{ enabled: true, token: undefined },
+			{ enabled: false, token: 'private-token' },
+			{ enabled: false, token: undefined }
+		]) {
+			use_csrf = scenario.enabled;
+			session_token = scenario.token;
+			
+			for (var origin of [undefined, 'null', 'https://sibling.example.com',
+				'http://alternate.example.com', 'http://xyops.example.com',
+				'https://xyops.example.com:8443', 'https://xyops.example.com']) {
+				for (var token of [undefined, null, '', false, 0, 'wrong-token', 'private-token']) {
+					messages = [];
+					logs = [];
+					var socket = {
+						auth: false,
+						request: { headers: { origin, cookie: 'session_id=' + 'a'.repeat(64) } },
+						
+						send(cmd, data) { messages.push({ cmd, data }); }
+					};
+					var data = {};
+					if (token !== undefined) data.csrf_token = token;
+					var previous_loads = loads, previous_starts = starts;
+					conductor.handleSocketMessage(socket, { cmd: 'authenticate', data });
+					assert.equal(loads, previous_loads + 1, 'load the session regardless of origin');
+					assert.doesNotMatch(JSON.stringify(logs), /private-token|wrong-token/, 'auth logs never contain CSRF tokens');
+					
+					// Failed authentication must also block the socket's Terminal API.
+					conductor.handleSocketMessage(socket, { cmd: 'termClientStart', data: {} });
+					if (!use_csrf || !session_token || (token === session_token)) {
+						assert.equal(socket.auth, true);
+						assert.equal(socket.type, 'user');
+						assert.equal(starts, previous_starts + 1);
+						assert.deepEqual(messages, [{ cmd: 'login', data: { version: 'test', extChecksum: '' } }],
+							'login never discloses the session CSRF token');
+					}
+					else {
+						assert.equal(socket.auth, false);
+						assert.equal(socket.type, undefined);
+						assert.equal(starts, previous_starts, 'invalid token cannot start a terminal');
+						if (!token) {
+							// Legacy clients need the version announcement to offer a refresh,
+							// but this compatibility message does not authenticate the socket.
+							assert.deepEqual(messages, [{ cmd: 'login', data: {
+								forceRefresh: true, version: 'test', extChecksum: ''
+							} }]);
+						}
+						else {
+							assert.deepEqual(messages, [{ cmd: 'auth_failure', data: { description: 'Invalid session' } }]);
+						}
+					}
+				}
+			}
+		}
+		
+		test.done();
+	},
+	
+	function test_legacy_browser_socket_login_does_not_grant_access(test) {
+		// Exercise the real receive listener on a reconnect from an old client.
+		// Even an admin session must not grant any socket access without its token.
+		var { conductor, ws } = createListener();
+		var socket = Object.values(conductor.sockets)[0];
+		var messages = [], calls = [];
+		ws.readyState = WebSocket.OPEN;
+		ws.send = function(json) { messages.push(JSON.parse(json)); };
+		socket.request.headers.cookie = 'session_id=' + 'a'.repeat(64);
+		Object.assign(conductor, {
+			master: true,
+			usermgr: { config: { get: () => true } },
+			server: { __version: 'test' },
+			getExtensionChecksum() { return 'extensions'; },
+			getComputedUser() {
+				calls.push('getComputedUser');
+				return { privileges: { admin: true } };
+			},
+			loadSession(args, callback) {
+				callback(null, { id: 'test', csrf_token: 'private-token' }, { username: 'admin' });
+			}
+		});
+		
+		// Record entry into every protected browser command handler.  Assertions
+		// run outside the listener because it deliberately catches handler errors.
+		for (var method of ['termClientStart', 'termClientResize', 'termClientWrite',
+			'termClientFiles', 'ws_search_job_files', 'sendExtMessage']) {
+			conductor[method] = function() { calls.push('protected command'); };
+		}
+		ws.emit('message', JSON.stringify({ cmd: 'authenticate', data: { attempt: 2 } }));
+		assert.deepEqual(messages, [{ cmd: 'login', data: {
+			forceRefresh: true, version: 'test', extChecksum: 'extensions'
+		} }], 'only announce the version, without a CSRF token or reconnect data');
+		
+		// The client sends user_nav and flushes queued commands after login.
+		// The server must ignore these despite the client believing it is authed.
+		for (var cmd of ['user_nav', 'termClientStart', 'termClientResize',
+			'termClientWrite', 'termClientFiles', 'search_job_files', 'ext_msg']) {
+			ws.emit('message', JSON.stringify({ cmd, data: { loc: 'Home' } }));
+		}
+		assert.deepEqual(calls, [], 'no user computation or protected command handler runs');
+		assert.equal(socket.auth, false, 'compatibility login leaves the socket unauthenticated');
+		for (var field of ['type', 'user', 'username', 'session_id', 'admin', 'computed', 'loc']) {
+			assert.equal(socket[field], undefined, 'no authenticated socket field: ' + field);
+		}
+		assert.ok(!conductor.navChanged, 'unauthenticated navigation has no side effects');
+		
+		// The pending socket must not receive user, admin, page, or data broadcasts.
+		conductor.doUserBroadcastAll('update', { private: true });
+		conductor.doAdminBroadcastAll('update', { private: true });
+		conductor.doUserBroadcast('admin', 'update', { private: true });
+		conductor.doPageBroadcast('Home', 'update', { private: true });
+		conductor.doPageRestrictedBroadcast('Home', 'update', { private: true }, {});
+		for (var method of ['doUserBroadcastAllEvents', 'doUserBroadcastAllCategories',
+			'doUserBroadcastAllGroups', 'doUserBroadcastAllServers', 'doUserBroadcastAllActiveAlerts']) {
+			conductor[method]();
+		}
+		assert.equal(messages.length, 1, 'no protected broadcasts reach the unauthenticated socket');
+		assert.deepEqual(conductor.getSocketNavData(), {}, 'socket is absent from authenticated navigation data');
+		assert.deepEqual(conductor.errors, [], 'no handler errors were swallowed');
+		test.done();
+	},
+	
+	function test_duplicate_server_hello_does_not_store_untrusted_fields(test) {
+		// A duplicate ID is rejected before satellite authentication.  Its
+		// transaction must not inherit arbitrary hello fields.
+		var manager = new ServerManager();
+		var activity;
+		Object.assign(manager, {
+			config: this.xy.config,
+			getErrorMessage: Util.prototype.getErrorMessage,
+			storage: { normalizeKey: value => value },
+			servers: { local: { hostname: 'original-host' } },
+			logTransaction(code, msg, data) { activity = { code, msg, data }; }
+		});
+		var hello = {
+			id: 'local',
+			hostname: 'different-host',
+			description: 'attacker description',
+			details: '<img src=x onerror=alert(1)>'
+		};
+		assert.equal(manager.validateServer(hello), false);
+		assert.equal(activity.code, 'warning');
+		assert.deepEqual(activity.data, { server: 'local', hostname: 'different-host' });
+		assert.match(activity.msg, /duplicate ID/);
+		test.done();
+	},
+	
+	function test_activity_report_uses_safe_markdown_for_existing_entries(test) {
+		// Previously stored entries still reach the details dialog.  Verify the
+		// browser page requests the existing text-safe Markdown renderer.
+		var context = { Page: { PageUtils: class {} }, config: { ui },
+			substitute: Tools.sub.bind(Tools),
+			app: { privacyMode: () => false, formatHostname: value => value },
+			deep_copy_object: value => structuredClone(value),
+			marked,
+			encode_entities: value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+			hash_keys_to_array: value => Object.keys(value),
+			CodeMirror: { defineMode() {} }, $: { fn: {} } };
+		vm.runInNewContext(fs.readFileSync(require.resolve('../../htdocs/js/pages/admin/Activity.class.js'), 'utf8'), context);
+		vm.runInNewContext(fs.readFileSync(require.resolve('../../htdocs/js/utils.js'), 'utf8'), context);
+		var page = new context.Page.ActivityLog();
+		var report;
+		page.items = [{
+			id: 'activity-id', action: 'warning', epoch: 1, _type: { label: 'Warning' },
+			_desc: 'Duplicate server', details: '<img src=x onerror=alert(1)>\n[click](javascript:alert(1))'
+		}];
+		page.getNiceCopyableID = id => id;
+		page.getNiceDateTimeText = () => 'date';
+		page.viewMarkdownAuto = (title, markdown, button, restricted) => {
+			report = { title, markdown, restricted };
+		};
+		page.showActionReport(0, 'unused');
+		assert.equal(report.restricted, true);
+		assert.ok(report.markdown.includes(page.items[0].details), 'old entry remains visible as text');
+		var html = context.renderMarkdownText(report.markdown);
+		assert.match(html, /&lt;img/, 'the malicious tag is shown as text');
+		assert.doesNotMatch(html, /<img/, 'the malicious tag is never emitted as HTML');
+		assert.doesNotMatch(html, /href="javascript:/, 'unsafe Markdown links are filtered');
+		test.done();
+	},
+	
 	async function test_master_register_accepts_both_auth_protocols(test) {
 		var conductor = Object.create(Engine.prototype);
 		var host = 'conductor.example';
 		var version = 1;
 		conductor.master = false;
-		conductor.config = { get: () => 'test-secret', getPath: () => version };
+		conductor.config = {
+			get: () => 'test-secret',
+			getPath: path => (path == 'multi.auth_version') ? version : this.xy.config.getPath(path)
+		};
 		conductor.api = { logError() {} };
 		
 		for (version of [1, 2]) {
@@ -55,6 +269,34 @@ exports.tests = [
 		}
 	},
 	
+	async function test_legacy_peer_rejects_old_stream_token(test) {
+		// V1 peer auth once shared the old stream token's hash input.
+		// Cover both the HTTP registration and incoming WebSocket paths.
+		var conductor = Object.create(Engine.prototype);
+		var host = 'streamjtestjob123456';
+		var secret_key = 'test-secret';
+		var warnings = [];
+		conductor.master = false;
+		conductor.config = {
+			get: () => secret_key,
+			getPath: path => (path == 'multi.auth_version') ? 1 : this.xy.config.getPath(path)
+		};
+		conductor.api = { logError() {} };
+		conductor.logTransaction = (code, message) => warnings.push({ code, message });
+		var auth = conductor.getPeerAuthToken(host);
+		assert.equal(auth, Tools.digestHex(host + secret_key, 'sha256'));
+		
+		var params = { host, auth };
+		var response = await new Promise(resolve => conductor.api_master_register({ request: { method: 'POST' }, params }, resolve));
+		assert.equal(response.code, 'auth', 'V1 HTTP registration rejects old stream token');
+		
+		var socket = {};
+		conductor.receiveNewMaster(socket, { host, auth });
+		assert.equal(socket.master, undefined, 'V1 WebSocket does not authenticate old stream token');
+		assert.ok(!conductor.masterHost);
+		assert.equal(warnings.length, 1);
+	},
+	
 	async function test_master_command_validates_argument_list(test) {
 		var conductor = Object.create(Engine.prototype);
 		var host = 'peer.example';
@@ -62,6 +304,7 @@ exports.tests = [
 		Object.assign(conductor, {
 			master: true,
 			hostID: 'primary.example',
+			config: this.xy.config,
 			api: { logError() {} },
 			peers: [{ id: host, socket: { connected: true, send: (cmd, data) => sent.push({ cmd, data }) } }],
 			loadSession: (args, callback) => callback(null, {}, { username: 'testuser' }),
@@ -161,7 +404,11 @@ exports.tests = [
 		// Port zero delays the client connection until the test server is listening.
 		var conductor = new Multi();
 		Object.assign(conductor, {
-			config: { get(key) { return (key == 'multi') ? {} : 5; } },
+			config: {
+				get(key) { return (key == 'multi') ? {} : 5; },
+				getPath: path => this.xy.config.getPath(path)
+			},
+			getActivityMessage: Util.prototype.getActivityMessage,
 			web: { config: { get() { return 0; } } },
 			server: {},
 			getPeerAuthToken() { return 'test-peer-token'; },
@@ -237,7 +484,9 @@ exports.tests = [
 	async function test_socket_malformed_frames_over_network(test) {
 		// Send the report's payloads through a real unauthenticated connection.
 		// A final auth response establishes that every preceding frame was handled.
-		var ws = new WebSocket(this.server.config.get('base_app_url').replace(/^http/, 'ws'));
+		var ws = new WebSocket(this.server.config.get('base_app_url').replace(/^http/, 'ws'), {
+			origin: new URL(this.server.config.get('base_app_url')).origin
+		});
 		try {
 			await new Promise(function(resolve, reject) {
 				var timer = setTimeout(function() { reject(new Error('WebSocket regression test timed out')); }, 5000);

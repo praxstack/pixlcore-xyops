@@ -35,7 +35,6 @@ app.comm = {
 		var self = this;
 		var url = location.href.replace(/^http/i, "ws"); // this regexp works for both https and http
 		url = url.replace(/\#.*$/, '');
-		var progress_message = "Reconnecting to server...";
 		
 		// don't do anything if user is not logged in
 		if (!app.getPref('username')) return;
@@ -80,7 +79,7 @@ app.comm = {
 			Debug.trace('comm', "WebSocket connected successfully");
 			
 			// authenticate websocket now
-			socket.emit( 'authenticate', { attempt: self.attempt } );
+			socket.emit( 'authenticate', { attempt: self.attempt, csrf_token: app.csrf_token || '' } );
 		};
 		
 		socket.ws.onmessage = function (event) {
@@ -111,7 +110,7 @@ app.comm = {
 			
 			Debug.trace('comm', "Reconnecting in a moment...");
 			if (!Dialog.active && !Dialog.progress && !CodeEditor.active) {
-				Dialog.showProgress( 1.0, progress_message );
+				Dialog.showProgress( 1.0, config.ui.progress.reconnect );
 			}
 			setTimeout( function() { self.socketConnect(); }, 1000 );
 			self.socket = null;
@@ -154,7 +153,6 @@ app.comm = {
 			
 			case 'login':
 				// auth successful
-				if (data.csrf_token) app.csrf_token = data.csrf_token;
 				if (Dialog.progress) Dialog.hideProgress();
 				
 				Debug.trace('user', "WebSocket auth successful!");
@@ -256,9 +254,9 @@ app.comm = {
 	
 	forceVersionRefresh: function(data) {
 		// server software was upgraded, need client refresh
-		var msg = `The primary conductor server was upgraded to xyOps v${data.version}.  We now need to refresh your client to complete the upgrade.  Sorry for the inconvenience!`;
+		var msg = substitute( config.ui.messages.refresh_version, { version: data.version } );
 		
-		Dialog.confirm( 'Refresh Needed', msg, ['refresh', 'Refresh'], function(result) {
+		Dialog.confirm( config.ui.titles.refresh_needed, msg, ['refresh', config.ui.buttons.refresh], function(result) {
 			if (!result) return;
 			app.clearError();
 			window.location.reload();
@@ -267,9 +265,9 @@ app.comm = {
 	
 	forceExtensionRefresh: function(data) {
 		// server extensions were changed, need client refresh
-		var msg = `An administrator has changed one or more xyOps system extensions.  We now need to refresh your client to complete the change.  Sorry for the inconvenience!`;
+		var msg = config.ui.messages.refresh_extensions;
 		
-		Dialog.confirm( 'Refresh Needed', msg, ['refresh', 'Refresh'], function(result) {
+		Dialog.confirm( config.ui.titles.refresh_needed, msg, ['refresh', config.ui.buttons.refresh], function(result) {
 			if (!result) return;
 			app.clearError();
 			window.location.reload();
@@ -426,7 +424,7 @@ app.comm = {
 		var desc = item.description;
 		var template = config.ui.activity_descriptions[item.action];
 		if (template) desc = substitute(template, item, false);
-		else if (!desc) desc = '(No description provided)';
+		else if (!desc) desc = config.ui.labels.no_description;
 		
 		// don't show actions from ourselves, and also respect the user's settings
 		if (!item.username) {

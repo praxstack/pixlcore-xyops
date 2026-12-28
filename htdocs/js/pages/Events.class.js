@@ -36,14 +36,14 @@ Page.Events = class Events extends Page.PageUtils {
 		var self = this;
 		
 		if (args.plugin == '_workflow') {
-			app.setWindowTitle( "Workflows" );
-			app.setHeaderTitle( '<i class="mdi mdi-clipboard-flow-outline">&nbsp;</i>Workflows' );
+			app.setWindowTitle('workflow_list');
+			app.setHeaderTitle('workflow_list');
 			app.highlightTab( 'Workflows' );
 			this.originTab = 'Workflows';
 		}
 		else {
-			app.setWindowTitle( "Events" );
-			app.setHeaderTitle( '<i class="mdi mdi-calendar-clock">&nbsp;</i>Events' );
+			app.setWindowTitle('events');
+			app.setHeaderTitle('events');
 			app.highlightTab( 'Events' );
 			this.originTab = 'Events';
 		}
@@ -53,8 +53,8 @@ Page.Events = class Events extends Page.PageUtils {
 		var action_plugins = app.plugins.filter( function(plugin) { return plugin.type == 'action'; } );
 		
 		var target_items = [].concat(
-			this.buildOptGroup(app.groups, "Groups:", 'server-network'),
-			this.buildServerOptGroup("Servers:", 'router-network')
+			this.buildOptGroup(app.groups, config.ui.menu_bits.wf_targets_groups, 'server-network'),
+			this.buildServerOptGroup(config.ui.menu_bits.wf_targets_servers, 'router-network')
 		);
 		
 		var html = '';
@@ -65,7 +65,11 @@ Page.Events = class Events extends Page.PageUtils {
 			html += '<div class="search_box" role="search">';
 				html += '<i class="mdi mdi-magnify" onClick="$(\'#fe_el_search\').focus()">&nbsp;</i>';
 				// html += '<div class="search_help"><a href="https://github.com/pixlcore/xyops#search" target="_blank">Search Help<i class="mdi mdi-open-in-new"></i></a></div>';
-				html += '<input type="text" id="fe_el_search" maxlength="128" placeholder="Search Keywords..." value="' + escape_text_field_value(args.search || '') + '">';
+				html += this.getFormText({
+					id: 'fe_el_search',
+					maxlength: 128,
+					value: args.search || ''
+				});
 			html += '</div>';
 			
 			// options
@@ -74,15 +78,9 @@ Page.Events = class Events extends Page.PageUtils {
 				// status
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-check-circle-outline">&nbsp;</i>Status:',
+						id: 'd_el_status',
 						content: this.getFormMenuSingle({
 							id: 'fe_el_status',
-							title: 'Select Status',
-							options: [
-								['', 'Any Status'], 
-								{ id: 'enabled', title: 'Only Enabled', icon: 'checkbox-marked-outline' },
-								{ id: 'disabled', title: 'Only Disabled', icon: 'checkbox-blank-outline' }
-							],
 							value: args.status || '',
 							'data-shrinkwrap': 1
 						})
@@ -92,11 +90,10 @@ Page.Events = class Events extends Page.PageUtils {
 				// category
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-folder-open-outline">&nbsp;</i>Category:',
+						id: 'd_el_category',
 						content: this.getFormMenuSingle({
 							id: 'fe_el_category',
-							title: 'Select Category',
-							options: [ {id:'', title:'Any Category', class:'clr_plain'} ].concat( this.getCategoriesForMenu() ),
+							options: [ {id:'', title:config.ui.menu_bits.any_category, class:'clr_plain'} ].concat( this.getCategoriesForMenu() ),
 							value: args.category || '',
 							default_icon: 'folder-open-outline',
 							'data-shrinkwrap': 1
@@ -107,11 +104,10 @@ Page.Events = class Events extends Page.PageUtils {
 				// target
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-lan">&nbsp;</i>Target:',
+						id: 'd_el_target',
 						content: this.getFormMenuSingle({
 							id: 'fe_el_target',
-							title: 'Select Target',
-							options: [['', 'Any Target']].concat( target_items ),
+							options: [['', config.ui.menu_bits.any_target]].concat( target_items ),
 							value: args.target || '',
 							default_icon: 'server-network',
 							'data-shrinkwrap': 1
@@ -122,12 +118,11 @@ Page.Events = class Events extends Page.PageUtils {
 				// plugin
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-power-plug">&nbsp;</i>Plugin:',
+						id: 'd_el_plugin',
 						content: this.getFormMenuSingle({
 							id: 'fe_el_plugin',
-							title: 'Select Plugin',
-							options: [['', 'Any Plugin']].concat( event_plugins ).concat([ 
-								{ id: "_workflow", title: "Workflow", icon: "clipboard-flow-outline", group: "Special" }
+							options: [['', config.ui.menu_bits.any_plugin]].concat( event_plugins ).concat([ 
+								{ id: "_workflow", title: config.ui.labels.action_sources.workflow, icon: "clipboard-flow-outline", group: config.ui.menu_bits.special }
 							]),
 							value: args.plugin || '',
 							default_icon: 'power-plug-outline',
@@ -139,11 +134,9 @@ Page.Events = class Events extends Page.PageUtils {
 				// tags
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-tag-multiple-outline">&nbsp;</i>Tags:',
+						id: 'd_el_tags',
 						content: this.getFormMenuMulti({
 							id: 'fe_el_tags',
-							title: 'Select Tag',
-							placeholder: '(Any Tags)',
 							options: app.tags,
 							values: args.tags ? args.tags.split(/\,\s*/) : [],
 							default_icon: 'tag-outline',
@@ -155,30 +148,11 @@ Page.Events = class Events extends Page.PageUtils {
 				// trigger
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-rocket-launch-outline">&nbsp;</i>Trigger:',
+						id: 'd_el_trigger',
 						content: this.getFormMenuSingle({
 							id: 'fe_el_trigger',
-							title: 'Select Trigger',
-							options: [
-								['', 'Any Trigger'], 
-								{ id: 'manual', title: 'Manual', icon: 'run-fast' },
-								{ id: 'magic', title: 'Magic Link', icon: 'link-variant' },
-								{ id: 'schedule', title: 'Schedule', icon: 'update' },
-								{ id: 'single', title: "Single Shot", icon: 'alarm-check' },
-								{ id: 'interval', title: "Interval", icon: 'timer-sand' },
-								{ id: 'keyboard', title: "Keyboard", icon: 'keyboard-outline' },
-								{ id: 'startup', title: "Startup", icon: 'desktop-classic' },
-								{ id: 'activity', title: "Activity", icon: 'history' },
-								{ id: 'catchup', title: "Catch-Up", icon: 'calendar-refresh-outline', group: "Modifiers" },
-								{ id: 'nth', title: "Every Nth", icon: 'transit-skip' },
-								{ id: 'range', title: "Range", icon: 'calendar-range-outline' },
-								{ id: 'blackout', title: "Blackout", icon: 'circle' },
-								{ id: 'delay', title: "Delay", icon: 'chat-sleep-outline' },
-								{ id: 'precision', title: "Precision", icon: 'progress-clock' },
-								{ id: 'quiet', title: "Quiet", icon: 'volume-mute' },
-								{ id: 'plugin', title: "Plugin", icon: 'power-plug' }
-							].concat(
-								this.buildOptGroup( scheduler_plugins, "Trigger Plugins:", 'power-plug-outline', 'p_' )
+							options: config.ui.menus.event_filter_triggers.concat(
+								this.buildOptGroup( scheduler_plugins, config.ui.menu_bits.trigger_plugins, 'power-plug-outline', 'p_' )
 							),
 							value: args.trigger || '',
 							'data-shrinkwrap': 1
@@ -189,12 +163,11 @@ Page.Events = class Events extends Page.PageUtils {
 				// action
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-gesture-tap">&nbsp;</i>Action:',
+						id: 'd_el_action',
 						content: this.getFormMenuSingle({
 							id: 'fe_el_action',
-							title: 'Select Action',
-							options: [ ['', 'Any Action'] ].concat( config.ui.action_type_menu ).concat(
-								this.buildOptGroup( action_plugins, "Action Plugins:", 'power-plug-outline', 'p_' )
+							options: [ ['', config.ui.menu_bits.any_action] ].concat( config.ui.menus.action_type_menu ).concat(
+								this.buildOptGroup( action_plugins, config.ui.menu_bits.action_plugins, 'power-plug-outline', 'p_' )
 							),
 							value: args.action || '',
 							'data-shrinkwrap': 1
@@ -205,11 +178,10 @@ Page.Events = class Events extends Page.PageUtils {
 				// user
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-account">&nbsp;</i>Author:',
+						id: 'd_el_username',
 						content: this.getFormMenuSingle({
 							id: 'fe_el_username',
-							title: 'Select User',
-							options: [['', 'Any User']].concat( app.users.map( function(user) {
+							options: [['', config.ui.menu_bits.any_user]].concat( app.users.map( function(user) {
 								return { id: user.username, title: user.full_name, icon: user.icon || '' };
 							} ) ),
 							value: args.username || '',
@@ -224,9 +196,9 @@ Page.Events = class Events extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="search_buttons" style="padding:0">';
-			html += '<div id="btn_search_opts" class="button" onClick="$P().toggleSearchOpts()"><i>&nbsp;</i><span>Options<span></div>';
-			html += '<div id="btn_el_reset" class="button" style="display:none" onClick="$P().resetFilters()"><i class="mdi mdi-undo-variant">&nbsp;</i><span>Reset</span></div>';
-			html += '<div class="button primary" onClick="$P().applyTableFilters(true)"><i class="mdi mdi-magnify">&nbsp;</i><span>Search</span></div>';
+			html += '<div id="btn_search_opts" class="button" onClick="$P().toggleSearchOpts()"><i>&nbsp;</i><span>' + config.ui.buttons.options + '</span></div>';
+			html += '<div id="btn_el_reset" class="button" style="display:none" onClick="$P().resetFilters()"><i class="mdi mdi-undo-variant">&nbsp;</i><span>' + config.ui.buttons.reset + '</span></div>';
+			html += '<div class="button primary" onClick="$P().applyTableFilters(true)"><i class="mdi mdi-magnify">&nbsp;</i><span>' + config.ui.buttons.search + '</span></div>';
 		html += '</div>'; // search_buttons
 		
 		html += '</div>'; // box_content
@@ -301,19 +273,16 @@ Page.Events = class Events extends Page.PageUtils {
 		
 		html += '<div class="box" id="d_el_results">';
 		html += '<div class="box_title">';
-			html += (args.plugin == '_workflow') ? 'Workflow List' : 'Event List';
+			html += (args.plugin == '_workflow') ? config.ui.titles.workflow_list : config.ui.titles.event_list;
 		html += '</div>';
 		html += '<div class="box_content table">';
 		
 		// NOTE: Don't change these columns without also changing the responsive css column collapse rules in style.css
 		var table_opts = {
 			id: 't_events',
-			item_name: 'event',
 			sort_by: 'cat_sort',
 			sort_dir: 1,
 			filter: this.isRowVisible.bind(this),
-			column_ids: ['title', 'cat_sort', 'tag_sort', 'plug_sort', 'target_sort', 'timing_sort', 'modified', 'status_sort', '' ],
-			column_labels: ['Event Title', 'Category', 'Tags', 'Plugin', 'Targets', 'Triggers', 'Modified', 'Status', 'Actions']
 		};
 		
 		var last_item = null;
@@ -324,15 +293,15 @@ Page.Events = class Events extends Page.PageUtils {
 			var cat = cat_map[ item.category ] || { title: item.category };
 			
 			var actions = [];
-			if (app.hasPrivilege('run_jobs')) actions.push( `<button class="link" data-event="${item.id}" onClick="$P().do_run_event_from_list(this)"><b>Run</b></button>` );
-			if (app.hasPrivilege('edit_events')) actions.push( `<button class="link" data-event="${item.id}" onClick="$P().do_edit_event_from_list(this)"><b>Edit</b></button>` );
-			actions.push( `<button class="link" data-event="${item.id}" onClick="$P().go_hist_from_list(this)"><b>History</b></button>` );
+			if (app.hasPrivilege('run_jobs')) actions.push( `<button class="link" data-event="${item.id}" onClick="$P().do_run_event_from_list(this)"><b>${config.ui.links.run}</b></button>` );
+			if (app.hasPrivilege('edit_events')) actions.push( `<button class="link" data-event="${item.id}" onClick="$P().do_edit_event_from_list(this)"><b>${config.ui.links.edit}</b></button>` );
+			actions.push( `<button class="link" data-event="${item.id}" onClick="$P().go_hist_from_list(this)"><b>${config.ui.links.history}</b></button>` );
 			
 			var tds = [
 				'<span class="s_event_wrapper">' + self.getFormCheckbox({ checked: item.enabled, 'data-id':item.id, onChange: '$P().toggle_event_enabled(this)' }) + self.getNiceEvent(item, true) + '</span>',
 				self.getNiceCategory(item.category, true),
 				self.getNiceTagList(item.tags || [], true, ', '),
-				(item.plugin == '_workflow') ? '(Workflow)' : self.getNicePlugin(item.plugin, true),
+				(item.plugin == '_workflow') ? config.ui.labels.workflow_parens : self.getNicePlugin(item.plugin, true),
 				self.getNiceTargetList(item.targets, true),
 				item.timing_sort,
 				self.getRelativeDateTime(item.modified),
@@ -362,7 +331,7 @@ Page.Events = class Events extends Page.PageUtils {
 				
 				case 'plug_sort':
 					if (!last_item || (last_item.plug_sort != item.plug_sort)) {
-						var nice_sep = (item.plugin == '_workflow') ? '(Workflow)' : self.getNicePlugin(item.plugin, false);
+						var nice_sep = (item.plugin == '_workflow') ? config.ui.labels.workflow_parens : self.getNicePlugin(item.plugin, false);
 						tds.insertBefore = `<ul class="grid_row cat_sep"><div>${ nice_sep }</div></ul>`;
 					}
 				break;
@@ -381,13 +350,13 @@ Page.Events = class Events extends Page.PageUtils {
 		html += '</div>'; // box_content
 		
 		html += '<div class="box_buttons">';
-			html += '<div class="button tablet_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>Import File...</span></div>';
-			html += '<div class="button tablet_collapse secondary" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>Revision History...</span></div>';
+			html += '<div class="button tablet_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>' + config.ui.buttons.import_file + '</span></div>';
+			html += '<div class="button tablet_collapse secondary" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>' + config.ui.buttons.revision_history + '</span></div>';
 			if (this.args.plugin && (this.args.plugin == '_workflow')) {
-				html += '<div class="button phone_collapse default" id="btn_new" onClick="$P().go_new_workflow()"><i class="mdi mdi-clipboard-plus-outline">&nbsp;</i><span>New Workflow...</span></div>';
+				html += '<div class="button phone_collapse default" id="btn_new" onClick="$P().go_new_workflow()"><i class="mdi mdi-clipboard-plus-outline">&nbsp;</i><span>' + config.ui.buttons.new_workflow + '</span></div>';
 			}
 			else {
-				html += '<div class="button phone_collapse default" id="btn_new" onClick="$P().edit_event(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>New Event...</span></div>';
+				html += '<div class="button phone_collapse default" id="btn_new" onClick="$P().edit_event(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>' + config.ui.buttons.new_event + '</span></div>';
 			}
 		html += '</div>'; // box_buttons
 		
@@ -411,7 +380,7 @@ Page.Events = class Events extends Page.PageUtils {
 		
 		if (config.alt_to_toggle && !app.lastClick.altKey) {
 			$(elem).prop('checked', !$(elem).is(':checked'));
-			return app.showMessage('warning', "Accidental Click Protection: Please hold the Alt/Opt key to toggle this checkbox.", 8);
+			return app.showMessage('warning', 'alt_to_toggle', 8);
 		}
 		
 		item.enabled = !!$(elem).is(':checked');
@@ -422,7 +391,7 @@ Page.Events = class Events extends Page.PageUtils {
 			if (item.enabled) $(elem).closest('ul').removeClass('disabled');
 			else $(elem).closest('ul').addClass('disabled');
 			
-			app.showMessage('success', '&ldquo;' + item.title + "&rdquo; was " + (item.enabled ? 'enabled' : 'disabled') + ".");
+			app.showMessage('success', substitute(item.enabled ? config.ui.messages.event_enabled : config.ui.messages.event_disabled, { title: encode_entities(item.title) }));
 		} );
 	}
 	
@@ -457,11 +426,11 @@ Page.Events = class Events extends Page.PageUtils {
 			var job = app.activeJobs[job_id];
 			if (job.event == event.id) { num_jobs++; last_job_id = job.id; }
 		}
-		var nice_status = 'Idle';
+		var nice_status = config.ui.labels.idle;
 		var event_state = get_path( app.state, 'events/' + event.id );
 		
 		if (num_jobs) {
-			nice_status = '' + num_jobs + ' Active';
+			nice_status = substitute(config.ui.labels.event_active_jobs, { count: commify(num_jobs) });
 		}
 		else if (!num_jobs && event_state && event_state.last_job) {
 			var jargs = this.getJobResultArgs({ id: event_state.last_job, code: event_state.last_code, final: true });
@@ -627,7 +596,7 @@ Page.Events = class Events extends Page.PageUtils {
 	do_clone_from_list(idx) {
 		// make copy of event and jump over to new
 		var clone = deep_copy_object( this.events[idx] );
-		clone.title = "Copy of " + clone.title;
+		clone.title = substitute(config.ui.titles.copy_of, { title: clone.title });
 		delete clone.id;
 		delete clone.created;
 		delete clone.modified;
@@ -661,50 +630,51 @@ Page.Events = class Events extends Page.PageUtils {
 		// view event summary / stats / history
 		var html = '';
 		var event = this.event = find_object( app.events, { id: args.id } );
-		if (!event) return this.doFullPageError("Event not found: " + args.id);
+		if (!event) return this.doFullPageError(substitute(config.ui.errors.event_id_not_found, { id: encode_entities(String(args.id)) }));
 		
 		this.workflow = this.event.workflow || null;
 		
 		var is_workflow = (event.type == 'workflow');
 		var default_icon = is_workflow ? 'clipboard-flow-outline' : 'file-clock-outline';
 		var icon = event.icon || default_icon;
-		var edit_btn_text = is_workflow ? 'Edit Workflow...' : 'Edit Event...';
-		var thing = is_workflow ? 'Workflow' : 'Event';
+		var edit_btn_text = is_workflow ? config.ui.buttons.edit_workflow : config.ui.buttons.edit_event;
+		var edit_tooltip = is_workflow ? config.ui.tooltips.edit_workflow : config.ui.tooltips.edit_event;
+		var summary = config.ui.labels.event_summary;
 		
 		if (is_workflow) {
 			app.setHeaderNav([
-				{ icon: 'clipboard-flow-outline', loc: $('#tab_Workflows').attr('href'), title: 'Workflows' },
+				{ ...config.ui.nav.workflow_list, loc: $('#tab_Workflows').attr('href') },
 				{ icon: icon, title: event.title }
 			]);
 			app.highlightTab( 'Workflows' );
 		}
 		else {
 			app.setHeaderNav([
-				{ icon: 'calendar-clock', loc: $('#tab_Events').attr('href'), title: 'Events' },
+				{ ...config.ui.nav.events, loc: $('#tab_Events').attr('href') },
 				{ icon: icon, title: event.title }
 			]);
 			app.highlightTab( 'Events' );
 		}
 		
 		// app.setHeaderTitle( '<i class="mdi mdi-calendar-search">&nbsp;</i>Event Details' );
-		app.setWindowTitle( `Viewing ${thing} "${event.title}"` );
+		app.setWindowTitle( substitute(is_workflow ? config.ui.titles.view_workflow : config.ui.titles.view_event, { title: event.title }) );
 		
 		html += '<div class="box">';
 			html += '<div class="box_title">';
 				// html += '<i class="mdi mdi-' + icon + '">&nbsp;</i>' + event.title;
-				if (!event.enabled) html += `<span style="color:var(--red);">${thing} Disabled</span>`;
-				else html += `${thing} Summary`;
+				if (!event.enabled) html += `<span style="color:var(--red);">${is_workflow ? summary.workflow_disabled : summary.event_disabled}</span>`;
+				else html += is_workflow ? summary.workflow_summary : summary.event_summary;
 				
 				// html += '<div class="button right danger" onClick="$P().show_delete_event_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i>Delete...</div>';
 				if (app.hasPrivilege('edit_events')) {
-					html += '<div class="button default right phone_collapse" onClick="$P().do_edit_from_view()" title="' + edit_btn_text + '"><i class="mdi mdi-file-edit-outline">&nbsp;</i><span>' + edit_btn_text + '</span></div>';
+					html += '<div class="button default right phone_collapse" onClick="$P().do_edit_from_view()" title="' + encode_attrib_entities(edit_tooltip) + '"><i class="mdi mdi-file-edit-outline">&nbsp;</i><span>' + edit_btn_text + '</span></div>';
 				}
 				if (event.enabled && app.hasPrivilege('run_jobs')) {
-					html += '<div class="button right mobile_collapse" onClick="$P().do_run_current_event()" title="Run Now..." ><i class="mdi mdi-run-fast">&nbsp;</i><span>Run Now...</span></div>';
+					html += '<div class="button right mobile_collapse" onClick="$P().do_run_current_event()" title="' + encode_attrib_entities(config.ui.tooltips.run_now) + '" ><i class="mdi mdi-run-fast">&nbsp;</i><span>' + config.ui.buttons.run_now_dialog + '</span></div>';
 				}
 				
 				var is_fav = !!(app.user.favorites && app.user.favorites.events && app.user.favorites.events.includes(event.id));
-				html += '<div id="btn_ve_fav" class="button right mobile_collapse mobile_hide pink ' + (is_fav ? 'favorite' : '') + '" onClick="$P().do_toggle_favorite()" title="Toggle Favorite"><i class="mdi mdi-'+(is_fav ? 'heart' : 'heart-plus-outline')+'">&nbsp;</i><span>Favorite</span></div>';
+				html += '<div id="btn_ve_fav" class="button right mobile_collapse mobile_hide pink ' + (is_fav ? 'favorite' : '') + '" onClick="$P().do_toggle_favorite()" title="' + encode_attrib_entities(config.ui.tooltips.toggle_favorite) + '"><i class="mdi mdi-'+(is_fav ? 'heart' : 'heart-plus-outline')+'">&nbsp;</i><span>' + config.ui.buttons.favorite + '</span></div>';
 				
 				html += '<div class="clear"></div>';
 			html += '</div>'; // title
@@ -714,85 +684,85 @@ Page.Events = class Events extends Page.PageUtils {
 					
 					// row 1
 					html += '<div>';
-						html += `<div class="info_label">Event ID</div>`;
+						html += `<div class="info_label">${summary.id}</div>`;
 						html += '<div class="info_value monospace">' + this.getNiceCopyableID(event.id) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += `<div class="info_label">Event Title</div>`;
+						html += `<div class="info_label">${summary.title}</div>`;
 						html += '<div class="info_value">' + this.getNiceEvent(event) + '</div>';
 					html += '</div>';
 				
 					html += '<div>';
-						html += '<div class="info_label">Category</div>';
+						html += '<div class="info_label">' + summary.category + '</div>';
 						html += '<div class="info_value">' + this.getNiceCategory(event.category, true) + '</div>';
 					html += '</div>';
 				
 					html += '<div>';
-						html += '<div class="info_label">Tags</div>';
+						html += '<div class="info_label">' + summary.tags + '</div>';
 						html += '<div class="info_value">' + this.getNiceTagList(event.tags, true, ', ') + '</div>';
 					html += '</div>';
 					
 					// row 2
 					html += '<div>';
-						html += '<div class="info_label">Author</div>';
+						html += '<div class="info_label">' + config.ui.labels.author + '</div>';
 						html += '<div class="info_value">' + this.getNiceUser(event.username, true) + '</div>';
 					html += '</div>';
 				
 					html += '<div>';
-						html += '<div class="info_label">Plugin</div>';
+						html += '<div class="info_label">' + config.ui.labels.plugin + '</div>';
 						html += '<div class="info_value">' + this.getNicePlugin(event.plugin, true) + '</div>';
 					html += '</div>';
 				
 					html += '<div>';
-						html += '<div class="info_label">Targets</div>';
+						html += '<div class="info_label">' + summary.targets + '</div>';
 						html += '<div class="info_value">' + this.getNiceTargetList(event.targets, true) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Algorithm</div>';
+						html += '<div class="info_label">' + summary.algorithm + '</div>';
 						html += '<div class="info_value">' + this.getNiceAlgo(event.algo) + '</div>';
 					html += '</div>';
 					
 					// row 3
 					html += '<div>';
-						html += '<div class="info_label">Avg Elapsed</div>';
+						html += '<div class="info_label">' + summary.avg_elapsed + '</div>';
 						html += '<div class="info_value" id="d_ve_avg_elapsed">...</div>';
 					html += '</div>';
 				
 					html += '<div>';
-						html += '<div class="info_label">Avg CPU</div>';
+						html += '<div class="info_label">' + summary.avg_cpu + '</div>';
 						html += '<div class="info_value" id="d_ve_avg_cpu">...</div>';
 					html += '</div>';
 				
 					html += '<div>';
-						html += '<div class="info_label">Avg Mem</div>';
+						html += '<div class="info_label">' + summary.avg_mem + '</div>';
 						html += '<div class="info_value" id="d_ve_avg_mem">...</div>';
 					html += '</div>';
 				
 					html += '<div>';
-						html += '<div class="info_label">Avg Log Size</div>';
+						html += '<div class="info_label">' + summary.avg_log_size + '</div>';
 						html += '<div class="info_value" id="d_ve_log_size">...</div>';
 					html += '</div>';
 					
 					// row 4
 					html += '<div>';
-						html += '<div class="info_label">Success Rate</div>';
+						html += '<div class="info_label">' + summary.success_rate + '</div>';
 						html += '<div class="info_value" id="d_ve_success_rate">...</div>';
 					html += '</div>';
 				
 					html += '<div>';
-						html += '<div class="info_label">Last Result</div>';
+						html += '<div class="info_label">' + summary.last_result + '</div>';
 						html += '<div class="info_value" id="d_ve_last_result">...</div>';
 					html += '</div>';
 				
 					html += '<div>';
-						html += '<div class="info_label">Last Run</div>';
+						html += '<div class="info_label">' + summary.last_run + '</div>';
 						html += '<div class="info_value" id="d_ve_last_run">...</div>';
 					html += '</div>';
 				
 					html += '<div>';
-						html += '<div class="info_label">Next Run</div>';
+						html += '<div class="info_label">' + summary.next_run + '</div>';
 						html += '<div class="info_value" id="d_ve_next_run">...</div>';
 					html += '</div>';
 					
@@ -800,7 +770,7 @@ Page.Events = class Events extends Page.PageUtils {
 				
 				if (event.notes) {
 					html += '<div class="summary_grid" style="grid-template-columns: 1fr; margin-top:30px;"><div>';
-					html += `<div class="info_label">${thing} Notes</div>`;
+					html += `<div class="info_label">${is_workflow ? summary.workflow_notes : summary.event_notes}</div>`;
 					// Notes may contain literal comparisons or code, so preserve their text.
 					html += '<div class="info_value overflow" style="font-weight:normal; line-height:16px;">' + encode_entities(event.notes).replace(/\n/g, '<br>') + '</div>';
 					html += '</div></div>';
@@ -822,15 +792,15 @@ Page.Events = class Events extends Page.PageUtils {
 			html += '<div class="wf_container preview" id="d_wf_container" style="height:50vh; min-height:400px;">';
 			
 			html += `<div class="wf_grid_header">
-				<div class="wf_title left"><i class="mdi mdi-clipboard-flow-outline">&nbsp;</i>Workflow Map</div>
-				<div class="button secondary right" onClick="$P().goEditWorkflow()"><i class="mdi mdi-clipboard-edit-outline">&nbsp;</i>Edit...</div>
+				<div class="wf_title left"><i class="mdi mdi-clipboard-flow-outline">&nbsp;</i>${config.ui.titles.workflow_map}</div>
+				<div class="button secondary right" onClick="$P().goEditWorkflow()"><i class="mdi mdi-clipboard-edit-outline">&nbsp;</i>${config.ui.buttons.edit_workflow_map}</div>
 				<div class="clear"></div>
 			</div>`;
 			
 			html += `<div class="wf_grid_footer">
-				<div class="button icon left" onClick="$P().wfZoomAuto()" title="Zoom to fit"><i class="mdi mdi-home"></i></div>
-				<div class="button icon left" id="d_btn_wf_zoom_out" onClick="$P().wfZoomOut()" title="Zoom out"><i class="mdi mdi-magnify-minus"></i></div>
-				<div class="button icon left" id="d_btn_wf_zoom_in" onClick="$P().wfZoomIn()" title="Zoom in"><i class="mdi mdi-magnify-plus"></i></div>
+				<div class="button icon left" onClick="$P().wfZoomAuto()" title="${encode_attrib_entities(config.ui.tooltips.wf_zoom_auto)}"><i class="mdi mdi-home"></i></div>
+				<div class="button icon left" id="d_btn_wf_zoom_out" onClick="$P().wfZoomOut()" title="${encode_attrib_entities(config.ui.tooltips.wf_zoom_out)}"><i class="mdi mdi-magnify-minus"></i></div>
+				<div class="button icon left" id="d_btn_wf_zoom_in" onClick="$P().wfZoomIn()" title="${encode_attrib_entities(config.ui.tooltips.wf_zoom_in)}"><i class="mdi mdi-magnify-plus"></i></div>
 				<div class="wf_zoom_msg left tablet_hide"></div>
 				<div class="clear"></div>
 			</div>`;
@@ -853,7 +823,7 @@ Page.Events = class Events extends Page.PageUtils {
 		// active jobs
 		html += '<div class="box" id="d_ve_active">';
 			html += '<div class="box_title">';
-				html += '<span>Active Jobs</span>';
+				html += '<span>' + config.ui.titles.active_jobs + '</span>';
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -863,8 +833,8 @@ Page.Events = class Events extends Page.PageUtils {
 		// queued jobs
 		html += '<div class="box" id="d_ve_queued" style="display:none">';
 			html += '<div class="box_title">';
-				html += '<span>Queued Jobs</span>';
-				html += '<div class="button right danger" onClick="$P().do_flush_queue()"><i class="mdi mdi-trash-can-outline">&nbsp;</i>Flush Queue</div>';
+				html += '<span>' + config.ui.titles.queued_jobs + '</span>';
+				html += '<div class="button right danger" onClick="$P().do_flush_queue()"><i class="mdi mdi-trash-can-outline">&nbsp;</i>' + config.ui.buttons.flush_queue + '</div>';
 			html += '</div>';
 			html += '<div class="box_content table">';
 				// html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -877,14 +847,13 @@ Page.Events = class Events extends Page.PageUtils {
 				
 				html += '<div class="box_title_widget" style="overflow:visible; min-width:120px; max-width:200px; font-size:13px;">' + this.getFormMenuSingle({
 					id: 'fe_ve_filter',
-					title: 'Filter job list',
 					options: this.buildJobFilterOpts(),
 					value: args.filter || '',
 					onChange: '$P().applyHistoryFilters()',
 					'data-shrinkwrap': 1
 				}) + '</div>';
 				
-				html += '<span>Completed Jobs</span>';
+				html += '<span>' + config.ui.titles.completed_jobs + '</span>';
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -909,7 +878,7 @@ Page.Events = class Events extends Page.PageUtils {
 		// job day graph
 		html += '<div class="box" id="d_job_day_graph" style="display:none">';
 			html += '<div class="box_title">';
-				html += '<span>Job History Day Graph</span>';
+				html += '<span>' + config.ui.titles.job_history_day_graph + '</span>';
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -919,7 +888,7 @@ Page.Events = class Events extends Page.PageUtils {
 		// upcoming jobs
 		html += '<div class="box" id="d_upcoming_jobs">';
 			html += '<div class="box_title">';
-				html += 'Upcoming Jobs';
+				html += config.ui.titles.upcoming_jobs;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -929,7 +898,7 @@ Page.Events = class Events extends Page.PageUtils {
 		// revision history
 		html += '<div class="box" id="d_ve_revisions">';
 			html += '<div class="box_title">';
-				html += 'Revision History';
+				html += config.ui.titles.revision_history;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -968,12 +937,12 @@ Page.Events = class Events extends Page.PageUtils {
 		app.api.post( 'app/user_settings', { favorites: user.favorites }, function(resp) {
 			if (is_fav_idx == -1) {
 				// added fav
-				app.showMessage('info', "The event has been added to your favorites." + ((user.favorites.events.length == 1) ? ' You can view these on the Dashboard.' : ''), 8, 'Dashboard');
+				app.showMessage('info', (user.favorites.events.length == 1) ? 'event_first_favorite_added' : 'event_favorite_added', 8, 'Dashboard');
 				self.div.find('#btn_ve_fav').addClass('favorite').find('i.mdi').removeClass('mdi-heart-plus-outline').addClass('mdi-heart');
 			}
 			else {
 				// removed fav
-				app.showMessage('info', "The event has been removed from your favorites.");
+				app.showMessage('info', 'event_favorite_removed');
 				self.div.find('#btn_ve_fav').removeClass('favorite').find('i.mdi').removeClass('mdi-heart').addClass('mdi-heart-plus-outline');
 			}
 		});
@@ -988,19 +957,16 @@ Page.Events = class Events extends Page.PageUtils {
 		// get trigger details in compact table (read-only)
 		var self = this;
 		var html = '';
-		var cols = ['Description', 'Type'];
 		
-		html += '<div class="box_unit_title">Triggers</div>';
+		html += '<div class="box_unit_title">' + config.ui.titles.triggers + '</div>';
 		
 		// custom sort, and only enabled ones
 		var rows = this.getSortedTriggers().filter( function(trigger) { return trigger.enabled; } );
 		
 		var targs = {
+			id: 't_ve_triggers',
 			rows: rows,
-			cols: cols,
-			data_type: 'item',
 			class: 'data_grid scroll scroll_shadows',
-			empty_msg: "(Disabled)",
 			grid_template_columns: 'auto auto'
 		};
 		
@@ -1024,14 +990,12 @@ Page.Events = class Events extends Page.PageUtils {
 		var self = this;
 		var html = '';
 		var rows = this.event.actions.filter( function(action) { return action.enabled; } );
-		var cols = ['Condition', 'Type', 'Description'];
 		
-		html += '<div class="box_unit_title">Job Actions</div>';
+		html += '<div class="box_unit_title">' + config.ui.titles.job_actions + '</div>';
 		
 		var targs = {
+			id: 't_ve_actions',
 			rows: rows,
-			cols: cols,
-			data_type: 'action',
 			class: 'data_grid scroll scroll_shadows',
 			grid_template_columns: 'auto auto auto'
 		};
@@ -1053,7 +1017,7 @@ Page.Events = class Events extends Page.PageUtils {
 			var disp_cond_icon = disp.condition.icon;
 			if (item.source == 'category') disp_cond_icon = 'lock-outline';
 			else if (item.source == 'universal') disp_cond_icon = 'lock';
-			var tooltip = item.source ? `title="(Inherited from ${item.source})"` : '';
+			var tooltip = item.source ? `title="${encode_attrib_entities(config.ui.tooltips.workflow_preview['inherited_' + item.source])}"` : '';
 			
 			var tds = [
 				'<div class="td_big nowrap" ' + tooltip + '><i class="mdi mdi-' + disp_cond_icon + '"></i>' + disp.condition.title + '</div>',
@@ -1075,14 +1039,12 @@ Page.Events = class Events extends Page.PageUtils {
 		var self = this;
 		var html = '';
 		var rows = this.event.limits.filter( function(limit) { return limit.enabled; } );
-		var cols = ['Limit', 'Description'];
 		
-		html += '<div class="box_unit_title">Resource Limits</div>';
+		html += '<div class="box_unit_title">' + config.ui.titles.resource_limits + '</div>';
 		
 		var targs = {
+			id: 't_ve_limits',
 			rows: rows,
-			cols: cols,
-			data_type: 'limit',
 			class: 'data_grid scroll scroll_shadows',
 			grid_template_columns: 'auto auto'
 		};
@@ -1103,7 +1065,7 @@ Page.Events = class Events extends Page.PageUtils {
 			var { nice_title, nice_desc, icon } = self.getResLimitDisplayArgs(item);
 			if (item.source == 'category') icon = 'lock-outline';
 			else if (item.source == 'universal') icon = 'lock';
-			var tooltip = item.source ? `title="(Inherited from ${item.source})"` : '';
+			var tooltip = item.source ? `title="${encode_attrib_entities(config.ui.tooltips.workflow_preview['inherited_' + item.source])}"` : '';
 			
 			var tds = [
 				'<div class="td_big nowrap" ' + tooltip + '><i class="mdi mdi-' + icon + '"></i>' + nice_title + '</div>',
@@ -1135,10 +1097,10 @@ Page.Events = class Events extends Page.PageUtils {
 		delete event.revision;
 		
 		this.editCodeAuto({
-			title: this.event.workflow ? 'Edit Workflow JSON' : 'Edit Event JSON', 
+			title: this.event.workflow ? config.ui.titles.edit_workflow_json : config.ui.titles.edit_event_json, 
 			code: JSON.stringify(event, null, "\t"), 
 			format: 'json',
-			button: ['floppy', 'Save Changes'],
+			button: ['floppy', config.ui.buttons.save_changes],
 			no_hide: true,
 			
 			callback: function(new_value) {
@@ -1149,7 +1111,7 @@ Page.Events = class Events extends Page.PageUtils {
 				
 				self.saving = true;
 				
-				Dialog.showProgress( 1.0, new_event.workflow ? "Saving Workflow..." : "Saving Event..." );
+				Dialog.showProgress( 1.0, new_event.workflow ? 'wf_edit_save' : 'save_event' );
 				app.api.post( 'app/update_event', new_event, self.quick_save_event_finish.bind(self), self.save_event_error.bind(self) );
 			}
 		});
@@ -1171,19 +1133,19 @@ Page.Events = class Events extends Page.PageUtils {
 		var idx = find_object_idx( app.events, { id: this.event.id } );
 		if (idx > -1) app.events[idx] = this.event;
 		
-		app.showMessage('success', "The " + (this.workflow ? 'workflow' : 'event') + " was saved successfully.");
+		app.showMessage('success', this.workflow ? 'wf_edit_save' : 'event_saved');
 		this.gosub_view(this.args);
 	}
 	
 	do_flush_queue() {
 		// flush job queue after confirmation
 		var self = this;
-		var msg = 'Are you sure you want to flush the job queue for the current event?  All pending jobs will be silently deleted without triggering completion actions.';
+		var msg = config.ui.messages.event_flush_queue_confirm;
 		
-		Dialog.confirmDanger( 'Flush Job Queue', msg, ['trash-can', 'Flush'], function(result) {
+		Dialog.confirmDanger( 'flush_job_queue', msg, ['trash-can', config.ui.buttons.flush], function(result) {
 			if (!result) return;
 			app.clearError();
-			Dialog.showProgress( 1.0, "Flushing Queue..." );
+			Dialog.showProgress( 1.0, 'flush_queue' );
 			
 			// reset pagination -- WS broadcast will trigger a table redraw
 			self.queueOffset = 0;
@@ -1191,7 +1153,7 @@ Page.Events = class Events extends Page.PageUtils {
 			app.api.post( 'app/flush_event_queue', { id: self.event.id }, function(resp) {
 				app.cacheBust = hires_time_now();
 				Dialog.hideProgress();
-				app.showMessage('success', "The job queue was successfully flushed.");
+				app.showMessage('success', 'queue_flushed');
 				if (!self.active) return; // sanity
 			} ); // api.post
 		} ); // confirm
@@ -1230,9 +1192,8 @@ Page.Events = class Events extends Page.PageUtils {
 		}
 		
 		var grid_args = {
+			id: 't_ve_queued_jobs',
 			resp: resp,
-			cols: ['Job ID', 'State', 'Source', 'Target', 'Queued', 'Elapsed', 'Actions'],
-			data_type: 'job',
 			offset: this.queueOffset,
 			limit: this.args.limit,
 			class: 'data_grid job_queue_grid',
@@ -1247,7 +1208,7 @@ Page.Events = class Events extends Page.PageUtils {
 				self.getNiceTargetList(job.targets),
 				self.getShortDateTime( job.started ),
 				'<div id="d_ve_jt_elapsed_' + job.id + '">' + self.getNiceJobElapsedTime(job, true) + '</div>',
-				'<button class="link danger" onClick="$P().doAbortJob(\'' + job.id + '\')"><b>Abort Job</b></button>'
+				'<button class="link danger" onClick="$P().doAbortJob(\'' + job.id + '\')"><b>' + config.ui.links.abort_job + '</b></button>'
 			];
 		} );
 		
@@ -1280,14 +1241,12 @@ Page.Events = class Events extends Page.PageUtils {
 		};
 		
 		var grid_args = {
+			id: 't_ve_active_jobs',
 			resp: resp,
-			cols: ['Job ID', 'Server', 'State', 'Elapsed', 'Progress', 'Remaining', 'Actions'],
-			data_type: 'job',
 			offset: this.activeOffset,
 			limit: this.args.limit,
 			class: 'data_grid ve_active_grid',
 			pagination_link: '$P().jobActiveNav',
-			empty_msg: 'No active jobs found.'
 		};
 		
 		html += this.getPaginatedGrid( grid_args, function(job, idx) {
@@ -1301,7 +1260,7 @@ Page.Events = class Events extends Page.PageUtils {
 				'<div id="d_ve_jt_progress_' + job.id + '">' + self.getNiceJobProgressBar(job) + '</div>',
 				'<div id="d_ve_jt_remaining_' + job.id + '">' + self.getNiceJobRemainingTime(job, false) + '</div>',
 				
-				'<button class="link danger" onClick="$P().doAbortJob(\'' + job.id + '\')"><b>Abort Job</b></button>'
+				'<button class="link danger" onClick="$P().doAbortJob(\'' + job.id + '\')"><b>' + config.ui.links.abort_job + '</b></button>'
 			];
 		} );
 		
@@ -1311,14 +1270,14 @@ Page.Events = class Events extends Page.PageUtils {
 	doAbortJob(id) {
 		// abort job, clicked from active or queued tables
 		// overriding this function here so queued jobs can be aborted
-		Dialog.confirmDanger( 'Abort Job', "Are you sure you want to abort the job &ldquo;<b>" + id + "</b>&rdquo;?", ['alert-decagram', 'Abort'], function(result) {
+		Dialog.confirmDanger( 'abort_job', substitute(config.ui.messages.abort_job_confirm, { job: encode_entities(id) }), ['alert-decagram', config.ui.buttons.abort], function(result) {
 			if (!result) return;
 			app.clearError();
-			Dialog.showProgress( 1.0, "Aborting Job..." );
+			Dialog.showProgress( 1.0, 'abort_job' );
 			
 			app.api.post( 'app/abort_job', { id: id }, function(resp) {
 				Dialog.hideProgress();
-				app.showMessage('success', config.ui.messages.job_aborted);
+				app.showMessage('success', 'job_aborted');
 			} ); // api.post
 		} ); // confirm
 	}
@@ -1427,9 +1386,8 @@ Page.Events = class Events extends Page.PageUtils {
 		this.jobs = resp.rows;
 		
 		var grid_args = {
+			id: 't_server_job_history',
 			resp: resp,
-			cols: ['Job ID', 'Server', 'Source', 'Started', 'Elapsed', 'Avg CPU/Mem', 'Result'],
-			data_type: 'job',
 			offset: this.args.offset || 0,
 			limit: this.args.limit,
 			class: 'data_grid job_history_grid',
@@ -1499,7 +1457,7 @@ Page.Events = class Events extends Page.PageUtils {
 			}
 		}
 		else {
-			this.div.find('#d_ve_avg_elapsed, #d_ve_avg_cpu, #d_ve_avg_mem, #d_ve_log_size, #d_ve_success_rate, #d_ve_last_result, #d_ve_last_run').html( 'n/a' );
+			this.div.find('#d_ve_avg_elapsed, #d_ve_avg_cpu, #d_ve_avg_mem, #d_ve_log_size, #d_ve_success_rate, #d_ve_last_result, #d_ve_last_run').html( config.ui.labels.not_available );
 		}
 		
 		// populate graphs (which follow the current history table pagination)
@@ -1512,7 +1470,7 @@ Page.Events = class Events extends Page.PageUtils {
 		
 		this.charts.perf = this.createChart({
 			"canvas": '#c_ve_perf',
-			"title": "Performance History",
+			"title": config.ui.titles.performance_history,
 			"dataType": "seconds",
 			// "dataSuffix": " sec"
 			"_allow_zoom": true
@@ -1520,7 +1478,7 @@ Page.Events = class Events extends Page.PageUtils {
 		
 		this.charts.cpu = this.createChart({
 			"canvas": '#c_ve_cpu',
-			"title": "CPU History",
+			"title": config.ui.titles.cpu_history,
 			"dataType": "integer",
 			"dataSuffix": "%",
 			"_allow_zoom": true
@@ -1528,7 +1486,7 @@ Page.Events = class Events extends Page.PageUtils {
 		
 		this.charts.mem = this.createChart({
 			"canvas": '#c_ve_mem',
-			"title": "Memory History",
+			"title": config.ui.titles.memory_history,
 			"dataType": "bytes",
 			"dataSuffix": "",
 			"_allow_zoom": true
@@ -1536,17 +1494,17 @@ Page.Events = class Events extends Page.PageUtils {
 		
 		this.charts.disk = this.createChart({
 			"canvas": '#c_ve_disk',
-			"title": "I/O History",
+			"title": config.ui.titles.io_history,
 			"dataType": "bytes",
-			"dataSuffix": "/sec",
+			"dataSuffix": config.ui.labels.per_second_suffix,
 			"_allow_zoom": true
 		});
 		
 		this.charts.net = this.createChart({
 			"canvas": '#c_ve_net',
-			"title": "Network History",
+			"title": config.ui.titles.network_history,
 			"dataType": "bytes",
-			"dataSuffix": "/sec",
+			"dataSuffix": config.ui.labels.per_second_suffix,
 			"_allow_zoom": true
 		});
 		
@@ -1672,16 +1630,16 @@ Page.Events = class Events extends Page.PageUtils {
 		this.charts.perf.addLayers( perf_layers );
 		
 		this.charts.cpu.layers = [];
-		this.charts.cpu.addLayer({ title: "CPU Usage", data: cpu_data, color: app.colors[0] });
+		this.charts.cpu.addLayer({ title: config.ui.labels.chart_cpu_usage, data: cpu_data, color: app.colors[0] });
 		
 		this.charts.mem.layers = [];
-		this.charts.mem.addLayer({ title: "Memory Usage", data: mem_data, color: app.colors[1] });
+		this.charts.mem.addLayer({ title: config.ui.labels.chart_memory_usage, data: mem_data, color: app.colors[1] });
 		
 		this.charts.disk.layers = [];
-		this.charts.disk.addLayer({ title: "I/O Usage", data: disk_data, color: app.colors[2] });
+		this.charts.disk.addLayer({ title: config.ui.labels.chart_io_usage, data: disk_data, color: app.colors[2] });
 		
 		this.charts.net.layers = [];
-		this.charts.net.addLayer({ title: "Network Usage", data: net_data, color: app.colors[3] });
+		this.charts.net.addLayer({ title: config.ui.labels.chart_network_usage, data: net_data, color: app.colors[3] });
 		
 		this.div.find('#d_ve_graphs').show();
 		ChartManager.check();
@@ -1699,7 +1657,7 @@ Page.Events = class Events extends Page.PageUtils {
 		// (this hook is fired by renderUpcomingJobs)
 		if (!this.upcomingOffset) {
 			// show next run in summary header
-			var html = 'n/a';
+			var html = config.ui.labels.not_available;
 			var job = this.upcomingJobs[0];
 			
 			if (job) {
@@ -1755,9 +1713,8 @@ Page.Events = class Events extends Page.PageUtils {
 		if (resp.rows.length > config.alt_items_per_page) resp.rows.pop();
 		
 		var grid_args = {
+			id: 't_revision_history',
 			resp: resp,
-			cols: ['Revision', 'Description', 'User', 'Date/Time', 'Actions'],
-			data_type: 'item',
 			offset: this.revisionOffset || 0,
 			limit: config.alt_items_per_page,
 			class: 'data_grid event_revision_grid',
@@ -1782,17 +1739,17 @@ Page.Events = class Events extends Page.PageUtils {
 			var desc = item.description;
 			var actions = [];
 			var click = '';
-			var nice_rev = 'n/a';
+			var nice_rev = config.ui.labels.not_available;
 			
 			// description template
 			var template = config.ui.activity_descriptions[item.action];
 			if (template) desc = substitute(template, item, false);
-			else if (!desc) desc = '(No description provided)';
+			else if (!desc) desc = config.ui.labels.no_description;
 			item._desc = desc;
 			
 			if (item.event) {
 				click = `$P().showActionReport(${idx})`;
-				actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+				actions.push(`<button class="link" onClick="${click}"><b>${config.ui.links.details}</b></button>`);
 			}
 			
 			if (click) {
@@ -1824,22 +1781,21 @@ Page.Events = class Events extends Page.PageUtils {
 	showActionReport(idx) {
 		// pop dialog for any action
 		var item = this.revisions[idx];
-		var template = config.ui.activity_descriptions[item.action];
+		var report = config.ui.labels.revision_report;
 		var is_cur_rev = (item.event.revision === this.event.revision);
 		
-		// massage a title out of description template (ugh)
-		var title = template.replace(/\:\s+.+$/, '').replace(/\s+\(.+$/, '');
-		var btn = '<div class="button secondary" onClick="$P().exportRevision(' + idx + ')"><i class="mdi mdi-cloud-download-outline">&nbsp;</i>Export...</div>' + 
-			'<div class="button danger" onClick="$P().prepRollback(' + idx + ')"><i class="mdi mdi-undo-variant">&nbsp;</i>Rollback...</div>';
+		var title = config.ui.activity_titles[item.action] || config.ui.titles.revision_details;
+		var btn = '<div class="button secondary" onClick="$P().exportRevision(' + idx + ')"><i class="mdi mdi-cloud-download-outline">&nbsp;</i>' + config.ui.buttons.export + '</div>' + 
+			'<div class="button danger" onClick="$P().prepRollback(' + idx + ')"><i class="mdi mdi-undo-variant">&nbsp;</i>' + config.ui.buttons.rollback + '</div>';
 		if (is_cur_rev) btn = '&nbsp;';
 		var md = '';
 		
 		// summary
-		md += "### Summary\n\n";
-		md += '- **Description:** <i class="mdi mdi-' + item._type.icon + '"></i>' + item._desc + "\n";
-		md += '- **Date/Time:** ' + this.getRelativeDateTime(item.epoch).replace(/\&nbsp\;/g, '') + "\n";
-		md += '- **User:** ' + this.getNiceUser(item.username, true) + "\n";
-		md += '- **Revision:** <i class="mdi mdi-file-compare"></i>' + (item.event.revision || 'n/a') + (is_cur_rev ? ' (Current)' : '') + "\n";
+		md += `### ${report.summary}\n\n`;
+		md += '- **' + report.description + '** <i class="mdi mdi-' + item._type.icon + '"></i>' + item._desc + "\n";
+		md += '- **' + report.date_time + '** ' + this.getRelativeDateTime(item.epoch).replace(/\&nbsp\;/g, '') + "\n";
+		md += '- **' + report.user + '** ' + this.getNiceUser(item.username, true) + "\n";
+		md += '- **' + report.revision + '** <i class="mdi mdi-file-compare"></i>' + (item.event.revision || config.ui.labels.not_available) + (is_cur_rev ? ' ' + report.current : '') + "\n";
 		
 		// diff
 		if (this.revisions[idx + 1] && this.revisions[idx + 1].event) {
@@ -1851,13 +1807,13 @@ Page.Events = class Events extends Page.PageUtils {
 			delete new_event.revision;
 			delete new_event.modified;
 			
-			var diff_html = this.getDiffHTML( old_event, new_event ) || '(No changes)';
-			md += "\n### Diff to Previous\n\n";
+			var diff_html = this.getDiffHTML( old_event, new_event ) || config.ui.labels.no_changes_parens;
+			md += `\n### ${report.diff_to_previous}\n\n`;
 			md += '<div class="diff_content">' + diff_html + '</div>' + "\n";
 		}
 		
 		// the thing itself
-		md += "\n### Event JSON\n\n";
+		md += `\n### ${config.ui.labels.event_json}\n\n`;
 		md += '```json' + "\n";
 		md += JSON.stringify( item.event, null, "\t" ) + "\n";
 		md += '```' + "\n";
@@ -1889,7 +1845,7 @@ Page.Events = class Events extends Page.PageUtils {
 		CodeEditor.hide();
 		Dialog.hide();
 		
-		this.do_export( item.event, "Export Revision #" + item.event.revision );
+		this.do_export( item.event, substitute(config.ui.titles.export_revision, { revision: item.event.revision }) );
 	}
 	
 	go_history() {
@@ -1899,10 +1855,10 @@ Page.Events = class Events extends Page.PageUtils {
 	gosub_history(args) {
 		// show revision history sub-page
 		app.setHeaderNav([
-			{ icon: 'calendar-clock', loc: '#Events?sub=list', title: 'Events' },
-			{ icon: 'history', title: "Revision History" }
+			'events',
+			'event_revision_history'
 		]);
-		app.setWindowTitle( "Event Revision History" );
+		app.setWindowTitle(config.ui.titles.event_revision_history);
 		
 		var event = find_object( app.events, { id: this.args.id } ) || {};
 		
@@ -1911,9 +1867,9 @@ Page.Events = class Events extends Page.PageUtils {
 			itemKey: 'event',
 			editPageID: event.workflow ? 'Workflows' : 'Events',
 			itemMenu: {
-				label: '<i class="icon mdi mdi-calendar-clock">&nbsp;</i>Event:',
-				title: 'Select Event',
-				options: [['', 'Any Event']].concat( this.getCategorizedEvents() ),
+				label: config.ui.pages.Events.revision_event_menu.label,
+				title: config.ui.pages.Events.revision_event_menu.title,
+				options: [['', config.ui.menu_bits.any_event]].concat( this.getCategorizedEvents() ),
 				default_icon: 'file-clock-outline'
 			}
 		});
@@ -1924,25 +1880,25 @@ Page.Events = class Events extends Page.PageUtils {
 		var html = '';
 		
 		app.setHeaderNav([
-			{ icon: 'calendar-clock', loc: '#Events?sub=list', title: 'Events' },
-			{ icon: 'file-edit-outline', title: "New Event" }
+			'events',
+			'new_event'
 		]);
 		
 		// app.setHeaderTitle( '<i class="mdi mdi-calendar-plus">&nbsp;</i>New Event' );
-		app.setWindowTitle( "New Event" );
+		app.setWindowTitle('new_event');
 		app.highlightTab( 'NewEvent' );
 		
 		html += '<div class="box" style="overflow:hidden">';
 		html += '<div class="box_title">';
-			html += 'New Event';
-			html += '<div class="box_subtitle"><a href="#Events?sub=list">&laquo; Back to Event List</a></div>';
+			html += config.ui.titles.new_event;
+			html += '<div class="box_subtitle"><a href="#Events?sub=list">' + config.ui.links.back_to_events + '</a></div>';
 		html += '</div>';
 		html += '<div class="box_content">';
 		
 		if (this.clone) {
 			this.event = this.clone;
 			delete this.clone;
-			app.showMessage('info', "The event has been cloned as an unsaved draft.", 8);
+			app.showMessage('info', 'event_clone_draft', 8);
 		}
 		else {
 			this.event = deep_copy_object( app.config.new_event_template );
@@ -1952,14 +1908,14 @@ Page.Events = class Events extends Page.PageUtils {
 			
 			if (!this.event.category) {
 				if (find_object(app.categories, { id: 'general' })) this.event.category = 'general';
-				else if (!app.categories.length) return this.doFullPageError("You must define at least one category to add events.");
+				else if (!app.categories.length) return this.doFullPageError(config.ui.errors.new_event_no_categories);
 				else this.event.category = app.categories[0].id;
 			}
 			
 			if (!this.event.plugin) {
 				var event_plugins = app.plugins.filter( function(plugin) { return plugin.type == 'event'; } );
 				if (find_object(event_plugins, { id: 'shellplug' })) this.event.plugin = 'shellplug';
-				else if (!event_plugins.length) return this.doFullPageError("You must create at least one Plugin to add events.");
+				else if (!event_plugins.length) return this.doFullPageError(config.ui.errors.new_event_no_plugins);
 				else this.event.plugin = event_plugins[0].id;
 			}
 			
@@ -1983,9 +1939,9 @@ Page.Events = class Events extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button" onClick="$P().cancel_event_new()"><i class="mdi mdi-close-circle-outline">&nbsp;</i>Cancel</div>';
-			html += '<div class="button secondary" onClick="$P().do_export_current()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
-			html += '<div class="button save" id="btn_save" onClick="$P().do_new_event()"><i class="mdi mdi-floppy">&nbsp;</i>Create Event</div>';
+			html += '<div class="button" onClick="$P().cancel_event_new()"><i class="mdi mdi-close-circle-outline">&nbsp;</i>' + config.ui.buttons.cancel + '</div>';
+			html += '<div class="button secondary" onClick="$P().do_export_current()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>' + config.ui.buttons.export + '</span></div>';
+			html += '<div class="button save" id="btn_save" onClick="$P().do_new_event()"><i class="mdi mdi-floppy">&nbsp;</i>' + config.ui.buttons.create_event + '</div>';
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -2017,7 +1973,7 @@ Page.Events = class Events extends Page.PageUtils {
 		
 		this.event = event;
 		
-		Dialog.showProgress( 1.0, "Creating Event..." );
+		Dialog.showProgress( 1.0, 'create_event' );
 		app.api.post( 'app/create_event', event, this.new_event_finish.bind(this) );
 	}
 	
@@ -2032,7 +1988,7 @@ Page.Events = class Events extends Page.PageUtils {
 		
 		$('.button.save').removeClass('primary');
 		Nav.go( 'Events?sub=view&id=' + resp.event.id );
-		app.showMessage('success', "The new event was created successfully.");
+		app.showMessage('success', 'event_created');
 	}
 	
 	gosub_edit(args) {
@@ -2041,12 +1997,12 @@ Page.Events = class Events extends Page.PageUtils {
 		
 		// app.api.post( 'app/get_event', { id: args.id }, this.receive_event.bind(this), this.fullPageError.bind(this) );
 		var event = find_object( app.events, { id: args.id } );
-		if (!event) return this.doFullPageError("Event not found: " + args.id);
+		if (!event) return this.doFullPageError(substitute(config.ui.errors.event_id_not_found, { id: encode_entities(String(args.id)) }));
 		
 		if (args.rollback && this.rollbackData) {
 			event = this.rollbackData;
 			delete this.rollbackData;
-			app.showMessage('info', `Revision ${event.revision} has been loaded as a draft edit.  Click 'Save Changes' to complete the rollback.  Note that a new revision number will be assigned.`);
+			app.showMessage('info', substitute(config.ui.messages.rollback_draft, { revision: event.revision }));
 			delete event.revision; // prevent error on update api (issue # 306)
 		}
 		
@@ -2067,20 +2023,20 @@ Page.Events = class Events extends Page.PageUtils {
 		this.pluginParamCache = {}; // for saving params when changing plugins
 		
 		app.setHeaderNav([
-			{ icon: 'calendar-clock', loc: '#Events?sub=list', title: 'Events' },
+			'events',
 			{ icon: this.event.icon || 'file-clock-outline', loc: '#Events?sub=view&id=' + this.event.id, title: this.event.title },
-			{ icon: 'file-edit-outline', title: "Edit Event" }
+			'edit_event'
 		]);
 		
 		// app.setHeaderTitle( '<i class="mdi mdi-calendar-edit">&nbsp;</i>Event Editor' );
-		app.setWindowTitle( "Editing Event \"" + (this.event.title) + "\"" );
+		app.setWindowTitle( substitute(config.ui.titles.editing_event, { title: this.event.title }) );
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += '<div class="button icon right secondary" title="Revision History..." onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>';
-			html += '<div class="button icon right secondary sm_hide" title="Job History..." onClick="$P().go_job_history()"><i class="mdi mdi-cloud-search-outline"></i></div>';
-			html += 'Edit Event Details';
-			html += '<div class="box_subtitle"><a href="#Events?sub=view&id=' + this.event.id + '">&laquo; Back to Event</a></div>';
+			html += '<div class="button icon right secondary" title="' + encode_attrib_entities(config.ui.tooltips.revision_history) + '" onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>';
+			html += '<div class="button icon right secondary sm_hide" title="' + encode_attrib_entities(config.ui.tooltips.job_history) + '" onClick="$P().go_job_history()"><i class="mdi mdi-cloud-search-outline"></i></div>';
+			html += config.ui.titles.edit_event_details;
+			html += '<div class="box_subtitle"><a href="#Events?sub=view&id=' + this.event.id + '">' + config.ui.links.back_to_event + '</a></div>';
 		html += '</div>';
 		html += '<div class="box_content">';
 		
@@ -2090,13 +2046,13 @@ Page.Events = class Events extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button cancel mobile_collapse" onClick="$P().cancel_event_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Close</span></div>';
-			html += '<div class="button danger mobile_collapse" onClick="$P().show_delete_event_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>Delete...</span></div>';
-			html += '<div class="button secondary mobile_collapse" onClick="$P().do_clone()"><i class="mdi mdi-content-copy">&nbsp;</i><span>Clone...</span></div>';
-			html += '<div class="button secondary mobile_collapse" onClick="$P().do_test_event()"><i class="mdi mdi-test-tube">&nbsp;</i><span>Test...</span></div>';
-			html += '<div class="button secondary mobile_collapse mobile_hide" onClick="$P().do_export_current()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
+			html += '<div class="button cancel mobile_collapse" onClick="$P().cancel_event_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>' + config.ui.buttons.close + '</span></div>';
+			html += '<div class="button danger mobile_collapse" onClick="$P().show_delete_event_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>' + config.ui.buttons.delete + '</span></div>';
+			html += '<div class="button secondary mobile_collapse" onClick="$P().do_clone()"><i class="mdi mdi-content-copy">&nbsp;</i><span>' + config.ui.buttons.clone + '</span></div>';
+			html += '<div class="button secondary mobile_collapse" onClick="$P().do_test_event()"><i class="mdi mdi-test-tube">&nbsp;</i><span>' + config.ui.buttons.test + '</span></div>';
+			html += '<div class="button secondary mobile_collapse mobile_hide" onClick="$P().do_export_current()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>' + config.ui.buttons.export + '</span></div>';
 			// html += '<div class="button secondary mobile_collapse mobile_hide" onClick="$P().go_edit_history()"><i class="mdi mdi-history">&nbsp;</i><span>History...</span></div>';
-			html += '<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_event()"><i class="mdi mdi-floppy">&nbsp;</i><span>Save Changes</span></div>';
+			html += '<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_event()"><i class="mdi mdi-floppy">&nbsp;</i><span>' + config.ui.buttons.save_changes + '</span></div>';
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -2132,7 +2088,7 @@ Page.Events = class Events extends Page.PageUtils {
 		if (!event) return; // error
 		
 		var clone = deep_copy_object(event);
-		clone.title = "Copy of " + clone.title;
+		clone.title = substitute(config.ui.titles.copy_of, { title: clone.title });
 		delete clone.id;
 		delete clone.created;
 		delete clone.modified;
@@ -2302,18 +2258,16 @@ Page.Events = class Events extends Page.PageUtils {
 			return payload;
 		};
 		
-		var title = custom_title || (this.workflow ? "Export Workflow" : "Export Event");
-		var btn = ['cloud-download-outline', 'Download File'];
+		var title = custom_title || (this.workflow ? 'export_workflow' : 'export_event');
+		var btn = ['cloud-download-outline', config.ui.buttons.download_file];
 		
 		var html = '<div class="dialog_box_content scroll maximize">';
 		
 		// deps: events, plugins, web hooks, cateogries, groups, buckets, tags
 		html += this.getFormRow({
-			label: 'Dependencies:',
+			id: 'd_ee_deps',
 			content: this.getFormMenuMulti({
 				id: 'fe_ee_deps',
-				title: 'Include dependencies',
-				placeholder: '(None)',
 				options: [
 					find_object( config.ui.list_list, { id: 'buckets' } ),
 					find_object( config.ui.list_list, { id: 'categories' } ),
@@ -2327,14 +2281,12 @@ Page.Events = class Events extends Page.PageUtils {
 				'data-hold': 1,
 				'data-select-all': 1
 			}),
-			caption: 'Optionally include dependencies with your export.'
 		});
 		
 		// json
 		html += this.getFormRow({
-			label: 'View Export:',
-			content: `<div class="button small secondary" id="btn_ee_view_json"><i class="mdi mdi-code-json">&nbsp;</i>View JSON Data...</div>`,
-			caption: 'Click to view the raw JSON data for your export, and optionally copy it to your clipboard.'
+			id: 'd_ee_view_export',
+			content: `<div class="button small secondary" id="btn_ee_view_json"><i class="mdi mdi-code-json">&nbsp;</i>${config.ui.buttons.view_json_data}</div>`,
 		});
 		
 		html += '</div>';
@@ -2366,7 +2318,7 @@ Page.Events = class Events extends Page.PageUtils {
 		Dialog.autoResize();
 		
 		$('#btn_ee_view_json').on('click', function() {
-			self.viewCodeAuto('Export JSON Data', getExportedPayload());
+			self.viewCodeAuto(config.ui.titles.export_json_data, getExportedPayload());
 		});
 	}
 	
@@ -2378,8 +2330,8 @@ Page.Events = class Events extends Page.PageUtils {
 		// test event with temporary changes
 		// Note: This may include unsaved changes, which are included in the on-demand run now job, by design
 		var self = this;
-		var title = this.workflow ? "Test Workflow" : "Test Event";
-		var btn = ['open-in-new', 'Run Now'];
+		var title = this.workflow ? 'test_workflow' : 'test_event';
+		var btn = ['open-in-new', config.ui.buttons.run_now];
 		var event = null;
 		
 		if (this.args.sub == 'edit') {
@@ -2393,20 +2345,18 @@ Page.Events = class Events extends Page.PageUtils {
 		}
 		
 		var html = '';
-		html += `<div class="dialog_intro">Use this form to test the event in its current state.  This runs an ad-hoc test job with your edits, and any custom settings below.  The test will launch in a new browser tab in order to preserve your current context.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.test_event}</div>`;
 		html += '<div class="dialog_box_content scroll maximize">';
 		
 		// actions
 		html += this.getFormRow({
-			label: 'Action Conditions:',
+			id: 'd_ete_conditions',
 			content: this.getFormMenuMulti({
 				id: 'fe_ete_conditions',
-				title: 'Select Conditions',
-				placeholder: '(None)',
 				options: [ 
-					...config.ui.action_condition_menu.filter( function(item) { return item.id != 'continue'; } )
+					...config.ui.menus.action_condition_menu.filter( function(item) { return item.id != 'continue'; } )
 				].concat(
-					this.buildOptGroup( app.tags, "On Custom Tag:", 'tag-outline', 'tag:' )
+					this.buildOptGroup( app.tags, config.ui.menu_bits.wf_condition_on_custom_tag, 'tag-outline', 'tag:' )
 				),
 				values: app.getPref('test_conds') ?? ['start', 'complete', 'success'],
 				'data-hold': 1,
@@ -2414,23 +2364,20 @@ Page.Events = class Events extends Page.PageUtils {
 				'data-select-all': 1
 				// 'data-compact': 1
 			}),
-			caption: "Select which action conditions to enable for the test job."
 		});
 		
 		// limits
 		html += this.getFormRow({
-			label: 'Limits:',
+			id: 'd_ete_event_limits',
 			content: this.getFormCheckbox({
 				id: 'fe_ete_limits',
-				label: 'Enable All Limits',
 				checked: app.getPref('test_limits') ?? true
 			}),
-			caption: 'Enable all resource limits for the test run.'
 		});
 		
 		// custom input json
 		html += this.getFormRow({
-			label: 'Data Input:',
+			id: 'd_ete_event_input',
 			content: this.getFormTextarea({
 				id: 'fe_ete_input',
 				rows: 1,
@@ -2438,22 +2385,21 @@ Page.Events = class Events extends Page.PageUtils {
 				style: 'display:none'
 			}) + `<div class="button small secondary" onClick="$P().openJobDataImporter()"><i class="mdi mdi-database-search-outline">&nbsp;</i>${config.ui.buttons.wfd_data_importer}</div>` + 
 				`<div class="button small secondary" style="margin-left:15px;" onClick="$P().edit_test_input()"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>${config.ui.buttons.wfd_edit_json}</div>`,
-			caption: 'Optionally customize the JSON input data for the job.  This is used to simulate data being passed to it from a previous job.'
 		});
 		
 		// user files
 		var limit = find_object( event.limits || [], { type: 'file', enabled: true } );
 		html += this.getFormRow({
-			label: 'File Input:',
+			id: 'd_ete_files',
 			content: this.getDialogFileUploader(limit),
-			caption: 'Optionally upload and attach files to the job as inputs.'
 		});
 		
 		// user form fields
+		// Supply the caption explicitly so it can stay blank when there are no fields.
 		html += this.getFormRow({
-			label: 'User Parameters:',
+			label: config.ui.pages.Events.d_ete_event_params.label,
 			content: '<div class="plugin_param_editor_cont">' + this.getParamEditor(event.fields, {}) + '</div>',
-			caption: (event.fields && event.fields.length) ? 'Enter values for all the event-defined parameters here.' : ''
+			caption: (event.fields && event.fields.length) ? config.ui.pages.Events.d_ete_event_params.caption : ''
 		});
 		
 		html += '</div>';
@@ -2466,7 +2412,7 @@ Page.Events = class Events extends Page.PageUtils {
 			job.test = true;
 			job.test_actions = true;
 			job.test_limits = true;
-			job.label = "Test";
+			job.label = config.ui.labels.test_job;
 			job.icon = "test-tube";
 			job.test_conditions = $('#fe_ete_conditions').val();
 			
@@ -2512,7 +2458,7 @@ Page.Events = class Events extends Page.PageUtils {
 			function(err) {
 				// capture error so we can close the window we just opened
 				win.close();
-				app.doError("API Error: " + err.description);
+				app.doError('api_error', { err: { description: encode_entities(err.description) } });
 			});
 			
 			Dialog.hide();
@@ -2540,7 +2486,7 @@ Page.Events = class Events extends Page.PageUtils {
 	edit_test_input() {
 		// popup json editor for test dialog
 		this.editCodeAuto({
-			title: "Edit Raw Input Data", 
+			title: config.ui.titles.edit_raw_input_data, 
 			code: $('#fe_ete_input').val(), 
 			format: 'json',
 			callback: function(new_value) {
@@ -2646,7 +2592,7 @@ Page.Events = class Events extends Page.PageUtils {
 		this.event = event;
 		this.saving = true;
 		
-		Dialog.showProgress( 1.0, "Saving Event..." );
+		Dialog.showProgress( 1.0, 'save_event' );
 		app.api.post( 'app/update_event', event, this.save_event_finish.bind(this), this.save_event_error.bind(this) );
 	}
 	
@@ -2667,7 +2613,7 @@ Page.Events = class Events extends Page.PageUtils {
 		delete this.saving;
 		
 		this.triggerSaveComplete();
-		app.showMessage('success', "The event was saved successfully.");
+		app.showMessage('success', 'event_saved');
 	}
 	
 	save_event_error(resp) {
@@ -2679,17 +2625,19 @@ Page.Events = class Events extends Page.PageUtils {
 	show_delete_event_dialog() {
 		// show dialog confirming event delete action
 		var self = this;
-		var thing = this.workflow ? "workflow" : "event";
 		var event = this.event;
 		
 		// check for jobs first
 		var event_jobs = find_objects( app.activeJobs, { event: this.event.id } );
-		if (event_jobs.length) return app.doError("Sorry, you cannot delete a event that has active jobs running.");
+		if (event_jobs.length) return app.doError('event_delete_has_jobs');
 		
-		Dialog.confirmDanger( 'Delete ' + ucfirst(thing), "Are you sure you want to <b>permanently delete</b> the " + thing + " &ldquo;<b>" + event.title + "</b>&rdquo;?  This will also delete all job history for the event.  There is no way to undo this action.", ['trash-can', 'Delete'], function(result) {
+		var title = this.workflow ? 'delete_workflow' : 'delete_event';
+		var template = this.workflow ? config.ui.messages.workflow_delete_confirm : config.ui.messages.event_delete_confirm;
+		var message = substitute(template, { title: encode_entities(event.title) });
+		Dialog.confirmDanger( title, message, ['trash-can', config.ui.buttons.delete_confirm], function(result) {
 			if (!result) return;
 			
-			Dialog.showProgress( 1.0, self.workflow ? "Deleting Workflow..." : "Deleting Event..." );
+			Dialog.showProgress( 1.0, self.workflow ? 'delete_workflow' : 'delete_event' );
 			
 			self.saving = true;
 			app.api.post( 'app/delete_event', { id: event.id, delete_jobs: true }, function(resp) {
@@ -2698,7 +2646,7 @@ Page.Events = class Events extends Page.PageUtils {
 				if (!self.active) return; // sanity
 				
 				$('.button.save').removeClass('primary');
-				app.showMessage('success', "The " + thing + " &ldquo;" + event.title + "&rdquo; was deleted successfully.  The job history is being deleted in the background.");
+				app.showMessage('success', substitute(config.ui.messages.event_deleted, { title: encode_entities(event.title) }));
 				Nav.go('Events?sub=list', 'force');
 				
 			}, self.save_event_error.bind(self) ); // api.post
@@ -2713,7 +2661,7 @@ Page.Events = class Events extends Page.PageUtils {
 		if (event.id) {
 			// event id
 			html += this.getFormRow({
-				label: 'Event ID:',
+				id: 'd_ee_id',
 				content: this.getFormText({
 					id: 'fe_ee_id',
 					class: 'monospace',
@@ -2722,120 +2670,102 @@ Page.Events = class Events extends Page.PageUtils {
 					value: event.id
 				}),
 				suffix: this.getFormIDCopier(),
-				caption: 'This is a unique ID for the event, used by the xyOps API.  It cannot be changed.'
 			});
 		}
 		
 		// title
 		html += this.getFormRow({
-			label: 'Event Title:',
+			id: 'd_ee_title',
 			content: this.getFormText({
 				id: 'fe_ee_title',
 				spellcheck: 'false',
 				value: event.title
 			}),
-			caption: 'Enter the title of the event, for display purposes.'
 		});
 		
 		if (event.id) {
 			// author
 			html += this.getFormRow({
-				label: 'Author:',
+				id: 'd_ee_username',
 				content: this.getFormMenuSingle({
 					id: 'fe_ee_username',
-					title: 'Select User',
-					options: [['', 'Any User']].concat( app.users.map( function(user) {
+					options: [['', config.ui.menu_bits.any_user]].concat( app.users.map( function(user) {
 						return { id: user.username, title: user.full_name, icon: user.icon || '' };
 					} ) ),
 					value: event.username || '',
 					default_icon: 'account',
 					'data-private': 1
 				}),
-				caption: 'Optionally change the author of the event.'
 			});
 		}
 		
 		// enabled
 		html += this.getFormRow({
-			label: 'Status:',
+			id: 'd_ee_enabled',
 			content: this.getFormCheckbox({
 				id: 'fe_ee_enabled',
-				label: 'Event Enabled',
 				checked: event.enabled
 			}),
-			caption: 'Only enabled events can run jobs, including scheduled and immediate runs.'
 		});
 		
 		// icon
 		html += this.getFormRow({
-			label: 'Custom Icon:',
+			id: 'd_ee_icon',
 			content: this.getFormMenuSingle({
 				id: 'fe_ee_icon',
-				title: 'Select icon for event',
-				placeholder: 'Select icon for event...',
-				options: [['', '(None)']].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
+				options: [['', config.ui.labels.none_parens]].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
 				value: event.icon || '',
 				// 'data-shrinkwrap': 1
 			}),
-			caption: 'Optionally choose an icon for the event.'
 		});
 		
 		// category
 		html += this.getFormRow({
-			label: 'Category:',
+			id: 'd_ee_cat',
 			content: this.getFormMenuSingle({
 				id: 'fe_ee_cat',
-				title: 'Select category for event',
-				placeholder: 'Select category for event...',
 				options: this.getCategoriesForMenu(),
 				value: event.category || '',
 				default_icon: 'folder-open-outline',
 				// 'data-shrinkwrap': 1
 			}),
-			suffix: '<div class="form_suffix_icon mdi mdi-folder-plus-outline" title="Quick Add Category..." onClick="$P().quickAddCategory()" onMouseDown="event.preventDefault();"></div>',
-			caption: 'Select a category for the event (this may apply a Max Jobs Limit, etc.)'
+			suffix: '<div class="form_suffix_icon mdi mdi-folder-plus-outline" title="' + encode_attrib_entities(config.ui.tooltips.quick_add_cat) + '" onClick="$P().quickAddCategory()" onMouseDown="event.preventDefault();"></div>',
 		});
 		
 		// tags
 		html += this.getFormRow({
-			label: 'Tags:',
+			id: 'd_ee_tags',
 			content: this.getFormMenuMulti({
 				id: 'fe_ee_tags',
-				title: 'Select tags for event',
-				placeholder: 'Select tags for event...',
 				options: app.tags,
 				values: event.tags,
 				default_icon: 'tag-outline',
 				// 'data-shrinkwrap': 1
 			}),
-			suffix: '<div class="form_suffix_icon mdi mdi-tag-plus-outline" title="Quick Add Tag..." onClick="$P().quickAddTag()" onMouseDown="event.preventDefault();"></div>',
-			caption: 'Optionally select one or more tags for the event.  Each job can add its own tags at run time.'
+			suffix: '<div class="form_suffix_icon mdi mdi-tag-plus-outline" title="' + encode_attrib_entities(config.ui.tooltips.quick_add_tag) + '" onClick="$P().quickAddTag()" onMouseDown="event.preventDefault();"></div>',
 		});
 		
 		// target(s)
 		var target_items = [].concat(
-			this.buildOptGroup(app.groups, "Groups:", 'server-network'),
-			this.buildServerOptGroup("Servers:", 'router-network')
+			this.buildOptGroup(app.groups, config.ui.menu_bits.wf_targets_groups, 'server-network'),
+			this.buildServerOptGroup(config.ui.menu_bits.wf_targets_servers, 'router-network')
 		);
 		
 		html += this.getFormRow({
-			label: 'Targets:',
+			id: 'd_ee_targets',
 			content: this.getFormMenuMulti({
 				id: 'fe_ee_targets',
-				title: 'Select targets for event',
-				placeholder: 'Select targets for event...',
 				options: target_items,
 				values: event.targets,
 				auto_add: true,
 				// 'data-hold': 1
 				// 'data-shrinkwrap': 1
 			}),
-			caption: 'Select groups and/or servers to run the event.'
 		});
 		
 		// target expression
 		html += this.getFormRow({
-			label: 'Expression:',
+			id: 'd_ee_expression',
 			content: this.getFormText({
 				id: 'fe_ee_expression',
 				spellcheck: 'false',
@@ -2843,90 +2773,77 @@ Page.Events = class Events extends Page.PageUtils {
 				class: 'monospace',
 				value: event.expression || ''
 			}),
-			caption: 'Optionally enter an expression to further target servers based on their data, e.g. `userData.foo == "bar"`.  [Learn More](#Docs/events/target-expressions).'			
 		});
 		
 		// algo
-		var algo_items = config.ui.event_target_algo_menu.concat(
-			this.buildOptGroup( app.monitors, "Least Monitor Value:", 'chart-line', 'monitor:' )
+		var algo_items = config.ui.menus.event_target_algo_menu.concat(
+			this.buildOptGroup( app.monitors, config.ui.menu_bits.wf_algo_least, 'chart-line', 'monitor:' )
 		);
 		
 		html += this.getFormRow({
-			label: 'Algorithm:',
+			id: 'd_ee_algo',
 			content: this.getFormMenuSingle({
 				id: 'fe_ee_algo',
-				title: 'Select algorithm for targets',
-				placeholder: 'Select algorithm for targets...',
 				options: algo_items,
 				value: event.algo || '',
 				default_icon: 'arrow-decision',
 				// 'data-shrinkwrap': 1
 			}),
-			caption: 'Select the desired algorithm for choosing a server from the target list.'
 		});
 		
 		// plugin
 		html += this.getFormRow({
-			label: 'Plugin:',
+			id: 'd_ee_plugin',
 			content: this.getFormMenuSingle({
 				id: 'fe_ee_plugin',
-				title: 'Select Plugin for event',
-				placeholder: 'Select Plugin for event...',
 				options: app.plugins.filter( function(plugin) { return plugin.type == 'event'; } ),
 				value: event.plugin || '',
 				default_icon: 'power-plug-outline',
 				// 'data-shrinkwrap': 1
 				onChange: '$P().changePlugin()'
 			}),
-			caption: 'Select the desired Plugin to run jobs for the event.  Plugin parameters will appear below.'
 		});
 		
 		// plugin params
 		html += this.getFormRow({
-			label: 'Parameters:',
+			id: 'd_ee_plugin_params',
 			content: '<div id="d_ee_params" class="plugin_param_editor_cont"></div>',
-			caption: 'Enter values for all the Plugin-defined parameters here.'
 		});
 		
 		// user fields
 		html += this.getFormRow({
-			label: 'User Parameters:',
+			id: 'd_ee_user_params',
 			content: '<div id="d_params_table"></div>',
-			caption: 'Optionally define a custom set of extra parameters to be collected when a user runs your event manually.'
 		});
 		
 		// triggers
 		html += this.getFormRow({
-			label: 'Triggers:',
+			id: 'd_ee_triggers',
 			content: '<div id="d_ee_trigger_table">' + this.getTriggerTable() + '</div>',
-			caption: 'Select how and when your event should run, including manual executions and scheduling options.'
 		});
 		
 		// resource limits
 		// (requires this.limits to be populated)
 		html += this.getFormRow({
-			label: 'Resource Limits:',
+			id: 'd_ee_resource_limits',
 			content: '<div id="d_ee_reslim_table">' + this.getResLimitTable() + '</div>',
-			caption: 'Optionally select resource limits to assign to jobs for the event.  These are added to any limits set at the category and/or universal level.'
 		});
 		
 		// actions
 		// (requires this.actions to be populated)
 		html += this.getFormRow({
-			label: 'Job Actions:',
+			id: 'd_ee_job_actions',
 			content: '<div id="d_ee_jobact_table">' + this.getJobActionTable() + '</div>',
-			caption: 'Optionally select custom actions to perform for each job.  These are added to any actions set at the category and/or universal level.'
 		});
 		
 		// notes
 		html += this.getFormRow({
-			label: 'Notes:',
+			id: 'd_ee_notes',
 			content: this.getFormTextarea({
 				id: 'fe_ee_notes',
 				rows: 5,
 				value: event.notes
 			}),
-			caption: 'Optionally enter notes for the event, which will be included in all email notifications.'
 		});
 		
 		return html;
@@ -2935,20 +2852,19 @@ Page.Events = class Events extends Page.PageUtils {
 	quickAddCategory() {
 		// show dialog to quickly add a new category, then redraw cat menu, and preselect the newly added
 		var self = this;
-		var title = "Quick Add Category";
-		var btn = ['folder-plus', "Add Category"];
+		var title = 'quick_add_category';
+		var btn = ['folder-plus', config.ui.buttons.add_category];
 		
 		var html = '<div class="dialog_box_content">';
 		
 		html += this.getFormRow({
-			label: 'Category Name:',
+			id: 'd_ecd_title',
 			content: this.getFormText({
 				id: 'fe_ecd_title',
 				spellcheck: 'false',
 				autocomplete: 'off',
 				value: ''
 			}),
-			caption: 'Enter the name of the new category.'
 		});
 		
 		html += '</div>';
@@ -2956,13 +2872,13 @@ Page.Events = class Events extends Page.PageUtils {
 			if (!result) return;
 			
 			var title = $('#fe_ecd_title').val().trim();
-			if (!title.length) return app.badField('#fe_ecd_title', "Please enter a name for the new category.");
+			if (!title.length) return app.badField('#fe_ecd_title');
 			
 			var category = { title, enabled: true };
 			
 			app.api.post( 'app/create_category', category, function(resp) {
 				app.cacheBust = hires_time_now();
-				app.showMessage('success', "The new category was created successfully.");
+				app.showMessage('success', 'category_created');
 				
 				if (!self.active) return; // sanity
 				
@@ -2980,20 +2896,19 @@ Page.Events = class Events extends Page.PageUtils {
 	quickAddTag() {
 		// show dialog to quickly add a new tag, then redraw cat menu, and preselect the newly added
 		var self = this;
-		var title = "Quick Add Tag";
-		var btn = ['tag-plus', "Add Tag"];
+		var title = 'quick_add_tag';
+		var btn = ['tag-plus', config.ui.buttons.add_tag];
 		
 		var html = '<div class="dialog_box_content">';
 		
 		html += this.getFormRow({
-			label: 'Tag Name:',
+			id: 'd_etd_title',
 			content: this.getFormText({
 				id: 'fe_etd_title',
 				spellcheck: 'false',
 				autocomplete: 'off',
 				value: ''
 			}),
-			caption: 'Enter the name of the new tag.'
 		});
 		
 		html += '</div>';
@@ -3001,13 +2916,13 @@ Page.Events = class Events extends Page.PageUtils {
 			if (!result) return;
 			
 			var title = $('#fe_etd_title').val().trim();
-			if (!title.length) return app.badField('#fe_ecd_title', "Please enter a name for the new tag.");
+			if (!title.length) return app.badField('#fe_etd_title');
 			
 			var tag = { title, enabled: true };
 			
 			app.api.post( 'app/create_tag', tag, function(resp) {
 				app.cacheBust = hires_time_now();
-				app.showMessage('success', "The new tag was created successfully.");
+				app.showMessage('success', 'tag_created');
 				
 				if (!self.active) return; // sanity
 				
@@ -3048,8 +2963,7 @@ Page.Events = class Events extends Page.PageUtils {
 		// get html for trigger table
 		var self = this;
 		var html = '';
-		var cols = ['<i class="mdi mdi-checkbox-marked-outline"></i>', 'Description', 'Type', 'Tags', 'Actions'];
-		var add_link = '<div class="button small secondary" onClick="$P().editTrigger(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i>New Trigger...</div>';
+		var add_link = '<div class="button small secondary" onClick="$P().editTrigger(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i>' + config.ui.buttons.new_trigger + '</div>';
 		
 		if (!this.event.triggers.length) return add_link;
 		
@@ -3058,9 +2972,8 @@ Page.Events = class Events extends Page.PageUtils {
 		this.event.triggers = rows; // for idx-based selections to work, we have to commit the sort
 		
 		var targs = {
+			id: 't_ee_triggers',
 			rows: rows,
-			cols: cols,
-			data_type: 'item',
 			class: 'data_grid c_trigger_grid',
 			empty_msg: add_link,
 			always_append_empty_msg: true,
@@ -3069,8 +2982,8 @@ Page.Events = class Events extends Page.PageUtils {
 		
 		html += this.getCompactGrid(targs, function(item, idx) {
 			var actions = [];
-			actions.push( '<button class="link" onClick="$P().editTrigger('+idx+')"><b>Edit</b></button>' );
-			actions.push( '<button class="link danger" onClick="$P().deleteTrigger('+idx+')"><b>Delete</b></button>' );
+			actions.push( '<button class="link" onClick="$P().editTrigger('+idx+')"><b>' + config.ui.links.edit + '</b></button>' );
+			actions.push( '<button class="link danger" onClick="$P().deleteTrigger('+idx+')"><b>' + config.ui.links.delete + '</b></button>' );
 			
 			var { nice_icon, nice_type, nice_desc } = self.getTriggerDisplayArgs(item);
 			
@@ -3081,7 +2994,7 @@ Page.Events = class Events extends Page.PageUtils {
 				}) + '</div>',
 				'<div class="td_big nowrap">' + '<button class="link" onClick="$P().editTrigger('+idx+')">' + nice_desc.replace(/\&nbsp\;/g, '') + '</button></div>',
 				'<div class="ellip nowrap">' + nice_icon + nice_type + '</div>',
-				item.type.match(/^(schedule|single|interval|startup|keyboard|activity)$/) ? self.getNiceTagList( item.tags || [] ) : 'n/a',
+				item.type.match(/^(schedule|single|interval|startup|keyboard|activity)$/) ? self.getNiceTagList( item.tags || [] ) : config.ui.labels.not_available,
 				'<span class="nowrap">' + actions.join(' | ') + '</span>'
 			];
 			
@@ -3110,8 +3023,8 @@ Page.Events = class Events extends Page.PageUtils {
 		var self = this;
 		var new_item = { type: 'schedule', enabled: true, minutes: [0] };
 		var trigger = (idx > -1) ? this.event.triggers[idx] : new_item;
-		var title = (idx > -1) ? "Editing Trigger" : "New Trigger";
-		var btn = (idx > -1) ? ['check-circle', "Accept"] : ['plus-circle', "Add Trigger"];
+		var title = (idx > -1) ? config.ui.titles.edit_trigger : config.ui.titles.new_trigger;
+		var btn = (idx > -1) ? ['check-circle', config.ui.buttons.accept] : ['plus-circle', config.ui.buttons.add_trigger];
 		
 		// grab external ID if applicable (workflow node)
 		var ext_id = trigger.id || '';
@@ -3127,13 +3040,10 @@ Page.Events = class Events extends Page.PageUtils {
 		// status
 		html += this.getFormRow({
 			id: 'd_et_status',
-			label: 'Status:',
 			content: this.getFormCheckbox({
 				id: 'fe_et_enabled',
-				label: 'Trigger Enabled',
 				checked: trigger.enabled
 			}),
-			caption: 'Enable or disable this trigger.'
 		});
 		
 		// type (tmode)
@@ -3157,26 +3067,20 @@ Page.Events = class Events extends Page.PageUtils {
 		} // switch trigger.type
 		
 		html += this.getFormRow({
-			id: 'd_et_type',
-			label: 'Type:',
+			id: 'd_etr_type',
 			content: this.getFormMenuSingle({
-				id: 'fe_et_type',
-				title: "Select Trigger Type",
-				options: config.ui.event_trigger_type_menu,
+				id: 'fe_etr_type',
+				options: config.ui.menus.event_trigger_type_menu,
 				value: tmode,
 				'data-shrinkwrap': 1
 			}),
-			caption: 'Select the desired type for the trigger.'
 		});
 		
 		// years
 		html += this.getFormRow({
 			id: 'd_et_years',
-			label: 'Years:',
 			content: this.getFormMenuMulti({
 				id: 'fe_et_years',
-				title: 'Select Years',
-				placeholder: '(Every Year)',
 				options: this.getYearOptions(trigger.years || []),
 				values: trigger.years || [],
 				'data-hold': 1,
@@ -3189,11 +3093,8 @@ Page.Events = class Events extends Page.PageUtils {
 		// months
 		html += this.getFormRow({
 			id: 'd_et_months',
-			label: 'Months:',
 			content: this.getFormMenuMulti({
 				id: 'fe_et_months',
-				title: 'Select Months',
-				placeholder: '(Every Month)',
 				options: this.getMonthOptions(),
 				values: trigger.months || [],
 				'data-hold': 1,
@@ -3206,11 +3107,8 @@ Page.Events = class Events extends Page.PageUtils {
 		// weekdays
 		html += this.getFormRow({
 			id: 'd_et_weekdays',
-			label: 'Weekdays:',
 			content: this.getFormMenuMulti({
 				id: 'fe_et_weekdays',
-				title: 'Select Weekdays',
-				placeholder: '(Every Weekday)',
 				options: this.getWeekdayOptions(),
 				values: trigger.weekdays || [],
 				'data-hold': 1,
@@ -3223,11 +3121,8 @@ Page.Events = class Events extends Page.PageUtils {
 		// days
 		html += this.getFormRow({
 			id: 'd_et_days',
-			label: 'Month Days:',
 			content: this.getFormMenuMulti({
 				id: 'fe_et_days',
-				title: 'Select Days',
-				placeholder: '(Every Day)',
 				options: this.getDayOptions(),
 				values: trigger.days || [],
 				'data-hold': 1,
@@ -3240,11 +3135,8 @@ Page.Events = class Events extends Page.PageUtils {
 		// hours
 		html += this.getFormRow({
 			id: 'd_et_hours',
-			label: 'Hours:',
 			content: this.getFormMenuMulti({
 				id: 'fe_et_hours',
-				title: 'Select Hours',
-				placeholder: '(Every Hour)',
 				options: this.getHourOptions(),
 				values: trigger.hours || [],
 				'data-hold': 1,
@@ -3257,11 +3149,8 @@ Page.Events = class Events extends Page.PageUtils {
 		// minutes
 		html += this.getFormRow({
 			id: 'd_et_minutes',
-			label: 'Minutes:',
 			content: this.getFormMenuMulti({
 				id: 'fe_et_minutes',
-				title: 'Select Minutes',
-				placeholder: '(Every Minute)',
 				options: this.getMinuteOptions(),
 				values: trigger.minutes || [],
 				'data-hold': 1,
@@ -3274,7 +3163,6 @@ Page.Events = class Events extends Page.PageUtils {
 		// crontab
 		html += this.getFormRow({
 			id: 'd_et_crontab',
-			label: 'Crontab Expression:',
 			content: this.getFormText({
 				id: 'fe_et_crontab',
 				class: 'monospace',
@@ -3283,37 +3171,31 @@ Page.Events = class Events extends Page.PageUtils {
 				maxlength: 64,
 				value: ''
 			}),
-			caption: 'Use this to import event trigger settings from a <a href="https://en.wikipedia.org/wiki/Cron#CRON_expression" target="_blank">Crontab expression</a>.  This is a string comprising five (or six) fields separated by white space that represents a set of dates/times.  Example: <b>30 4 1 * *</b> (First day of every month at 4:30 AM)'
 		});
 		
 		// startup
 		html += this.getFormRow({
 			id: 'd_et_startup_desc',
-			label: 'Description:',
-			content: inline_marked('Add this trigger to automatically run your job at ' + config.name + ' startup.  It is also highly recommended you add a [Max Queue Limit](#Docs/limits/max-queue-limit) to allow for queuing while servers connect.')
+			content: inline_marked(config.ui.intros.trigger_startup)
 		});
 		
 		// interval
 		html += this.getFormRow({
 			id: 'd_et_interval_desc',
-			label: 'Description:',
-			content: 'This schedule-based trigger allows you to run jobs based on a custom time interval, and a starting date/time.'
+			content: config.ui.intros.trigger_interval
 		});
 		
 		html += this.getFormRow({
 			id: 'd_et_interval',
-			label: 'Interval:',
 			content: this.getFormRelativeTime({
 				id: 'fe_et_interval',
 				value: trigger.duration || 0
 			}),
-			caption: 'Specify the desired time interval between job launches.'
 		});
 		
 		// single shot
 		html += this.getFormRow({
 			id: 'd_et_single',
-			label: 'Single Shot:',
 			content: this.getFormText({
 				id: 'fe_et_single',
 				type: 'datetime-local',
@@ -3321,149 +3203,125 @@ Page.Events = class Events extends Page.PageUtils {
 				autocomplete: 'off',
 				value: trigger.epoch ? this.formatDateISO( trigger.epoch, this.getUserTimezone() ) : ''
 			}),
-			caption: 'Select a single date/time when the event should run in your local timezone (' + this.getUserTimezone() + ').  This can accompany other triggers, or exist on its own.'
+			caption: substitute(config.ui.dom.d_et_single.caption, { timezone: encode_entities(this.getUserTimezone()) })
 		});
 		
 		// manual
 		html += this.getFormRow({
 			id: 'd_et_manual_desc',
-			label: 'Description:',
-			content: 'When manual mode is enabled, users and API keys with applicable privileges can run the event on demand.'
+			content: config.ui.intros.trigger_manual
 		});
 		
 		// magic link
 		html += this.getFormRow({
 			id: 'd_et_magic_desc',
-			label: 'Description:',
-			content: 'Magic Link allows you to run the event by simply requesting a special unique URL.  You can also host a landing page to collect user input parameters for the job.'
+			content: config.ui.intros.trigger_magic
 		});
 		if (trigger.token) {
 			// existing token, just pass the hash through
 			html += this.getFormRow({
 				id: 'd_et_magic_token',
-				label: 'Magic Links:',
 				content: this.getFormText({
 					id: 'fe_et_magic_token',
 					value: trigger.token,
 					style: 'display:none'
-				}) + `(Links cannot be retrieved)`,
-				caption: 'The magic links were provided to you at trigger creation time, and they can no longer be retrieved (this is by design).  If you have lost the links, delete and recreate the magic link trigger.'
+				}) + config.ui.labels.magic_links_unavailable,
+				caption: config.ui.intros.magic_links_existing
 			});
 		}
 		else {
 			// new token (or user hasn't saved yet), offer plain key for copying
 			html += this.getFormRow({
 				id: 'd_et_magic_token',
-				label: 'Magic Links:',
 				content: this.getFormText({
 					id: 'fe_et_magic_token',
 					value: trigger.key || get_unique_id(64),
 					style: 'display:none',
 					'data-plainkey': '1'
-				}) + `<div class="button small secondary" onClick="$P().copyMagicLink()"><i class="mdi mdi-link-variant-plus">&nbsp;</i>Copy Direct Link</div>` + 
-					`<div class="button small secondary" style="margin-left:15px;" onClick="$P().copyMagicPage()"><i class="mdi mdi-link-variant-plus">&nbsp;</i>Copy Landing Page Link</div>`,
-				caption: 'Click the buttons above to copy the magic links to your clipboard.  The direct link will run the job immediately upon request, whereas the landing page will present the user a form to input event parameters and files before running.  These links are **only provided once** so make sure to grab them now!'
+				}) + `<div class="button small secondary" onClick="$P().copyMagicLink()"><i class="mdi mdi-link-variant-plus">&nbsp;</i>${config.ui.buttons.copy_direct_link}</div>` + 
+					`<div class="button small secondary" style="margin-left:15px;" onClick="$P().copyMagicPage()"><i class="mdi mdi-link-variant-plus">&nbsp;</i>${config.ui.buttons.copy_landing_page_link}</div>`,
+				caption: config.ui.intros.magic_links_new
 			});
 		}
 		html += this.getFormRow({
 			id: 'd_et_magic_body',
-			label: 'Landing Page:',
 			content: this.getFormTextarea({
 				id: 'fe_et_magic_body',
 				rows: 1,
 				value: trigger.body || '',
 				style: 'display:none'
-			}) + `<div class="button small secondary" onClick="$P().editMagicBody()"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>Edit Page Content...</div>`,
-			caption: 'Optionally provide custom content for the landing page, using [GitHub Flavored Markdown](https://guides.github.com/features/mastering-markdown/).'
+			}) + `<div class="button small secondary" onClick="$P().editMagicBody()"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>${config.ui.buttons.edit_page_content}</div>`,
 		});
 		
 		// keyboard
 		html += this.getFormRow({
 			id: 'd_et_keyboard_desc',
-			label: 'Description:',
-			content: 'Use this trigger to bind one or more keyboard shortcuts to the event.  Typing a shortcut will immediately run the event with the specified setings.'
+			content: config.ui.intros.trigger_keyboard
 		});
 		html += this.getFormRow({
 			id: 'd_et_keyboard_keys',
-			label: 'Bound Keys:',
 			content: this.getFormMenuMulti({
 				id: 'fe_et_keyboard_keys',
-				title: 'Type new key combo:',
-				placeholder: '(None)',
 				options: (trigger.keys || []).map( function(key) { return { id: key, title: KeySelect.getKeyLabel(key) }; } ),
 				values: trigger.keys || [],
 				icon: 'keyboard-outline',
 				default_icon: 'keyboard-outline',
 				// 'data-shrinkwrap': 1
 			}),
-			caption: 'Click above to add a key combo, or click the "X" icons to remove.'
 		});
 		html += this.getFormRow({
 			id: 'd_et_keyboard_watch',
-			label: 'Redirect User:',
 			content: this.getFormCheckbox({
 				id: 'fe_et_keyboard_watch',
-				label: 'Watch Job Live',
 				checked: trigger.watch
 			}),
-			caption: 'This will redirect the user to the live job details page as soon as the job starts.'
 		});
 		
 		// activity
 		html += this.getFormRow({
 			id: 'd_et_activities',
-			label: 'Activity Types:',
 			content: this.getFormMenuMulti({
 				id: 'fe_et_activities',
-				title: 'Select Activities:',
-				placeholder: '(None)',
 				options: Object.keys(config.ui.activity_titles).map( id => this.getActivityDisplayArgs(id) ),
 				values: trigger.activities || [],
 				default_icon: 'history',
 				'data-hold': 1,
 				// 'data-shrinkwrap': 1
 			}),
-			caption: 'Select one or more system activity types to fire the trigger.'
 		});
 		
 		// activity exclusions
 		var exclude_items = [];
 		app.api_keys.forEach( function(key, idx) {
 			var stub = { id: key.id, title: key.title, icon: key.icon || 'key' };
-			if (!idx) stub.group = 'API Keys';
+			if (!idx) stub.group = config.ui.menu_bits.api_keys;
 			exclude_items.push(stub);
 		} );
 		app.users.forEach( function(user, idx) {
 			var stub = { id: user.username, title: user.full_name, icon: user.icon || 'account' };
-			if (!idx) stub.group = 'Users';
+			if (!idx) stub.group = config.ui.menu_bits.users;
 			exclude_items.push(stub);
 		} );
 		
 		html += this.getFormRow({
 			id: 'd_et_exclusions',
-			label: 'Exclude Users / Keys:',
 			content: this.getFormMenuMulti({
 				id: 'fe_et_exclusions',
-				title: 'Select Users or Keys',
-				placeholder: 'None',
 				options: exclude_items,
 				values: trigger.exclusions || [],
 				'data-hold': 1,
 				'data-private': 1
 				// 'data-shrinkwrap': 1
 			}),
-			caption: 'Optionally exclude activities that were initiated from specific users and/or API keys.'
 		});
 		
 		// catch-up
 		html += this.getFormRow({
 			id: 'd_et_catchup_desc',
-			label: 'Description:',
-			content: 'When Catch-Up Mode mode is enabled on an event, the scheduler will do its best to ensure that <i>every</i> scheduled job will run, even if they have to run late.  This is useful for time-sensitive events such as generating reports, and is designed to accompany other triggers.'
+			content: config.ui.intros.trigger_catchup
 		});
 		html += this.getFormRow({
 			id: 'd_et_time_machine',
-			label: 'Time Machine:',
 			content: this.getFormText({
 				id: 'fe_et_time_machine',
 				type: 'datetime-local',
@@ -3471,18 +3329,16 @@ Page.Events = class Events extends Page.PageUtils {
 				autocomplete: 'off',
 				value: ''
 			}),
-			caption: 'Optionally adjust the internal clock for this event, to either repeat past jobs, or jump over a backlog.  Select a date/time in your local timezone (' + this.getUserTimezone() + ').  <button class="link" onClick="$P().resetTimeMachine()">Reset to Now</button>.'
+			caption: substitute(config.ui.dom.d_et_time_machine.caption, { timezone: encode_entities(this.getUserTimezone()) })
 		});
 		
 		// every nth
 		html += this.getFormRow({
 			id: 'd_et_nth_desc',
-			label: 'Description:',
-			content: 'Every Nth is an optional schedule modifier that will skip over scheduled jobs based on a repeating pattern you specify, for e.g. every other, every 3rd, etc.  You set how many jobs to skip, and you can also reset the internal counter used to keep state (so you can control when the next job will run).'
+			content: config.ui.intros.trigger_nth
 		});
 		html += this.getFormRow({
 			id: 'd_et_nth_every',
-			label: 'Run Every:',
 			content: this.getFormText({
 				id: 'fe_et_nth_every',
 				type: 'number',
@@ -3492,11 +3348,9 @@ Page.Events = class Events extends Page.PageUtils {
 				min: 2,
 				value: trigger.every || 2
 			}),
-			caption: 'Select which scheduled jobs to run.  `2` means run every other job, `3` means run every 3rd job, `10` means run every 10th job, etc.'
 		});
 		html += this.getFormRow({
 			id: 'd_et_nth_counter',
-			label: 'Reset Counter:',
 			content: this.getFormText({
 				id: 'fe_et_nth_counter',
 				type: 'number',
@@ -3506,32 +3360,27 @@ Page.Events = class Events extends Page.PageUtils {
 				min: 0,
 				value: ''
 			}),
-			caption: 'Optionally reset the internal counter for keeping track of the nth cadence.  Set to `1` to run the next scheduled job, `2` to skip one, etc.'
 		});
 		
 		// range
 		html += this.getFormRow({
 			id: 'd_et_range_desc',
-			label: 'Description:',
-			content: 'This modifier allows you to set a starting and/or ending date/time for the event.  Jobs will not be scheduled before your start date/time, nor after your end date/time.  This is designed to accompany other triggers.'
+			content: config.ui.intros.trigger_range
 		});
 		
 		// blackout
 		html += this.getFormRow({
 			id: 'd_et_blackout_desc',
-			label: 'Description:',
-			content: 'This modifier allows you to set a "blackout" period for the event, meaning jobs will not be scheduled during this time.  Examples include company holidays, and maintenance windows.  This is designed to accompany other triggers.'
+			content: config.ui.intros.trigger_blackout
 		});
 		
 		// delay
 		html += this.getFormRow({
 			id: 'd_et_delay_desc',
-			label: 'Description:',
-			content: 'This modifier allows you to set a custom delay for each job launched by the scheduler.  This does not affect jobs launched manually in the UI or via the API.'
+			content: config.ui.intros.trigger_delay
 		});
 		html += this.getFormRow({
 			id: 'd_et_delay',
-			label: 'Delay (Seconds):',
 			content: this.getFormText({
 				id: 'fe_et_delay',
 				type: 'number',
@@ -3540,35 +3389,28 @@ Page.Events = class Events extends Page.PageUtils {
 				min: 1,
 				value: trigger.duration || 1
 			}),
-			caption: 'Specify your custom job starting delay in seconds.'
 		});
 		
 		// plugin
 		html += this.getFormRow({
 			id: 'd_et_plugin',
-			label: 'Trigger Plugin:',
 			content: this.getFormMenuSingle({
 				id: 'fe_et_plugin',
-				title: 'Select Scheduler Plugin',
 				options: app.plugins.filter( function(plugin) { return plugin.type == 'scheduler'; } ),
 				value: trigger.plugin_id,
 				default_icon: 'power-plug-outline'
 			}),
-			caption: 'Select Plugin to use for custom scheduling.'
 		});
 		
 		// plugin params
 		html += this.getFormRow({
 			id: 'd_et_plugin_params',
-			label: 'Parameters:',
 			content: '<div id="d_et_param_editor" class="plugin_param_editor_cont"></div>',
-			caption: 'Enter values for all the Plugin-defined parameters here.'
 		});
 		
 		// range & blackout share these:
 		html += this.getFormRow({
 			id: 'd_et_range_start',
-			label: 'Start Date/Time:',
 			content: this.getFormText({
 				id: 'fe_et_range_start',
 				type: 'datetime-local',
@@ -3576,11 +3418,10 @@ Page.Events = class Events extends Page.PageUtils {
 				autocomplete: 'off',
 				value: trigger.start ? this.formatDateISO( trigger.start, this.getUserTimezone() ) : ''
 			}),
-			caption: 'Select a start date/time in your local timezone(' + this.getUserTimezone() + ').'
+			caption: substitute(config.ui.dom.d_et_range_start.caption, { timezone: encode_entities(this.getUserTimezone()) })
 		});
 		html += this.getFormRow({
 			id: 'd_et_range_end',
-			label: 'End Date/Time:',
 			content: this.getFormText({
 				id: 'fe_et_range_end',
 				type: 'datetime-local',
@@ -3588,24 +3429,20 @@ Page.Events = class Events extends Page.PageUtils {
 				autocomplete: 'off',
 				value: trigger.end ? this.formatDateISO( trigger.end, this.getUserTimezone() ) : ''
 			}),
-			caption: 'Select an end date/time in your local timezone (' + this.getUserTimezone() + ').'
+			caption: substitute(config.ui.dom.d_et_range_end.caption, { timezone: encode_entities(this.getUserTimezone()) })
 		});
 		
 		// precision desc
 		html += this.getFormRow({
 			id: 'd_et_precision_desc',
-			label: 'Description:',
-			content: 'This modifier allows you to set the precise seconds when each job should launch via the scheduler.  This does not affect jobs launched manually in the UI or via the API.'
+			content: config.ui.intros.trigger_precision
 		});
 		
 		// precision seconds
 		html += this.getFormRow({
 			id: 'd_et_seconds',
-			label: 'Seconds:',
 			content: this.getFormMenuMulti({
 				id: 'fe_et_seconds',
-				title: 'Select Seconds',
-				placeholder: '(On The Minute)',
 				options: this.getSecondOptions(),
 				values: trigger.seconds || [],
 				'data-hold': 1,
@@ -3618,74 +3455,58 @@ Page.Events = class Events extends Page.PageUtils {
 		// quiet desc
 		html += this.getFormRow({
 			id: 'd_et_quiet_desc',
-			label: 'Description:',
-			content: 'This modifier allows you to hide jobs from the UI, and/or delete jobs after completion.  This does not affect jobs launched manually in the UI or via the API.'
+			content: config.ui.intros.trigger_quiet
 		});
 		
 		// quiet invisible
 		html += this.getFormRow({
 			id: 'd_et_quiet_invisible',
-			label: 'Visibility:',
 			content: this.getFormCheckbox({
 				id: 'fe_et_quiet_invisible',
-				label: 'Invisible Jobs',
 				checked: !!trigger.invisible
 			}),
-			caption: 'Make all running jobs completely invisible to the UI.'
 		});
 		
 		// quiet ephemeral
 		html += this.getFormRow({
 			id: 'd_et_quiet_ephemeral',
-			label: 'Permanence:',
 			content: this.getFormCheckbox({
 				id: 'fe_et_quiet_ephemeral',
-				label: 'Ephemeral Jobs',
 				checked: !!trigger.ephemeral
 			}),
-			caption: 'Delete all jobs after completion.  Note that if a job fails, or produces output files, it automatically disables ephemeral mode.'
 		});
 		
 		// timezone (shared by schedule and crontab types)
 		var zones = [
-			['', "Server Default (" + app.config.tz + ")"],
-			[user_tz, "My Timezone (" + user_tz + ")"]
+			['', substitute(config.ui.menu_bits.server_default_timezone, { timezone: app.config.tz })],
+			[user_tz, substitute(config.ui.menu_bits.my_timezone, { timezone: user_tz })]
 		].concat(app.config.intl.timezones);
 		
 		html += this.getFormRow({
 			id: 'd_et_tz',
-			label: 'Timezone:',
 			content: this.getFormMenuSingle({
 				id: 'fe_et_tz',
-				title: 'Select Timezone',
 				options: zones,
 				value: trigger.timezone || ''
 			}),
-			caption: 'Select the desired timezone for the trigger.'
 		});
 		
 		// tags
 		html += this.getFormRow({
-			id: 'd_et_tags',
-			label: "Tags:",
+			id: 'd_etr_tags',
 			content: this.getFormMenuMulti({
-				id: 'fe_et_tags',
-				title: "Select tags for trigger",
-				placeholder: "(Use event defaults)",
+				id: 'fe_etr_tags',
 				options: app.tags,
 				values: trigger.tags || [],
 				default_icon: 'tag-outline',
 				// 'data-shrinkwrap': 1
 			}),
-			caption: "Optionally add jobs tags for the trigger."
 		});
 		
 		// user form fields
 		html += this.getFormRow({
 			id: 'd_et_params',
-			label: 'User Parameters:',
 			content: '<div class="plugin_param_editor_cont">' + this.getParamEditor(this.event.fields || [], trigger.params || {}) + '</div>',
-			caption: 'Set the event-defined parameters for the trigger.'
 		});
 		
 		html += '</div>';
@@ -3695,7 +3516,7 @@ Page.Events = class Events extends Page.PageUtils {
 			
 			trigger = {
 				enabled: $('#fe_et_enabled').is(':checked'),
-				type: $('#fe_et_type').val()
+				type: $('#fe_etr_type').val()
 			};
 			
 			// copy over external id if present (workflow node)
@@ -3755,7 +3576,7 @@ Page.Events = class Events extends Page.PageUtils {
 				case 'crontab':
 					trigger.type = 'schedule';
 					var cron_exp = $('#fe_et_crontab').val().toLowerCase();
-					if (!cron_exp) return app.badField('#fe_et_crontab', "Please enter a crontab date/time expression.");
+					if (!cron_exp) return app.badField('#fe_et_crontab');
 					
 					// validate, convert to trigger object
 					var ctrigger = null;
@@ -3773,36 +3594,36 @@ Page.Events = class Events extends Page.PageUtils {
 				case 'startup':
 					// startup mode (no options)
 					if ((idx == -1) && trigger.enabled && find_object(self.event.triggers, { type: 'startup', enabled: true })) {
-						return app.doError("Sorry, you can only have one startup trigger defined per event.");
+						return app.doError('trigger_one_startup');
 					}
 				break;
 				
 				case 'interval':
 					// interval mode
 					trigger.duration = parseInt( $('#fe_et_interval').val() );
-					if (!trigger.duration) return app.badField('#fe_et_interval_val', "Please enter or select a non-zero interval time.");
+					if (!trigger.duration) return app.badField('#fe_et_interval_val');
 					
 					trigger.start = self.parseDateTZ( $('#fe_et_range_start').val(), self.getUserTimezone() ) || normalize_time(app.epoch, { sec:1 });
-					if (!trigger.start) return app.badField('#fe_et_range_start', "Please enter a valid date/time when the interval should start.");
+					if (!trigger.start) return app.badField('#fe_et_range_start', config.ui.errors.trigger_interval_start);
 					
 					if ((idx == -1) && trigger.enabled && find_object(self.event.triggers, { type: 'precision', enabled: true })) {
-						return app.doError("Sorry, the interval and precision triggers are mutually exclusive.");
+						return app.doError('trigger_interval_precision_conflict');
 					}
 					if ((idx == -1) && trigger.enabled && find_object(self.event.triggers, { type: 'delay', enabled: true })) {
-						return app.doError("Sorry, the interval and delay triggers are mutually exclusive.");
+						return app.doError('trigger_interval_delay_conflict');
 					}
 				break;
 				
 				case 'single':
 					// single shot
 					trigger.epoch = self.parseDateTZ( $('#fe_et_single').val(), self.getUserTimezone() );
-					if (!trigger.epoch) return app.badField('#fe_et_single', "Please enter a valid date/time when the event should run.");
+					if (!trigger.epoch) return app.badField('#fe_et_single');
 				break;
 				
 				case 'manual':
 					// manual mode (no options)
 					if ((idx == -1) && trigger.enabled && find_object(self.event.triggers, { type: 'manual', enabled: true })) {
-						return app.doError("Sorry, you can only have one manual trigger defined per event.");
+						return app.doError('trigger_one_manual');
 					}
 				break;
 				
@@ -3817,14 +3638,14 @@ Page.Events = class Events extends Page.PageUtils {
 				case 'keyboard':
 					// keyboard shortcut
 					trigger.keys = $('#fe_et_keyboard_keys').val();
-					if (!trigger.keys.length) return app.badField('#fe_et_keyboard_keys', "Please add one or more keyboard shortcuts for the trigger.");
+					if (!trigger.keys.length) return app.badField('#fe_et_keyboard_keys');
 					trigger.watch = $('#fe_et_keyboard_watch').is(':checked');
 				break;
 				
 				case 'activity':
 					// activities
 					trigger.activities = $('#fe_et_activities').val();
-					if (!trigger.activities.length) return app.badField('#fe_et_activities', "Please select one or more activity types for the trigger.");
+					if (!trigger.activities.length) return app.badField('#fe_et_activities');
 					trigger.exclusions = $('#fe_et_exclusions').val();
 				break;
 				
@@ -3835,20 +3656,20 @@ Page.Events = class Events extends Page.PageUtils {
 						self.event.update_state.cursor = self.parseDateTZ( $('#fe_et_time_machine').val(), self.getUserTimezone() );
 					}
 					if ((idx == -1) && trigger.enabled && find_object(self.event.triggers, { type: 'catchup', enabled: true })) {
-						return app.doError("Sorry, you can only have one catch-up trigger defined per event.");
+						return app.doError('trigger_one_catchup');
 					}
 				break;
 				
 				case 'nth':
 					// every nth
 					trigger.every = parseInt( $('#fe_et_nth_every').val() ) || 0;
-					if (trigger.every < 2) return app.badField('#fe_et_nth_every', "Please enter a valid number to set the nth size.");
+					if (trigger.every < 2) return app.badField('#fe_et_nth_every');
 					if ($('#fe_et_nth_counter').val().length) {
 						if (!self.event.update_state) self.event.update_state = {};
 						self.event.update_state.nth = parseInt( $('#fe_et_nth_counter').val() ) || 0;
 					}
 					if ((idx == -1) && trigger.enabled && find_object(self.event.triggers, { type: 'nth', enabled: true })) {
-						return app.doError("Sorry, you can only have one every-nth trigger defined per event.");
+						return app.doError('trigger_one_nth');
 					}
 				break;
 				
@@ -3856,31 +3677,31 @@ Page.Events = class Events extends Page.PageUtils {
 					trigger.start = self.parseDateTZ( $('#fe_et_range_start').val(), self.getUserTimezone() ) || 0;
 					trigger.end = self.parseDateTZ( $('#fe_et_range_end').val(), self.getUserTimezone() ) || 0;
 					if (trigger.start && trigger.end && (trigger.start > trigger.end)) {
-						return app.badField('#fe_et_range_start', "Invalid date range entered.  The start date cannot come after the end date.");
+						return app.badField('#fe_et_range_start', config.ui.errors.trigger_invalid_date_range);
 					}
 				break;
 				
 				case 'blackout':
 					trigger.start = self.parseDateTZ( $('#fe_et_range_start').val(), self.getUserTimezone() ) || 0;
 					trigger.end = self.parseDateTZ( $('#fe_et_range_end').val(), self.getUserTimezone() ) || 0;
-					if (!trigger.start) return app.badField('#fe_et_range_start', "Please select both a start and an end for the range.");
-					if (!trigger.end) return app.badField('#fe_et_range_end', "Please select both a start and an end for the range.");
-					if (trigger.start > trigger.end) return app.badField('#fe_et_range_start', "Invalid date range entered.  The start date cannot come after the end date.");
+					if (!trigger.start) return app.badField('#fe_et_range_start', config.ui.errors.trigger_range_required);
+					if (!trigger.end) return app.badField('#fe_et_range_end', config.ui.errors.trigger_range_required);
+					if (trigger.start > trigger.end) return app.badField('#fe_et_range_start', config.ui.errors.trigger_invalid_date_range);
 				break;
 				
 				case 'delay':
 					// starting delay
 					if ((idx == -1) && find_object(self.event.triggers, { type: 'delay' })) {
-						return app.doError("Sorry, you can only have one delay trigger defined per event.");
+						return app.doError('trigger_one_delay');
 					}
 					trigger.duration = parseInt( $('#fe_et_delay').val() );
-					if (!trigger.duration) return app.badField('#fe_et_delay', "Please enter or select the number of seconds to delay.");
+					if (!trigger.duration) return app.badField('#fe_et_delay');
 					
 					if ((idx == -1) && trigger.enabled && find_object(self.event.triggers, { type: 'interval', enabled: true })) {
-						return app.doError("Sorry, the delay and interval triggers are mutually exclusive.");
+						return app.doError('trigger_interval_delay_conflict');
 					}
 					if ((idx == -1) && trigger.enabled && find_object(self.event.triggers, { type: 'precision', enabled: true })) {
-						return app.doError("Sorry, the delay and precision triggers are mutually exclusive.");
+						return app.doError('trigger_delay_precision_conflict');
 					}
 				break;
 				
@@ -3889,13 +3710,13 @@ Page.Events = class Events extends Page.PageUtils {
 					trigger.seconds = $('#fe_et_seconds').val().map( function(v) { return parseInt(v); } );
 					
 					if ((idx == -1) && trigger.enabled && find_object(self.event.triggers, { type: 'precision', enabled: true })) {
-						return app.doError("Sorry, you can only have one precision trigger defined per event.");
+						return app.doError('trigger_one_precision');
 					}
 					if ((idx == -1) && trigger.enabled && find_object(self.event.triggers, { type: 'interval', enabled: true })) {
-						return app.doError("Sorry, the precision and interval triggers are mutually exclusive.");
+						return app.doError('trigger_interval_precision_conflict');
 					}
 					if ((idx == -1) && trigger.enabled && find_object(self.event.triggers, { type: 'delay', enabled: true })) {
-						return app.doError("Sorry, the precision and delay triggers are mutually exclusive.");
+						return app.doError('trigger_delay_precision_conflict');
 					}
 				break;
 				
@@ -3904,25 +3725,25 @@ Page.Events = class Events extends Page.PageUtils {
 					trigger.invisible = $('#fe_et_quiet_invisible').is(':checked');
 					trigger.ephemeral = $('#fe_et_quiet_ephemeral').is(':checked');
 					if (!trigger.invisible && !trigger.ephemeral) {
-						return app.doError("You must select at least one mode for the quiet modifier.");
+						return app.doError('trigger_quiet_mode_required');
 					}
 				break;
 				
 				case 'plugin':
 					trigger.plugin_id = $('#fe_et_plugin').val();
-					if (!trigger.plugin_id) return app.badField('#fe_et_plugin', "Please select a Plugin for scheduling.");
+					if (!trigger.plugin_id) return app.badField('#fe_et_plugin');
 					trigger.params = self.getPluginParamValues( trigger.plugin_id );
 					if (!trigger.params) return false; // invalid
 					
 					if ((idx == -1) && trigger.enabled && find_object(self.event.triggers, { type: 'plugin', enabled: true })) {
-						return app.doError("Sorry, you can only have one plugin trigger defined per event.");
+						return app.doError('trigger_one_plugin');
 					}
 				break;
 			} // switch trigger.type
 			
 			// grab tags and params for specific trigger types
 			if (trigger.type.match(/^(schedule|single|interval|startup|keyboard|activity)$/)) {
-				trigger.tags = $('#fe_et_tags').val();
+				trigger.tags = $('#fe_etr_tags').val();
 				trigger.params = self.getParamValues(self.event.fields || []);
 				if (!trigger.params) return; // invalid
 			}
@@ -3942,8 +3763,8 @@ Page.Events = class Events extends Page.PageUtils {
 		
 		var change_trigger_type = function(new_type) {
 			$('.dialog_box_content .form_row').hide();
-			$('#d_et_status, #d_et_type').show();
-			var new_btn_label = 'Add Trigger';
+			$('#d_et_status, #d_etr_type').show();
+			var new_btn_label = config.ui.buttons.add_trigger;
 			
 			switch (new_type) {
 				case 'custom':
@@ -3954,7 +3775,7 @@ Page.Events = class Events extends Page.PageUtils {
 					$('#d_et_hours').show();
 					$('#d_et_minutes').show();
 					$('#d_et_tz').show();
-					$('#d_et_tags').show();
+					$('#d_etr_tags').show();
 					$('#d_et_params').show();
 				break;
 				
@@ -3964,7 +3785,7 @@ Page.Events = class Events extends Page.PageUtils {
 					$('#d_et_hours').show();
 					$('#d_et_minutes').show();
 					$('#d_et_tz').show();
-					$('#d_et_tags').show();
+					$('#d_etr_tags').show();
 					$('#d_et_params').show();
 				break;
 				
@@ -3973,7 +3794,7 @@ Page.Events = class Events extends Page.PageUtils {
 					$('#d_et_hours').show();
 					$('#d_et_minutes').show();
 					$('#d_et_tz').show();
-					$('#d_et_tags').show();
+					$('#d_etr_tags').show();
 					$('#d_et_params').show();
 				break;
 				
@@ -3982,7 +3803,7 @@ Page.Events = class Events extends Page.PageUtils {
 					$('#d_et_hours').show();
 					$('#d_et_minutes').show();
 					$('#d_et_tz').show();
-					$('#d_et_tags').show();
+					$('#d_etr_tags').show();
 					$('#d_et_params').show();
 				break;
 				
@@ -3990,27 +3811,27 @@ Page.Events = class Events extends Page.PageUtils {
 					$('#d_et_hours').show();
 					$('#d_et_minutes').show();
 					$('#d_et_tz').show();
-					$('#d_et_tags').show();
+					$('#d_etr_tags').show();
 					$('#d_et_params').show();
 				break;
 				
 				case 'hourly':
 					$('#d_et_minutes').show();
 					$('#d_et_tz').show();
-					$('#d_et_tags').show();
+					$('#d_etr_tags').show();
 					$('#d_et_params').show();
 				break;
 				
 				case 'crontab':
 					$('#d_et_crontab').show();
 					$('#d_et_tz').show();
-					$('#d_et_tags').show();
+					$('#d_etr_tags').show();
 					$('#d_et_params').show();
 				break;
 				
 				case 'startup':
 					$('#d_et_startup_desc').show();
-					$('#d_et_tags').show();
+					$('#d_etr_tags').show();
 					$('#d_et_params').show();
 				break;
 				
@@ -4018,13 +3839,13 @@ Page.Events = class Events extends Page.PageUtils {
 					$('#d_et_interval_desc').show();
 					$('#d_et_interval').show();
 					$('#d_et_range_start').show();
-					$('#d_et_tags').show();
+					$('#d_etr_tags').show();
 					$('#d_et_params').show();
 				break;
 				
 				case 'single':
 					$('#d_et_single').show();
-					$('#d_et_tags').show();
+					$('#d_etr_tags').show();
 					$('#d_et_params').show();
 				break;
 				
@@ -4042,67 +3863,67 @@ Page.Events = class Events extends Page.PageUtils {
 					$('#d_et_keyboard_desc').show();
 					$('#d_et_keyboard_keys').show();
 					$('#d_et_keyboard_watch').show();
-					$('#d_et_tags').show();
+					$('#d_etr_tags').show();
 					$('#d_et_params').show();
 				break;
 				
 				case 'activity':
 					$('#d_et_activities, #d_et_exclusions').show();
-					$('#d_et_tags').show();
+					$('#d_etr_tags').show();
 					$('#d_et_params').show();
 				break;
 				
 				case 'catchup':
 					$('#d_et_catchup_desc').show();
 					$('#d_et_time_machine').show();
-					new_btn_label = 'Add Modifier';
+					new_btn_label = config.ui.buttons.add_trigger_modifier;
 				break;
 				
 				case 'nth':
 					$('#d_et_nth_desc').show();
 					$('#d_et_nth_every').show();
 					$('#d_et_nth_counter').show();
-					new_btn_label = 'Add Modifier';
+					new_btn_label = config.ui.buttons.add_trigger_modifier;
 				break;
 				
 				case 'range':
 					$('#d_et_range_desc').show();
 					$('#d_et_range_start').show();
 					$('#d_et_range_end').show();
-					new_btn_label = 'Add Modifier';
+					new_btn_label = config.ui.buttons.add_trigger_modifier;
 				break;
 				
 				case 'blackout':
 					$('#d_et_blackout_desc').show();
 					$('#d_et_range_start').show();
 					$('#d_et_range_end').show();
-					new_btn_label = 'Add Modifier';
+					new_btn_label = config.ui.buttons.add_trigger_modifier;
 				break;
 				
 				case 'delay':
 					$('#d_et_delay_desc').show();
 					$('#d_et_delay').show();
-					new_btn_label = 'Add Modifier';
+					new_btn_label = config.ui.buttons.add_trigger_modifier;
 				break;
 				
 				case 'precision':
 					$('#d_et_precision_desc').show();
 					$('#d_et_seconds').show();
-					new_btn_label = 'Add Modifier';
+					new_btn_label = config.ui.buttons.add_trigger_modifier;
 				break;
 				
 				case 'quiet':
 					$('#d_et_quiet_desc').show();
 					$('#d_et_quiet_invisible').show();
 					$('#d_et_quiet_ephemeral').show();
-					new_btn_label = 'Add Modifier';
+					new_btn_label = config.ui.buttons.add_trigger_modifier;
 				break;
 				
 				case 'plugin':
 					$('#d_et_plugin').show();
 					$('#d_et_plugin_params').show();
 					$('#d_et_param_editor').html( self.getPluginParamEditor( $('#fe_et_plugin').val(), trigger.params || {} ) ).buttonize();
-					new_btn_label = 'Add Modifier';
+					new_btn_label = config.ui.buttons.add_trigger_modifier;
 				break;
 			} // switch new_type
 			
@@ -4114,7 +3935,7 @@ Page.Events = class Events extends Page.PageUtils {
 			Dialog.autoResize();
 		}; // change_action_type
 		
-		$('#fe_et_type').on('change', function() {
+		$('#fe_etr_type').on('change', function() {
 			change_trigger_type( $(this).val() );
 		}); // type change
 		
@@ -4123,8 +3944,8 @@ Page.Events = class Events extends Page.PageUtils {
 			Dialog.autoResize();
 		}); // type change
 		
-		SingleSelect.init( $('#fe_et_type, #fe_et_tz, #fe_et_plugin') );
-		MultiSelect.init( $('#fe_et_years, #fe_et_months, #fe_et_weekdays, #fe_et_days, #fe_et_hours, #fe_et_minutes, #fe_et_seconds, #fe_et_tags, #fe_et_activities, #fe_et_exclusions') );
+		SingleSelect.init( $('#fe_etr_type, #fe_et_tz, #fe_et_plugin') );
+		MultiSelect.init( $('#fe_et_years, #fe_et_months, #fe_et_weekdays, #fe_et_days, #fe_et_hours, #fe_et_minutes, #fe_et_seconds, #fe_etr_tags, #fe_et_activities, #fe_et_exclusions') );
 		RelativeTime.init( $('#fe_et_interval') );
 		KeySelect.init( '#fe_et_keyboard_keys' );
 		// this.updateAddRemoveMe('#fe_eja_email');
@@ -4141,19 +3962,19 @@ Page.Events = class Events extends Page.PageUtils {
 	copyMagicLink() {
 		// copy magic link (direct job run)
 		copyToClipboard( config.base_app_url + '/api/app/magic/v1/' + $('#fe_et_magic_token').val() );
-		app.showMessage('info', "The magic link was copied to your clipboard.");
+		app.showMessage('info', 'magic_link_copied');
 	}
 	
 	copyMagicPage() {
 		// copy link to magic landing page
 		copyToClipboard( config.base_app_url + '/api/app/form/v1/' + $('#fe_et_magic_token').val() );
-		app.showMessage('info', "The landing page link was copied to your clipboard.");
+		app.showMessage('info', 'magic_landing_page_link_copied');
 	}
 	
 	editMagicBody() {
 		// edit magic link landing page body markdown
 		this.editCodeAuto({
-			title: "Edit Landing Page Content", 
+			title: config.ui.titles.edit_magic_landing_page, 
 			code: $('#fe_et_magic_body').val(), 
 			format: 'gfm',
 			callback: function(new_value) {
@@ -4254,44 +4075,7 @@ Page.Events = class Events extends Page.PageUtils {
 			num++;
 		}
 		
-		options.push({
-			group: 'Special',
-			id: '-1',
-			title: "(Last Day of Month)",
-			abbrev: "(Last Day)"
-		});
-		options.push({
-			id: '-2',
-			title: "(2nd Last Day)",
-			abbrev: "(2nd Last)"
-		});
-		options.push({
-			id: '-3',
-			title: "(3rd Last Day)",
-			abbrev: "(3rd Last)"
-		});
-		options.push({
-			id: '-4',
-			title: "(4th Last Day)",
-			abbrev: "(4th Last)"
-		});
-		options.push({
-			id: '-5',
-			title: "(5th Last Day)",
-			abbrev: "(5th Last)"
-		});
-		options.push({
-			id: '-6',
-			title: "(6th Last Day)",
-			abbrev: "(6th Last)"
-		});
-		options.push({
-			id: '-7',
-			title: "(7th Last Day)",
-			abbrev: "(7th Last)"
-		});
-		
-		return options;
+		return options.concat(config.ui.menus.event_relative_month_days);
 	}
 	
 	getHourOptions() {
@@ -4390,10 +4174,10 @@ Page.Events = class Events extends Page.PageUtils {
 		
 		if (!force) {
 			if (!event.title.length) {
-				return app.badField('#fe_ee_title', "Please enter a title for the event.");
+				return app.badField('#fe_ee_title');
 			}
 			if (!event.targets.length) {
-				return app.badField('#fe_ee_targets', "Please select one or more targets to run the event.");
+				return app.badField('#fe_ee_targets');
 			}
 		}
 		
@@ -4430,11 +4214,11 @@ Page.Events = class Events extends Page.PageUtils {
 				if ((this.event.revision != item.revision) && !this.saving) {
 					if ($('.button.save').hasClass('primary')) {
 						// worst case scenario -- we have made local changes but someone ELSE just saved
-						app.showMessage('suspended', "This " + (this.workflow ? 'workflow' : 'event') + " has just been updated by another user, creating a conflict.  You will not be able to save your changes until you refresh.");
+						app.showMessage('suspended', this.workflow ? 'workflow_changes_conflict' : 'event_changes_conflict');
 					}
 					else {
 						// ah, no local changes, so update with remote changes
-						app.showMessage('info', "This " + (this.workflow ? 'workflow' : 'event') + " has just been updated by another user.  The changes have been merged into your copy.");
+						app.showMessage('info', this.workflow ? 'workflow_changes_merged' : 'event_changes_merged');
 						
 						// we might have to interrupt a dialog, solder or drag
 						// Note: This will reset the user's scroll / zoom / selection, so it's a bit disruptive

@@ -3,116 +3,269 @@
 // Released under the BSD 3-Clause License.
 // See the LICENSE.md file in this repository.
 
-function get_pretty_int_list(arr, ranges) {
-	// compose int array to string using commas + spaces, and
-	// the english "and" to group the final two elements.
-	// also detect sequences and collapse those into dashed ranges
+// xyOps loads these display helpers after the pixl-xyapp defaults.
+var display_unit_formats;
+var display_byte_units = ['byte', 'kibibyte', 'mebibyte', 'gibibyte', 'tebibyte'];
+var display_duration_units = ['second', 'minute', 'hour', 'day', 'month', 'year'];
+var display_duration_radices = [60, 60, 24, 30];
+
+function get_display_unit_formats() {
+	// Reuse formatters across table rows and dashboard updates. Rebuild them when locale preferences change.
+	var user = window.app?.user;
+	var preferences = JSON.stringify([!!user, user?.language, user?.region, user?.num_format]);
+	if (display_unit_formats?.preferences === preferences) return display_unit_formats;
+	
+	// Some display helpers can run before login. Let Intl use browser defaults until then.
+	var opts = user ? app.getDateOptions() : {};
+	display_unit_formats = {
+		preferences,
+		locale: opts.locale,
+		numberingSystem: opts.numberingSystem,
+		units: {},
+		lists: {}
+	};
+	return display_unit_formats;
+}
+
+function format_display_unit(amount, unit, width, formats = get_display_unit_formats()) {
+	// Unit formatting supplies the labels, plural forms, spacing, and localized digits.
+	var key = unit + ':' + width;
+	var formatter = formats.units[key] ||= new Intl.NumberFormat(formats.locale, {
+		style: 'unit',
+		unit,
+		unitDisplay: width,
+		numberingSystem: formats.numberingSystem,
+		useGrouping: false,
+		maximumFractionDigits: 20
+	});
+	
+	if (amount < 0) {
+		// Some plural forms omit the number and its sign, such as the Arabic dual.
+		var parts = formatter.formatToParts(amount);
+		var text = parts.map( part => part.value ).join('');
+		if (parts.some( part => part.type === 'minusSign' )) return text;
+		
+		var number_format = new Intl.NumberFormat(formats.locale, { numberingSystem: formats.numberingSystem });
+		var sign = number_format.formatToParts(-1).filter( part => part.type !== 'integer' );
+		return sign.map( part => part.value ).join('') + text;
+	}
+	
+	return formatter.format(amount === 0 ? 0 : amount);
+}
+
+function format_display_bytes(bytes, precision, compact) {
+	// Keep the existing binary scale and floor at each step. Precision is a multiplier (10 for tenths).
+	bytes = Math.floor(bytes);
+	precision = precision || 10;
+	var unit = 0;
+	
+	// Compact charts scale negative values by magnitude, then restore the sign.
+	var sign = (compact && bytes < 0) ? -1 : 1;
+	bytes *= sign;
+	
+	while (bytes >= 1024 && unit < display_byte_units.length - 1) {
+		bytes = Math.floor( (bytes / 1024) * precision ) / precision;
+		unit++;
+	}
+	
+	var formats = get_display_unit_formats();
+	if (!unit && !compact) return format_display_unit(bytes, 'byte', 'long', formats);
+	
+	// Intl supplies the localized number. Use catalog templates for the byte symbols.
+	var formatter = formats.binaryBytes ||= new Intl.NumberFormat(formats.locale, {
+		numberingSystem: formats.numberingSystem,
+		useGrouping: false,
+		maximumFractionDigits: 20
+	});
+	var template = config.ui.labels.units.binary_bytes[display_byte_units[unit]];
+	return substitute(template, { amount: formatter.format(bytes * sign) }, true);
+}
+
+function get_text_from_bytes(bytes, precision) {
+	return format_display_bytes(bytes, precision, false);
+}
+
+function get_text_from_bytes_dash(bytes) {
+	return format_display_bytes(bytes, 1, true);
+}
+
+function get_text_from_seconds(sec, abbrev, no_secondary) {
+	// Keep the existing truncated values, with at most two adjacent duration units.
+	sec = parseInt(sec, 10);
+	var amount = Math.abs(sec);
+	var unit = 0;
+	var secondary = 0;
+	
+	while (unit < display_duration_radices.length && amount >= display_duration_radices[unit]) {
+		var radix = display_duration_radices[unit];
+		secondary = amount % radix;
+		amount = Math.floor(amount / radix);
+		unit++;
+	}
+	
+	// Match the original 365-day year and its secondary 30-day month count.
+	var days = Math.floor(Math.abs(sec) / 86400);
+	if (days >= 365) {
+		secondary = amount % 12;
+		amount = Math.floor(days / 365);
+		unit++;
+	}
+	
+	var formats = get_display_unit_formats();
+	var width = abbrev ? 'short' : 'long';
+	var primary = format_display_unit(sec < 0 ? -amount : amount, display_duration_units[unit], width, formats);
+	if (!secondary || no_secondary) return primary;
+	
+	var list = formats.lists[width] ||= new Intl.ListFormat(formats.locale, { type: 'unit', style: width });
+	return list.format([ primary, format_display_unit(secondary, display_duration_units[unit - 1], width, formats) ]);
+}
+
+function get_text_from_seconds_round(sec, abbrev) {
+	// Round before promoting to the next larger unit. The rounded variant stops at days.
+	sec = Math.round(sec);
+	var amount = Math.abs(sec);
+	var unit = 0;
+	while (unit < 3 && amount >= display_duration_radices[unit]) {
+		amount = Math.round(amount / display_duration_radices[unit]);
+		unit++;
+	}
+	
+	// The existing dashboard flag selects the narrowest form the locale provides.
+	var width = abbrev === 2 ? 'narrow' : (abbrev ? 'short' : 'long');
+	return format_display_unit(sec < 0 ? -amount : amount, display_duration_units[unit], width, get_display_unit_formats());
+}
+
+function get_text_from_ms_round(ms, abbrev) {
+	// Keep millisecond precision below one second. Above that, use the rounded seconds formatter.
+	if (Math.abs(ms) >= 1000) return get_text_from_seconds_round(ms / 1000, abbrev);
+	
+	var width = abbrev === 2 ? 'narrow' : (abbrev ? 'short' : 'long');
+	return format_display_unit(Number(ms), 'millisecond', width, get_display_unit_formats());
+}
+
+function get_pretty_int_list(arr, ranges, format = String) {
+	// Format integer values and optionally collapse sequences into ranges.
 	if (!arr || !arr.length) return '';
-	if (arr.length == 1) return arr[0].toString();
+	if (arr.length == 1) return format(arr[0]);
 	arr = deep_copy_object(arr).sort( function(a, b) { return a - b; } );
+	if (!ranges) return get_pretty_str_list(arr.map(format));
 	
-	// check for ranges and collapse them
-	if (ranges) {
-		var groups = [];
-		var group = [];
-		for (var idx = 0, len = arr.length; idx < len; idx++) {
-			var elem = arr[idx];
-			if (!group.length || (elem == group[group.length - 1] + 1)) group.push(elem);
-			else { groups.push(group); group = [elem]; }
-		}
-		if (group.length) groups.push(group);
-		arr = [];
-		for (var idx = 0, len = groups.length; idx < len; idx++) {
-			var group = groups[idx];
-			if (group.length == 1) arr.push( group[0] );
-			else if (group.length == 2) {
-				arr.push( group[0] );
-				arr.push( group[1] );
-			}
-			else {
-				arr.push( group[0] + ' - ' + group[group.length - 1] );
-			}
-		}
-	} // ranges
+	// Find ranges before formatting, so localized labels never need to be parsed.
+	var groups = [];
+	var group = [];
+	for (var idx = 0, len = arr.length; idx < len; idx++) {
+		var elem = arr[idx];
+		if (!group.length || (elem == group[group.length - 1] + 1)) group.push(elem);
+		else { groups.push(group); group = [elem]; }
+	}
+	if (group.length) groups.push(group);
 	
-	if (arr.length == 1) return arr[0].toString();
-	return arr.slice(0, arr.length - 1).join(', ') + ' and ' + arr[ arr.length - 1 ];
+	var items = [];
+	var template = config.ui.labels.schedule.number_range;
+	groups.forEach( function(group) {
+		if (group.length < 3) items.push(...group.map(format));
+		else {
+			items.push( substitute(template, {
+				first: format(group[0]),
+				last: format(group[group.length - 1])
+			}) );
+		}
+	} );
+	
+	return get_pretty_str_list(items);
 }
 
-function get_pretty_str_list(arr) {
-	// compose string array to string using commas + spaces, and
-	// the english "and" to group the final two elements
+function get_pretty_str_list(arr, serial_comma) {
+	// Build one list, with a separate template for joining the final item.
 	if (!arr || !arr.length) return '';
 	if (arr.length == 1) return arr[0].toString();
-	return arr.slice(0, arr.length - 1).join(', ') + ' and ' + arr[ arr.length - 1 ];
+	var labels = config.ui.labels.schedule;
+	var template = serial_comma ? labels.list_last_comma : labels.list_last;
+	return substitute( template, {
+		list: arr.slice(0, -1).join(labels.list_separator),
+		last: arr[arr.length - 1]
+	} );
 }
 
-function format_ordinal(num) {
-	// keep English ordinal suffixes, but localize digits
-	var date_opts = app.getDateOptions();
-	var num_fmt = new Intl.NumberFormat(date_opts.locale, { useGrouping: false, numberingSystem: date_opts.numberingSystem });
-	var suffix = 'th';
+function format_ordinal(num, num_fmt) {
+	// Keep the current English ordinal rules while formatting digits for the user.
+	if (!num_fmt) {
+		var date_opts = app.getDateOptions();
+		num_fmt = new Intl.NumberFormat(date_opts.locale, { useGrouping: false, numberingSystem: date_opts.numberingSystem });
+	}
+	
+	var category = 'other';
 	if ((num % 100 < 11) || (num % 100 > 13)) {
 		switch (num % 10) {
-			case 1: suffix = 'st'; break;
-			case 2: suffix = 'nd'; break;
-			case 3: suffix = 'rd'; break;
+			case 1: category = 'one'; break;
+			case 2: category = 'two'; break;
+			case 3: category = 'few'; break;
 		}
 	}
-	return num_fmt.format(num) + suffix;
+	return substitute( config.ui.labels.schedule.ordinal[category], { number: num_fmt.format(num) } );
 };
 
 function summarize_event_timings(event) {
 	// summarize all event triggers from event into human-readable string
 	// separate schedule items and options
+	var labels = config.ui.labels.schedule;
 	var triggers = event.triggers.filter( function(trigger) { return trigger.enabled; } );
 	var schedules = triggers.filter( function(trigger) { return !!(trigger.type || '').match(/^(schedule|interval|single|startup|magic|keyboard|activity)$/); } );
 	var parts = (schedules.length == 1) ? [summarize_event_timing(schedules[0])] : schedules.map( summarize_event_timing );
 	if (!parts.length) {
-		if (find_object(triggers, { type: 'manual', enabled: true })) return "On Demand";
-		else return "Disabled";
+		if (find_object(triggers, { type: 'manual', enabled: true })) return labels.on_demand;
+		else return labels.disabled;
 	}
-	var summary = (parts.length == 1) ? parts[0] : (parts.slice(0, parts.length - 1).join(', ') + ', and ' + parts[ parts.length - 1 ]);
+	var summary = get_pretty_str_list(parts, true);
 	
 	var opts = [];
 	triggers.forEach( function(trigger) {
 		switch (trigger.type) {
-			case 'catchup': opts.push("Catch-Up"); break;
-			case 'nth': 
-				if (trigger.every > 1) opts.push("Every " + format_ordinal(trigger.every)); 
+			case 'nth':
+				if (trigger.every > 1) opts.push( substitute(labels.nth, { ordinal: format_ordinal(trigger.every) }) );
 			break;
-			case 'range': opts.push("Date Range"); break;
-			case 'blackout': opts.push("Blackout"); break;
-			case 'delay': opts.push("Delay"); break;
-			case 'precision': opts.push("Precision"); break;
-			case 'quiet': opts.push("Quiet"); break;
+			case 'catchup':
+			case 'range':
+			case 'blackout':
+			case 'delay':
+			case 'precision':
+			case 'quiet':
+				opts.push(labels[trigger.type]);
+			break;
 			case 'plugin':
 				var plugin = find_object( app.plugins, { id: trigger.plugin_id } );
 				if (plugin) opts.push(plugin.title);
-				else opts.push("Plugin");
+				else opts.push(labels.plugin);
 			break;
 		}
 	} );
 	var unique_opts = [...new Set(opts)];
-	if (unique_opts.length) summary += ' (' + unique_opts.join(', ') + ')';
+	if (unique_opts.length) {
+		summary = substitute( labels.with_options, { schedule: summary, options: unique_opts.join(labels.list_separator) } );
+	}
 	
 	return summary;
 }
 
 function summarize_event_timing(trigger, idx) {
 	// summarize event trigger into human-readable string
-	if (trigger.type == 'startup') return "On Startup";
-	if (trigger.type == 'plugin') return "Plugin";
-	if (trigger.type == 'magic') return "Magic";
-	if (trigger.type == 'keyboard') return "Keyboard";
-	if (trigger.type == 'activity') return "Activity";
+	var labels = config.ui.labels.schedule;
+	switch (trigger.type) {
+		case 'startup':
+		case 'plugin':
+		case 'magic':
+		case 'keyboard':
+		case 'activity':
+			return labels[trigger.type];
+	}
+	
 	if (trigger.type == 'single') {
 		var text = app.formatDate(trigger.epoch, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 		return text;
 	} // single shot
 	
 	if (trigger.type == 'interval') {
-		return "Every " + get_text_from_seconds(trigger.duration, false, false);
+		return substitute( labels.interval, { duration: get_text_from_seconds(trigger.duration, false, false) } );
 	}
 	
 	// years
@@ -139,23 +292,11 @@ function summarize_event_timing(trigger, idx) {
 	function format_number(num, min_digits) {
 		return (min_digits ? num2_fmt : num_fmt).format(num);
 	}
-	function format_ord(num) {
-		// keep English ordinal suffixes, but localize digits
-		var suffix = 'th';
-		if ((num % 100 < 11) || (num % 100 > 13)) {
-			switch (num % 10) {
-				case 1: suffix = 'st'; break;
-				case 2: suffix = 'nd'; break;
-				case 3: suffix = 'rd'; break;
-			}
-		}
-		return format_number(num) + suffix;
-	}
 	function format_month_name(num) {
 		return month_fmt.format( new Date(Date.UTC(2020, num - 1, 1)) );
 	}
 	function format_weekday_name(num) {
-		return wday_fmt.format( new Date(Date.UTC(2020, 7, 2 + num)) );
+		return wday_fmt.format( new Date(Date.UTC(2020, 7, 2 + Number(num))) );
 	}
 	function normalize_time_label(text) {
 		if (!is_english) return text;
@@ -169,41 +310,35 @@ function summarize_event_timing(trigger, idx) {
 	}
 	function format_weekday_label(num) {
 		var name = format_weekday_name(num);
-		return is_english ? (name + 's') : name;
+		return is_english ? substitute(labels.weekday_plural, { weekday: name }) : name;
 	}
 	function format_month_day(num) {
 		if (num < 0) {
-			if (num == -1) return 'last day';
-			return format_ord(Math.abs(num)) + ' last day';
+			if (num == -1) return labels.last_day;
+			return substitute( labels.nth_last_day, { ordinal: format_ordinal(Math.abs(num), num_fmt) } );
 		}
-		return format_ord(num);
+		return format_ordinal(num, num_fmt);
 	}
 	function format_minute_label(num) {
-		if (num == 0) return 'hour';
-		if (num == 30) return 'half-hour';
-		return ':' + format_number(num, 2);
+		if (num == 0) return labels.top_of_hour;
+		if (num == 30) return labels.half_hour;
+		return substitute( labels.minute_offset, { minute: format_number(num, 2) } );
 	}
 	
 	if (trigger.years && trigger.years.length) {
-		year_str = get_pretty_int_list(trigger.years, true).replace(/(\d+)/g, function(m_all, m_g1) {
-			return format_number( parseInt(m_g1) );
-		});
+		year_str = get_pretty_int_list(trigger.years, true, (year) => format_number(year));
 	}
 	
 	// months
 	var mon_str = '';
 	if (trigger.months && trigger.months.length) {
-		mon_str = get_pretty_int_list(trigger.months, true).replace(/(\d+)/g, function(m_all, m_g1) {
-			return format_month_name( parseInt(m_g1) );
-		});
+		mon_str = get_pretty_int_list(trigger.months, true, format_month_name);
 	}
 	
 	// days
 	var mday_str = '';
 	if (trigger.days && trigger.days.length) {
-		mday_str = get_pretty_int_list(trigger.days, true).replace(/(\-?\d+)/g, function(m_all, m_g1) {
-			return format_month_day( parseInt(m_g1) );
-		});
+		mday_str = get_pretty_int_list(trigger.days, true, format_month_day);
 	}
 	
 	// weekdays	
@@ -211,21 +346,17 @@ function summarize_event_timing(trigger, idx) {
 	if (trigger.weekdays && trigger.weekdays.length) {
 		var wdays = deep_copy_object(trigger.weekdays).sort( function(a, b) { return a - b; } );
 		if ((wdays.length == 5) && (wdays[0] == 1) && (wdays[4] == 5)) {
-			wday_str = 'weekdays';
+			wday_str = labels.weekdays;
 		}
 		else {
-			wday_str = get_pretty_int_list(wdays, true).replace(/(\d+)/g, function(m_all, m_g1) {
-				return format_weekday_label( parseInt(m_g1) );
-			});
+			wday_str = get_pretty_int_list(wdays, true, format_weekday_label);
 		}
 	}
 	
 	// hours
 	var hour_str = '';
 	if (trigger.hours && trigger.hours.length) {
-		hour_str = get_pretty_int_list(trigger.hours, true).replace(/(\d+)/g, function(m_all, m_g1) {
-			return format_hour_name( parseInt(m_g1) );
-		});
+		hour_str = get_pretty_int_list(trigger.hours, true, format_hour_name);
 	}
 	
 	// minutes
@@ -240,70 +371,73 @@ function summarize_event_timing(trigger, idx) {
 	var mday_compressed = false;
 	
 	if (year_str) {
-		groups.push( 'in ' + year_str );
+		groups.push( substitute(labels.in_year, { year: year_str }) );
 		if (mon_str) groups.push( mon_str );
 	}
 	else if (mon_str) {
 		// compress single month + single day
 		if (trigger.months && trigger.months.length == 1 && trigger.days && trigger.days.length == 1) {
-			groups.push( 'on ' + mon_str + ' ' + mday_str );
+			groups.push( substitute(labels.on_month_day, { month: mon_str, day: mday_str }) );
 			mday_compressed = true;
 		}
 		else {
-			groups.push( 'in ' + mon_str );
+			groups.push( substitute(labels.in_month, { month: mon_str }) );
 		}
 	}
 	
 	if (mday_str && !mday_compressed) {
-		if (mon_str || wday_str) groups.push( 'on the ' + mday_str );
-		else groups.push( 'monthly on the ' + mday_str );
+		var template = (mon_str || wday_str) ? labels.on_day : labels.monthly_on_day;
+		groups.push( substitute(template, { day: mday_str }) );
 	}
-	if (wday_str) groups.push( 'on ' + wday_str );
+	if (wday_str) groups.push( substitute(labels.on_weekday, { weekday: wday_str }) );
+	
+	var time_template = (mday_str || wday_str) ? labels.at_time : labels.daily_at_time;
 	
 	// compress single hour + single minute
 	if (trigger.hours && trigger.hours.length == 1 && trigger.minutes && trigger.minutes.length == 1) {
 		var new_str = format_time_name(trigger.hours[0], trigger.minutes[0]);
-		
-		if (mday_str || wday_str) groups.push( 'at ' + new_str );
-		else groups.push( 'daily at ' + new_str );
+		groups.push( substitute(time_template, { time: new_str }) );
 	}
 	else {
 		var min_added = false;
 		if (hour_str) {
-			if (mday_str || wday_str) groups.push( 'at ' + hour_str );
-			else groups.push( 'daily at ' + hour_str );
+			groups.push( substitute(time_template, { time: hour_str }) );
 		}
 		else {
 			// check for repeating minute pattern
 			if (trigger.minutes && trigger.minutes.length) {
 				var interval = detect_num_interval( trigger.minutes, 60 );
 				if (interval) {
-					var new_str = 'every ' + interval + ' minutes';
 					if (trigger.minutes[0] > 0) {
-						new_str += ' starting on the :' + format_number(trigger.minutes[0], 2);
+						groups.push( substitute(labels.every_n_minutes_offset, {
+							count: interval,
+							minute: format_number(trigger.minutes[0], 2)
+						}) );
 					}
-					groups.push( new_str );
+					else groups.push( substitute(labels.every_n_minutes, { count: interval }) );
 					min_added = true;
 				}
 			}
 			
 			if (!min_added) {
-				if (min_str) groups.push( 'hourly' );
+				if (min_str) groups.push( labels.hourly );
 			}
 		}
 		
 		if (!min_added) {
-			if (min_str) groups.push( 'on the ' + min_str );
-			else groups.push( 'every minute' );
+			if (min_str) groups.push( substitute(labels.on_minute, { minute: min_str }) );
+			else groups.push( labels.every_minute );
 		}
 	}
 	
-	var text = (typeof(idx) != 'undefined') ? groups.join(' ') : groups.join(', ');
+	var text = groups.join( (typeof(idx) != 'undefined') ? labels.part_separator : labels.list_separator );
 	var output = text;
 	if (!idx) output = text.substring(0, 1).toUpperCase() + text.substring(1, text.length);
 	var timing_tz = trigger.timezone || app.config.tz;
 	var user_tz = (app.user && app.user.timezone) ? app.user.timezone : Intl.DateTimeFormat().resolvedOptions().timeZone;
-	if (timing_tz && user_tz && (timing_tz != user_tz)) output += ' (' + timing_tz + ')';
+	if (timing_tz && user_tz && (timing_tz != user_tz)) {
+		output = substitute( labels.with_timezone, { schedule: output, timezone: timing_tz } );
+	}
 	
 	return output;
 };
@@ -371,7 +505,7 @@ function parse_crontab_part(trigger, raw, key, min, max, rand_seed) {
 		raw = min + (string_hash(rand_seed) % ((max - min) + 1));
 		raw = '' + raw;
 	}
-	if (!raw.match(/^[\w\-\,\/\*]+$/)) { throw new Error("Invalid crontab format: " + raw); }
+	if (!raw.match(/^[\w\-\,\/\*]+$/)) throw new Error( substitute(config.ui.errors.crontab_format_detail, { expression: raw }) );
 	var values = {};
 	var bits = raw.split(/\,/);
 	
@@ -402,7 +536,7 @@ function parse_crontab_part(trigger, raw, key, min, max, rand_seed) {
 			for (var idy = start; idy <= end; idy += step) { values[idy] = 1; }
 		}
 		else {
-			throw new Error("Invalid crontab format: " + bit + " (" + raw + ")");
+			throw new Error( substitute(config.ui.errors.crontab_part, { part: bit, expression: raw }) );
 		}
 	}
 	
@@ -456,12 +590,12 @@ function parse_crontab(raw, rand_seed) {
 	} );
 	
 	// at this point string should not contain any alpha characters or '@', except for 'h'
-	if (raw.match(/([a-gi-z\@]+)/i)) throw new Error("Invalid crontab keyword: " + RegExp.$1);
+	if (raw.match(/([a-gi-z\@]+)/i)) throw new Error( substitute(config.ui.errors.crontab_keyword, { keyword: RegExp.$1 }) );
 	
 	// split into parts
 	var parts = raw.split(/\s+/);
-	if (parts.length > 6) throw new Error("Invalid crontab format: " + parts.slice(6).join(' '));
-	if (!parts[0].length) throw new Error("Invalid crontab format");
+	if (parts.length > 6) throw new Error( substitute(config.ui.errors.crontab_format_detail, { expression: parts.slice(6).join(' ') }) );
+	if (!parts[0].length) throw new Error(config.ui.errors.crontab_format);
 	
 	// parse each part
 	if ((parts.length > 0) && parts[0].length) parse_crontab_part( trigger, parts[0], 'minutes', 0, 59, rand_seed );

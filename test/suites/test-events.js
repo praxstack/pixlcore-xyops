@@ -7,6 +7,7 @@ const Scheduler = require('../../lib/schedule.js');
 const Workflows = require('../../lib/workflow.js');
 const Actions = require('../../lib/action.js');
 const Alerts = require('../../lib/alert.js');
+const server_ui = { ui: { server: require('../../internal/ui.json').server } };
 
 // Representative reserved output and runtime fields, including the reported
 // attachment/update payloads.  Nested values with these names remain ordinary data.
@@ -52,10 +53,20 @@ async function waitForJob(ctx, job_id, opts = {}) {
 	throw new Error('Timed out waiting for job to finish');
 }
 
+// Supply the server catalog to isolated API instances, as the engine does.
+function createEventAPI() {
+	var api = new API();
+	api.getErrorMessage = Util.prototype.getErrorMessage;
+	api.getJobMetaMessage = Util.prototype.getJobMetaMessage;
+	api.smartSub = Util.prototype.smartSub;
+	api.messageSub = Util.prototype.messageSub;
+	return api;
+}
+
 // helper: exercise the real Magic Link handler without launching satellite jobs.
 // Each fixture has its own saved defaults, parameter definitions and token.
 function createMagicAPIFixture(type = 'event') {
-	var api = new API();
+	var api = createEventAPI();
 	var token = 'magic-param-test-key';
 	var jobs = [];
 	var event = {
@@ -77,7 +88,10 @@ function createMagicAPIFixture(type = 'event') {
 	
 	api.events = [event];
 	api.plugins = (type == 'workflow') ? [] : [plugin];
-	api.config = { get: function() { return 'test-secret'; } };
+	api.config = {
+		get: function() { return 'test-secret'; },
+		getPath: function(path) { return Tools.getPath(server_ui, path); }
+	};
 	api.api = { logError: function() {} };
 	api.requireMaster = function() { return true; };
 	api.logAPI = function() {};
@@ -116,7 +130,7 @@ function createBackfillToolset() {
 // helper: exercise authenticated parameter handling without saving real events
 // or starting jobs. Keep the real validators, access checks and parameter locks.
 function createParamAPIFixture(type = 'event', admin = false) {
-	var api = new API();
+	var api = createEventAPI();
 	var jobs = [];
 	var writes = [];
 	var user = {
@@ -146,10 +160,12 @@ function createParamAPIFixture(type = 'event', admin = false) {
 			if (path == 'ui.control_type_labels.text') return 'Text';
 			if (path == 'ui.control_type_labels.toolset') return 'Toolset';
 			if (path == 'ui.text_field_variants') return [{ id: 'date' }];
-			return [];
+			return Tools.getPath(server_ui, path) ?? [];
 		}
 	};
 	api.stringValue = Util.prototype.stringValue;
+	api.formatDuration = Util.prototype.formatDuration;
+	api.formatBytes = Util.prototype.formatBytes;
 	api.loadSession = function(args, callback) { callback(null, { username: user.username }, user); };
 	api.logAPI = api.logTransaction = api.putState = api.doUserBroadcastAllEvents = function() {};
 	api.getClientInfo = function() { return {}; };
@@ -182,8 +198,8 @@ function createActionAPIFixture(type = 'event') {
 	fixture.user.privileges.update_jobs = true;
 	api.config.getPath = function(path) {
 		if (path == 'ui.control_type_labels.text') return 'Text';
-		if (path == 'ui.workflow_node_types') return ['event', 'job', 'action'].map(id => ({ id }));
-		return [];
+		if (path == 'ui.menus.workflow_node_types') return ['event', 'job', 'action'].map(id => ({ id }));
+		return Tools.getPath(server_ui, path) ?? [];
 	};
 	api.storage.concurrency = 2;
 	api.activeJobs = { [fixture.event.id]: Tools.copyHash(fixture.event, true) };
@@ -206,11 +222,12 @@ function actionWorkflow(action) {
 // helper: validate workflow node params in isolation, without starting a server
 // or saving events.  Use the real validator and API error callback for each type.
 function createWorkflowNodeValidationFixture(type, fields) {
-	var api = new API();
+	var api = createEventAPI();
 	api.events = [{ id: 'node_event', fields: fields }];
 	api.plugins = [{ id: 'node_plugin', params: fields }];
 	api.config = { getPath: function(path) {
-		if (path == 'ui.workflow_node_types') return [{ id: 'event' }, { id: 'job' }, { id: 'action' }];
+		if (path == 'ui.menus.workflow_node_types') return [{ id: 'event' }, { id: 'job' }, { id: 'action' }];
+		return Tools.getPath(server_ui, path);
 	} };
 	api.api = { logError: function() {} };
 	api.stringValue = Util.prototype.stringValue;
@@ -377,6 +394,37 @@ exports.tests = [
 				if (route == 'workflow') assert.deepEqual(job.workflowData, { trusted: true }, label + ': trusted workflow context survives');
 				if (route == 'action') assert.deepEqual(job.input.data, { trusted: true }, label + ': trusted input survives');
 			}
+		}
+	},
+	
+	async function test_alert_run_event_only_overrides_declared_fields(test) {
+		// Alert and group actions share this launch path.  A previously saved
+		// action may contain arbitrary params, including an admin-locked script.
+		for (var type of ['event', 'workflow']) {
+			var f = createParamAPIFixture(type);
+			var action = { event_id: f.event.id, params: {
+				caller: 'alert override', count: '2', script: 'attacker script',
+				annotate: false, saved_only: 'attacker value', unknown: 'attacker value'
+			} };
+			var original = Tools.copyHash(f.event, true);
+			f.api.logAlert = function() {};
+			f.api.enqueueLaunch = f.api.launchJob;
+			
+			Alerts.prototype.runAlertAction_run_event.call(f.api, action, {
+				alert_def: { title: 'Test Alert' }, global_alert: {}
+			});
+			
+			assert.equal(action.code, 0, type + ': alert action launched');
+			assert.equal(f.jobs.length, 1, type + ': one job launched');
+			assert.equal(f.jobs[0].params.caller, 'alert override', type + ': Event field override retained');
+			assert.equal(f.jobs[0].params.count, '2', type + ': second Event field override retained');
+			assert.equal(f.jobs[0].params.saved_only, 'trusted saved value', type + ': saved param retained');
+			assert.equal(f.jobs[0].params.unknown, undefined, type + ': unknown param ignored');
+			if (type == 'event') {
+				assert.equal(f.jobs[0].params.script, 'trusted script', 'locked Shell script retained');
+				assert.equal(f.jobs[0].params.annotate, true, 'plugin param retained');
+			}
+			assert.deepEqual(f.event, original, type + ': saved Event unchanged');
 		}
 	},
 	
@@ -699,7 +747,7 @@ exports.tests = [
 	},
 
 	async function test_api_run_event_filters_job_output_and_runtime_keys(test) {
-		// Exercise all request formats, including arbitrary future job properties.
+		// Exercise request formats and ignored legacy keys, including future job properties.
 		// Ordinary plugin params and input data may still use these same names.
 		var blocked = {
 			files: ['/private/example.txt'], update_event: { enabled: false }, delete_event: true, push: { actions: [] },
@@ -785,6 +833,39 @@ exports.tests = [
 		assert.deepEqual(workflow_job.workflow.state, { slow: { active: true } }, 'engine state survives graph edit');
 	},
 	
+	async function test_api_run_event_validates_job_labels(test) {
+		// Exercise the real request decoding and validation as an ordinary user.
+		// HTML and malformed labels must fail before a job can be launched.
+		for (var type of ['event', 'workflow']) {
+			for (var transport of ['post', 'query', 'json']) {
+				for (var label of ['<img src=x onerror=alert(1)>', '<svg onload=alert(1)', 'bad > label',
+					null, false, 0, 123, [], {}, { toString: 'invalid' }]) {
+					var fixture = createParamAPIFixture(type);
+					var incoming = { id: fixture.event.id, label };
+					var params = (transport == 'post') ? incoming : { id: fixture.event.id };
+					var query = (transport == 'query') ? incoming : {};
+					if (transport == 'json') params.json = JSON.stringify(incoming);
+					var response = fixture.invoke('run_event', params, query);
+					assert.equal(response.code, 'api', type + '/' + transport + ': invalid label rejected');
+					assert.match(response.description, /label/, 'error identifies the label field');
+					assert.equal(fixture.jobs.length, 0, 'invalid label never reaches job launch');
+				}
+				
+				// Empty labels and ordinary text remain valid and are stored verbatim.
+				for (var label of ['', 'Nightly Backup', 'QA & Production "test"', 'Line one\nLine two']) {
+					var fixture = createParamAPIFixture(type);
+					var incoming = { id: fixture.event.id, label };
+					var params = (transport == 'post') ? incoming : { id: fixture.event.id };
+					var query = (transport == 'query') ? incoming : {};
+					if (transport == 'json') params.json = JSON.stringify(incoming);
+					assert.equal(fixture.invoke('run_event', params, query).code, 0);
+					assert.equal(fixture.jobs.length, 1);
+					assert.equal(fixture.jobs[0].label, label, 'valid label is preserved');
+				}
+			}
+		}
+	},
+	
 	async function test_api_run_event_preserves_unsaved_event_tests(test) {
 		// Match the UI: submit the full edited Event record with test controls,
 		// without saving it. Keep the existing category/type/field restrictions.
@@ -851,7 +932,7 @@ exports.tests = [
 		// declarations rather than a caller's attempted replacement fields.
 		for (var type of ['event', 'workflow']) {
 			for (var admin of [false, true]) {
-				for (var transport of ['post', 'query', 'json', 'legacy']) {
+				for (var transport of ['post', 'query', 'json']) {
 					var fixture = createParamAPIFixture(type, admin);
 					fixture.user.privileges = { admin, run_jobs: true };
 					var incoming = { LD_PRELOAD: 'untrusted', NODE_OPTIONS: 'untrusted', BASH_ENV: 'untrusted', PATH: 'untrusted', 'BASH-ENV': 'untrusted', constructor: 'untrusted', saved_only: 'untrusted', caller: '', count: 0 };
@@ -861,7 +942,6 @@ exports.tests = [
 					if (transport == 'post') params.params = incoming;
 					else if (transport == 'query') query.params = incoming;
 					else if (transport == 'json') params.json = JSON.stringify({ params: incoming });
-					else Object.keys(incoming).forEach(function(key) { query['params/' + key] = incoming[key]; });
 					
 					assert.equal(fixture.invoke('run_event', params, query).code, 0, type + ': ' + transport + ' succeeds');
 					var job = fixture.jobs[0];
@@ -878,6 +958,123 @@ exports.tests = [
 						assert.equal(job.params.annotate, false, 'declared false survives');
 					}
 				}
+			}
+		}
+	},
+	
+	async function test_api_workflow_nodes_filter_undeclared_params(test) {
+		// Cover writes, unsaved runs, old saved workflows and live edits for both account types.
+		for (var method of ['create_event', 'update_event', 'run_event', 'saved_run', 'update_active_job']) {
+			for (var admin of [false, true]) {
+				for (var type of ['event', 'job']) {
+					var f = createActionAPIFixture('workflow');
+					f.user.privileges.admin = admin;
+					f.api.plugins[0].params.push(createBackfillToolset());
+					var data = {
+						params: { caller: 'declared caller', count: 0, script: 'replacement script', annotate: false,
+							mode: 'backfill', startdate: '2026-12-01', enddate: '2026-12-09',
+							NODE_OPTIONS: 'untrusted', LD_PRELOAD: 'untrusted', BASH_ENV: 'untrusted', 'NODE-OPTIONS': 'untrusted' },
+						fields: [{ id: 'NODE_OPTIONS', type: 'text' }]
+					};
+					if (type == 'event') data.event = f.target.id;
+					else Object.assign(data, { plugin: 'param_plugin', category: 'param_cat', targets: ['param_group'], algo: 'random' });
+					var definition = { nodes: [{ id: 'worker', type, x: 100, y: 100, data }], connections: [] };
+					var params = { id: f.event.id, workflow: definition };
+					if (method == 'create_event') params = { ...Tools.copyHash(f.event, true), id: 'new_workflow', workflow: definition };
+					if (method == 'saved_run') {
+						f.event.workflow = definition;
+						params = { id: f.event.id };
+					}
+					var original = Tools.copyHash(f.event, true);
+					var response = f.invoke(method == 'saved_run' ? 'run_event' : method, params);
+					var label = [method, admin, type].join('/');
+					assert.equal(response.code, 0, label + ': request succeeds');
+					var result = (method == 'update_active_job') ? f.api.activeJobs[f.event.id] :
+						(method == 'run_event' || method == 'saved_run') ? f.jobs[0] : response.event;
+					var node = result.workflow.nodes[0];
+					for (var key of ['NODE_OPTIONS', 'LD_PRELOAD', 'BASH_ENV', 'NODE-OPTIONS']) {
+						assert.ok(!Object.hasOwn(node.data.params, key), label + ': discards ' + key);
+					}
+					assert.equal(node.data.params.annotate, false, label + ': declared false survives');
+					assert.equal(node.data.params.startdate, '2026-12-01', label + ': toolset subfield survives');
+					assert.equal(node.data.params.enddate, '2026-12-09', label + ': other toolset subfield survives');
+					assert.equal(Object.hasOwn(node.data.params, 'caller'), type == 'event', label + ': only Event nodes accept Event fields');
+					if (type == 'event') assert.equal(node.data.params.count, 0, label + ': declared zero survives');
+					else assert.ok(!Object.hasOwn(node.data, 'fields'), label + ': forged fields cannot authorize later resumes');
+					if (method == 'run_event' || method == 'saved_run') assert.deepEqual(f.event, original, label + ': saved workflow is unchanged');
+					if (admin || method == 'saved_run') assert.equal(node.data.params.script, 'replacement script', label + ': declared script survives');
+					else if (type == 'event') assert.ok(!Object.hasOwn(node.data.params, 'script'), label + ': linked Event retains its locked script');
+					else assert.equal(node.data.params.script, 'default script', label + ': locked plugin default survives');
+				}
+			}
+		}
+	},
+	
+	async function test_workflow_job_copy_uses_trusted_node_declarations(test) {
+		// Scheduler and nested-workflow launches share this copy path. Sub-workflow
+		// overrides accept only its saved Event fields, not forged node declarations.
+		var f = createActionAPIFixture('workflow');
+		f.target.type = 'workflow';
+		f.target.plugin = '_workflow';
+		f.event.workflow = { nodes: [{ id: 'nested', type: 'event', x: 0, y: 0, data: {
+			event: f.target.id, fields: [{ id: 'NODE_OPTIONS', type: 'text' }],
+			params: { caller: 'declared caller', script: 'untrusted', annotate: false, NODE_OPTIONS: 'untrusted' }
+		} }], connections: [] };
+		var original = Tools.copyHash(f.event, true);
+		var job = f.api.copyEventForJob(f.event);
+		assert.deepEqual(job.workflow.nodes[0].data.params, { caller: 'declared caller' });
+		assert.deepEqual(f.event, original, 'copying for launch leaves the saved definition intact');
+	},
+	
+	async function test_api_workflow_node_filter_preserves_access_checks(test) {
+		// A rejected request must still report forbidden runtime targeting and leave saved data intact.
+		for (var method of ['create_event', 'update_event', 'run_event', 'update_active_job']) {
+			var f = createActionAPIFixture('workflow');
+			var workflow = { nodes: [{ id: 'worker', type: 'job', x: 0, y: 0, data: {
+				plugin: 'param_plugin', category: 'param_cat', targets: ['param_group'],
+				params: { script: 'valid script', NODE_OPTIONS: 'untrusted', _xy_override_targets: 'param_group' }
+			} }], connections: [] };
+			var params = (method == 'create_event') ? { ...Tools.copyHash(f.event, true), id: 'new_workflow', workflow } : { id: f.event.id, workflow };
+			var original = Tools.copyHash(f.event, true);
+			assert.equal(f.invoke(method, params).code, 'access', method + ': targeting is rejected before filtering');
+			assert.equal(f.writes.length + f.jobs.length, 0, method + ': no write or launch');
+			assert.deepEqual(f.event, original, method + ': saved data remains intact');
+		}
+	},
+	
+	async function test_api_run_event_ignores_legacy_parameter_keys(test) {
+		// Slash keys must not mutate prototypes, bypass locks or replace nested JSON values.
+		for (var transport of ['post', 'query', 'json']) {
+			var fixture = createParamAPIFixture();
+			delete fixture.user.privileges.admin; // Match ordinary users without an explicit admin flag.
+			var incoming = {
+				id: fixture.event.id, targets: ['param_group'],
+				params: { caller: 'nested caller', count: 0, script: 'untrusted script', annotate: false },
+				'__proto__/admin': { path: '/nonexistent' },
+				'params/caller': 'legacy caller', 'params/script': 'legacy script',
+				'targets/0': 'outside_group'
+			};
+			var params = (transport == 'post') ? incoming : { id: fixture.event.id };
+			var query = (transport == 'query') ? incoming : {};
+			if (transport == 'json') params.json = JSON.stringify(incoming);
+			
+			// Restore the shared prototype even if a regression reintroduces the unsafe assignment.
+			var original_admin = Object.getOwnPropertyDescriptor(Object.prototype, 'admin');
+			try {
+				assert.equal(fixture.invoke('run_event', params, query).code, 0, transport + ' succeeds');
+				assert.deepEqual(Object.getOwnPropertyDescriptor(Object.prototype, 'admin'), original_admin, 'prototype is unchanged');
+				assert.ok(!fixture.api.getComputedPrivileges(fixture.user).admin, 'caller remains non-admin');
+				var job = fixture.jobs[0];
+				assert.equal(job.params.script, 'trusted script', 'locked script cannot be overridden');
+				assert.equal(job.params.caller, 'nested caller', 'nested JSON takes effect without slash expansion');
+				assert.equal(job.params.count, 0, 'nested numeric value survives');
+				assert.equal(job.params.annotate, false, 'nested boolean value survives');
+				assert.deepEqual(job.targets, ['param_group'], 'slash keys cannot replace validated targets');
+				assert.ok(!Object.keys(job).some(key => key.includes('/')), 'slash keys are not copied into jobs');
+			}
+			finally {
+				if (original_admin) Object.defineProperty(Object.prototype, 'admin', original_admin);
+				else delete Object.prototype.admin;
 			}
 		}
 	},
@@ -1073,18 +1270,15 @@ exports.tests = [
 	async function test_api_validate_job_rate_limits(test) {
 		// Exercise rate-specific validation directly so the test does not need to
 		// create and delete several otherwise-valid events.
-		var api = new API();
-		var last_error = '';
-		api.doError = function(code, msg) {
-			last_error = msg;
-			return false;
-		};
+		var api = createEventAPI();
+		api.config = this.xy.config;
+		api.api = { logError() {} };
 		
 		function validate(rate, window) {
-			last_error = '';
+			var last_error = '';
 			var result = api.requireValidLimits({
 				limits: [ { type: 'job', enabled: true, amount: 1, rate: rate, window: window } ]
-			}, function() {});
+			}, response => { last_error = response.description; });
 			return { result, error: last_error };
 		}
 		
@@ -1550,7 +1744,7 @@ exports.tests = [
 				assert.equal( resp.headers['x-stream-token'], undefined, suffix + ': no background stream token' );
 			}
 			else {
-				var stream_token = Tools.digestHex( 'stream' + id + this.xy.config.get('secret_key') );
+				var stream_token = Tools.digestHex( id + this.xy.config.get('secret_key') + 'stream', 'sha256' );
 				assert.equal( resp.headers['x-stream-token'], stream_token, suffix + ': valid stream token header' );
 				assert.equal( resp.headers['x-job-code'], undefined, suffix + ': no completed Job code' );
 				

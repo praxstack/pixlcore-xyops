@@ -42,7 +42,6 @@ Page.ServerHist = class ServerHist extends Page.ServerUtils {
 	
 	receive_snapshot(resp) {
 		// render snapshot details
-		var self = this;
 		var args = this.args;
 		var { server, data, online } = resp;
 		var html = '';
@@ -51,7 +50,7 @@ Page.ServerHist = class ServerHist extends Page.ServerUtils {
 		if (!this.active) return;
 		
 		// validate args
-		if (!args.mode || !args.year) return this.doFullPageError("Missing required arguments.");
+		if (!args.mode || !args.year) return this.doFullPageError(config.ui.errors.missing_required_arguments);
 		
 		this.server = server;
 		this.snapshot = data;
@@ -60,38 +59,42 @@ Page.ServerHist = class ServerHist extends Page.ServerUtils {
 		this.jobHistArgs = {};
 		
 		var sys = this.sys = find_object( config.systems, { id: args.mode } );
-		if (!sys) return this.doFullPageError("Unknown system: " + args.mode);
+		if (!sys) return this.doFullPageError(substitute(config.ui.errors.unknown_history_system, { mode: encode_entities(String(args.mode)) }));
 		
 		var snapshot = this.snapshot;
 		var server_icon = server.icon || (online ? 'router-network' : 'close-network-outline');
+		var server_title = server.title || server.hostname;
 		
 		this.histPrep();
 		
+		var titles = config.ui.titles;
+		var labels = config.ui.labels;
+		var summary = labels.server_summary;
+		var range_buttons = config.ui.buttons.historical_range;
+		var mode_title = find_object(config.ui.dom.fe_esh_mode.options, { id: args.mode }).title;
+		var range = this.histTitle;
+		
 		app.setHeaderNav([
-			{ icon: 'server', loc: '#Servers?sub=list', title: 'Servers' },
-			{ icon: server_icon, loc: '#Servers?sub=view&id=' + server.id, title: server.title || server.hostname },
-			{ icon: this.histIcon, title: ucfirst(args.mode) + " View" }
+			'server_list',
+			{ icon: server_icon, loc: '#Servers?sub=view&id=' + server.id, title: encode_entities(server_title) },
+			{ icon: this.histIcon, title: titles.historical_view_modes[args.mode] }
 		]);
 		
-		app.setWindowTitle( "Historical Server View: " + (server.title || server.hostname) + "" );
+		app.setWindowTitle( substitute(titles.historical_server_view, { title: server_title }) );
 		
 		html += '<div class="box" style="border:none;">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_left" style="color:var(--green)">' + ucfirst(args.mode) + ' &mdash; ' + this.histTitle + '</div>';
-				html += '<div class="box_title_left"><div class="button secondary mobile_collapse" onClick="$P().chooseHistoricalView()"><i class="mdi mdi-calendar-cursor">&nbsp;</i><span>Select Range...</span></div></div>';
-				html += '<div class="box_title_right"><div class="button mobile_collapse tablet_hide" onClick="$P().histNavNext()"><span>Next ' + ucfirst(this.histUnit) + '&nbsp;</span><i class="mdi mdi-chevron-right"></i></div></div>';
-				html += '<div class="box_title_right"><div class="button mobile_collapse tablet_hide" onClick="$P().histNavPrev()"><i class="mdi mdi-chevron-left">&nbsp;</i><span>Prev ' + ucfirst(this.histUnit) + '</span></div></div>';
+				html += '<div class="box_title_left" style="color:var(--green)">' + substitute(titles.historical_range, { title: mode_title, range }) + '</div>';
+				html += `<div class="box_title_left"><div class="button secondary mobile_collapse" onClick="$P().chooseHistoricalView()"><i class="mdi mdi-calendar-cursor">&nbsp;</i><span>${range_buttons.select}</span></div></div>`;
+				html += `<div class="box_title_right"><div class="button mobile_collapse tablet_hide" onClick="$P().histNavNext()"><span>${range_buttons.next[this.histUnit]}&nbsp;</span><i class="mdi mdi-chevron-right"></i></div></div>`;
+				html += `<div class="box_title_right"><div class="button mobile_collapse tablet_hide" onClick="$P().histNavPrev()"><i class="mdi mdi-chevron-left">&nbsp;</i><span>${range_buttons.prev[this.histUnit]}</span></div></div>`;
 			html += '</div>';
 		html += '</div>';
 		
 		html += '<div class="box">';
 			html += '<div class="box_title">';
-				html += 'Server Summary';
+				html += titles.server_summary;
 				
-				// if (!online) html += '<div class="box_title_note">As of ' + this.getShortDateTimeText(snapshot.date) + '</div>';
-				// html += '<div class="button right danger" onClick="$P().showDeleteSnapshotDialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i>Delete...</div>';
-				// html += '<div class="button secondary right" onClick="$P().do_edit_from_view()"><i class="mdi mdi-file-edit-outline">&nbsp;</i>Edit Event...</div>';
-				// html += '<div class="button right" onClick="$P().do_run_from_view()"><i class="mdi mdi-run-fast">&nbsp;</i>Run Now</div>';
 				html += '<div class="clear"></div>';
 			html += '</div>'; // title
 			
@@ -100,64 +103,67 @@ Page.ServerHist = class ServerHist extends Page.ServerUtils {
 				
 					// row 1
 					html += '<div>';
-						html += '<div class="info_label">Server ID</div>';
+						html += `<div class="info_label">${summary.server_id}</div>`;
 						html += '<div class="info_value monospace">' + this.getNiceCopyableID(server.id) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Server Hostname</div>';
-						html += '<div class="info_value">' + server.hostname + '</div>';
+						html += `<div class="info_label">${summary.hostname}</div>`;
+						html += '<div class="info_value">' + encode_entities(server.hostname) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Server IP</div>';
+						html += `<div class="info_label">${summary.ip}</div>`;
 						html += '<div class="info_value">' + this.getNiceIP(server.ip) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Server Label</div>';
-						html += '<div class="info_value" id="d_vs_stat_label">' + (server.title || 'n/a') + '</div>';
+						html += `<div class="info_label">${summary.label}</div>`;
+						html += '<div class="info_value" id="d_vs_stat_label">' + (server.title ? encode_entities(server.title) : labels.not_available) + '</div>';
 					html += '</div>';
 					
 					// row 2
 					html += '<div>';
-						html += '<div class="info_label">Groups</div>';
+						html += `<div class="info_label">${labels.groups}</div>`;
 						html += '<div class="info_value">' + this.getNiceGroupList(server.groups) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Architecture</div>';
+						html += `<div class="info_label">${summary.architecture}</div>`;
 						html += '<div class="info_value">' + this.getNiceArch(snapshot.data.arch) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Operating System</div>';
+						html += `<div class="info_label">${summary.operating_system}</div>`;
 						html += '<div class="info_value">' + this.getNiceOS(snapshot.data.os) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Server Uptime</div>';
+						html += `<div class="info_label">${summary.uptime}</div>`;
 						html += '<div class="info_value" id="d_vs_stat_uptime">' + this.getNiceUptime(snapshot.data.uptime_sec) + '</div>';
 					html += '</div>';
 					
 					// row 3
 					html += '<div>';
-						html += '<div class="info_label">Total RAM</div>';
+						html += `<div class="info_label">${summary.total_ram}</div>`;
 						html += '<div class="info_value">' + this.getNiceMemory(snapshot.data.memory.total || 0) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">CPU Cores</div>';
-						html += '<div class="info_value">' + snapshot.data.cpu.physicalCores + ' physical, ' + snapshot.data.cpu.cores + ' virtual</div>';
+						html += `<div class="info_label">${summary.cpu_cores}</div>`;
+						html += '<div class="info_value">' + substitute(summary.cpu_core_counts, {
+							physical: snapshot.data.cpu.physicalCores ?? labels.not_available,
+							virtual: snapshot.data.cpu.cores ?? labels.not_available
+						}) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">CPU Type</div>';
+						html += `<div class="info_label">${summary.cpu_type}</div>`;
 						html += '<div class="info_value">' + this.getNiceCPUType(snapshot.data.cpu) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Virtualization</div>';
+						html += `<div class="info_label">${labels.virtualization}</div>`;
 						html += '<div class="info_value">' + this.getNiceVirtualization(server.info.virt) + '</div>';
 					html += '</div>';
 					
@@ -168,9 +174,9 @@ Page.ServerHist = class ServerHist extends Page.ServerUtils {
 		// monitors
 		html += '<div class="box charts" id="d_vs_monitors">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" onInput="$P().applyMonitorFilter(this)"></div>';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(labels.filter)}" value="" onInput="$P().applyMonitorFilter(this)"></div>`;
 				html += this.getChartSizeSelector();
-				html += 'Server Monitors &mdash; ' + this.histTitle;
+				html += substitute(titles.historical_range, { title: titles.server_monitors, range });
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -180,9 +186,7 @@ Page.ServerHist = class ServerHist extends Page.ServerUtils {
 		// alerts
 		html += '<div class="box" id="d_vs_alerts" style="">';
 			html += '<div class="box_title">';
-				html += 'Server Alerts &mdash; ' + this.histTitle;
-				// html += '<div class="button right secondary" onClick="$P().goAlertHistory()"><i class="mdi mdi-magnify">&nbsp;</i>Alert History...</div>';
-				// html += '<div class="clear"></div>';
+				html += substitute(titles.historical_range, { title: titles.server_alerts, range });
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -195,14 +199,13 @@ Page.ServerHist = class ServerHist extends Page.ServerUtils {
 				
 				html += '<div class="box_title_widget" style="overflow:visible; min-width:120px; max-width:200px; font-size:13px;">' + this.getFormMenuSingle({
 					id: 'fe_vs_job_filter',
-					title: 'Filter job list',
 					options: this.buildJobFilterOpts(),
 					value: this.jobHistArgs.filter || '',
 					onChange: '$P().applyJobHistoryFilters()',
 					'data-shrinkwrap': 1
 				}) + '</div>';
 				
-				html += 'Server Jobs &mdash; ' + this.histTitle;
+				html += substitute(titles.historical_range, { title: titles.server_jobs, range });
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -282,7 +285,7 @@ Page.ServerHist = class ServerHist extends Page.ServerUtils {
 					self.charts[key].destroy();
 				}
 				self.charts = {};
-				self.div.find('#d_vs_monitors > div.box_content').html( '<div class="inline_page_message">No data found in the selected range.</div>' );
+				self.div.find('#d_vs_monitors > div.box_content').html( `<div class="inline_page_message">${config.ui.messages.no_data_in_range}</div>` );
 				return;
 			}
 			

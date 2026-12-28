@@ -48,9 +48,9 @@ Page.PageUtils = class PageUtils extends Page.Base {
 	
 	showNavLeaveConfirm(anchor) {
 		// show confirmation dialog before leaving page
-		var text = `You have unsaved changes on the current page.  Are you sure you want to leave and discard them?`;
+		var text = config.ui.messages.discard_unsaved_changes;
 		
-		Dialog.confirmDanger( 'Discard Unsaved Changes?', text, ['trash-can', 'Discard'], function(result) {
+		Dialog.confirmDanger( 'discard_unsaved_changes', text, ['trash-can', config.ui.buttons.discard], function(result) {
 			if (!result) return;
 			$('.button.save').removeClass('primary');
 			Nav.go(anchor);
@@ -66,7 +66,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		if (!args.offset) args.offset = 0;
 		if (!args.limit) args.limit = 25;
 		
-		var date_items = config.ui.date_range_menu_items;
+		var date_items = config.ui.menus.date_range_menu_items;
 		
 		var html = '';
 		html += '<div class="box" style="border:none;">';
@@ -93,11 +93,10 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				// user
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-account">&nbsp;</i>User:',
+						id: 'd_rh_username',
 						content: this.getFormMenuSingle({
 							id: 'fe_rh_username',
-							title: 'Select User',
-							options: [['', 'Any User']].concat( app.users.map( function(user) {
+							options: [['', config.ui.menu_bits.any_user]].concat( app.users.map( function(user) {
 								return { id: user.username, title: user.full_name, icon: user.icon || '' };
 							} ) ),
 							value: args.username || '',
@@ -111,10 +110,9 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				// date
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-calendar-multiple">&nbsp;</i>Date Range:',
+						id: 'd_rh_date',
 						content: this.getFormMenuSingle({
 							id: 'fe_rh_date',
-							title: 'Date Range',
 							options: date_items.map( function(item) { 
 								return item[0] ? { id: item[0], title: item[1], icon: 'calendar-range' } : item; 
 							} ),
@@ -126,16 +124,10 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				
 				// sort
 				html += '<div class="form_cell">';
-					var sort_items = [
-						{ id: 'date_desc', title: 'Newest on Top', icon: 'sort-descending' },
-						{ id: 'date_asc', title: 'Oldest on Top', icon: 'sort-ascending' }
-					];
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-sort">&nbsp;</i>Sort Results:',
+						id: 'd_rh_sort',
 						content: this.getFormMenuSingle({
 							id: 'fe_rh_sort',
-							title: 'Sort Results',
-							options: sort_items,
 							value: args.sort,
 							'data-shrinkwrap': 1
 						})
@@ -150,7 +142,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		// revision history
 		html += '<div class="box" id="d_rh_revisions">';
 			html += '<div class="box_title">';
-				html += 'Revision History';
+				html += config.ui.titles.revision_history;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -264,8 +256,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		
 		var grid_args = {
 			resp: resp,
-			cols: ['Revision', 'Description', 'User', 'Date/Time', 'Actions'],
-			data_type: 'item',
+			id: 't_revision_history',
 			offset: args.offset || 0,
 			limit: config.items_per_page,
 			class: 'data_grid event_revision_grid',
@@ -291,19 +282,19 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			var desc = item.description;
 			var actions = [];
 			var click = '';
-			var nice_rev = 'n/a';
+			var nice_rev = config.ui.labels.not_available;
 			
 			// description template
 			var template = config.ui.activity_descriptions[item.action];
 			if (template) desc = substitute(template, item, false);
-			else if (!desc) desc = '(No description provided)';
+			else if (!desc) desc = config.ui.labels.no_description;
 			item._desc = desc;
 			
 			var obj = item[ self.revHistOpts.itemKey ] || null;
 			
 			if (obj) {
 				click = `$P().showRevHistActionReport(${idx})`;
-				actions.push(`<button class="link" onClick="${click}"><b>Details...</b></button>`);
+				actions.push(`<button class="link" onClick="${click}"><b>${config.ui.buttons.details}</b></button>`);
 			}
 			
 			if (click) {
@@ -335,7 +326,6 @@ Page.PageUtils = class PageUtils extends Page.Base {
 	showRevHistActionReport(idx) {
 		// pop dialog for any action
 		var item = this.revisions[idx];
-		var template = config.ui.activity_descriptions[item.action];
 		
 		var obj_key = this.revHistOpts.itemKey;
 		var obj = item[ obj_key ];
@@ -347,19 +337,19 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			if (latest_obj && (latest_obj.revision === obj.revision)) is_cur_rev = true;
 		}
 		
-		// massage a title out of description template (ugh)
-		var title = template.replace(/\:\s+.+$/, '').replace(/\s+\(.+$/, '');
-		var btn = '<div class="button danger" onClick="$P().prepRevHistRollback(' + idx + ')"><i class="mdi mdi-undo-variant">&nbsp;</i>Rollback...</div>';
+		var title = this.getActivityDisplayArgs(item.action).title;
+		var btn = `<div class="button danger" onClick="$P().prepRevHistRollback(${idx})"><i class="mdi mdi-undo-variant">&nbsp;</i>${config.ui.buttons.rollback}</div>`;
 		if (is_cur_rev) btn = '&nbsp;';
 		if (obj_key.match(/^(secret|bucket)$/)) btn = '&nbsp;';
 		var md = '';
 		
 		// summary
-		md += "### Summary\n\n";
-		md += '- **Description:** <i class="mdi mdi-' + item._type.icon + '"></i>' + item._desc + "\n";
-		md += '- **Date/Time:** ' + this.getRelativeDateTime(item.epoch).replace(/\&nbsp\;/g, '') + "\n";
-		md += '- **User:** ' + this.getNiceUser(item.username, true) + "\n";
-		md += '- **Revision:** <i class="mdi mdi-file-compare"></i>' + (obj.revision || 'n/a') + (is_cur_rev ? ' (Current)' : '') + "\n";
+		var labels = config.ui.labels.revision_report;
+		md += "### " + labels.summary + "\n\n";
+		md += '- **' + labels.description + '** <i class="mdi mdi-' + item._type.icon + '"></i>' + item._desc + "\n";
+		md += '- **' + labels.date_time + '** ' + this.getRelativeDateTime(item.epoch).replace(/\&nbsp\;/g, '') + "\n";
+		md += '- **' + labels.user + '** ' + this.getNiceUser(item.username, true) + "\n";
+		md += '- **' + labels.revision + '** <i class="mdi mdi-file-compare"></i>' + (obj.revision || config.ui.labels.not_available) + (is_cur_rev ? ' ' + labels.current : '') + "\n";
 		
 		// find prev rev for diff'ing
 		var prev_rev = this.revisions.find( function(rev) {
@@ -378,13 +368,13 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			delete new_obj.modified;
 			delete new_obj.sort_order;
 			
-			var diff_html = this.getDiffHTML( old_obj, new_obj ) || '(No changes)';
-			md += "\n### Diff to Previous\n\n";
+			var diff_html = this.getDiffHTML( old_obj, new_obj ) || config.ui.labels.no_changes_parens;
+			md += "\n### " + labels.diff_to_previous + "\n\n";
 			md += '<div class="diff_content">' + diff_html + '</div>' + "\n";
 		}
 		
 		// the thing itself
-		md += "\n### " + toTitleCase(obj_key.replace(/_/g, ' ')) + " JSON\n\n";
+		md += "\n### " + substitute(config.ui.labels.item_json, { type: toTitleCase(config.ui.data_types[obj_key]?.name || obj_key.replace(/_/g, ' ')) }) + "\n\n";
 		md += '```json' + "\n";
 		md += JSON.stringify( obj, null, "\t" ) + "\n";
 		md += '```' + "\n";
@@ -413,7 +403,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 	showExportOptions(opts) {
 		// show dialog with export and api tool options
 		var self = this;
-		var title = 'Export ' + opts.name;
+		var title = substitute(config.ui.titles.export_item, { type: opts.name });
 		var html = '';
 		
 		// make copy so we can prune unnecessary props
@@ -427,7 +417,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		this._temp_export = opts;
 		
 		var md = '';
-		md += `Please choose how you would like to export the ${opts.name}'s JSON data.` + "\n";
+		md += substitute(config.ui.intros.export_item, { type: opts.name }) + "\n";
 		md += "\n```json\n" + JSON.stringify(opts.data, null, "\t") + "\n```\n";
 		
 		html += '<div class="code_viewer scroll_shadows">';
@@ -439,10 +429,10 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		html += '</div>'; // code_viewer
 		
 		var buttons_html = "";
-		buttons_html += '<div class="button mobile_collapse" onClick="Dialog.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
-		buttons_html += '<div class="button mobile_collapse" onClick="$P().copyExportToClipboard()"><i class="mdi mdi-clipboard-text-outline">&nbsp;</i><span>Copy to Clipboard</span></div>';
+		buttons_html += `<div class="button mobile_collapse" onClick="Dialog.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>${config.ui.buttons.cancel}</span></div>`;
+		buttons_html += `<div class="button mobile_collapse" onClick="$P().copyExportToClipboard()"><i class="mdi mdi-clipboard-text-outline">&nbsp;</i><span>${config.ui.buttons.copy_to_clipboard}</span></div>`;
 		// buttons_html += '<div class="button secondary mobile_collapse" onClick="$P().copyExportToAPITool()"><i class="mdi mdi-send">&nbsp;</i><span>Copy to API Tool...</span></div>';
-		buttons_html += '<div class="button primary" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-cloud-download-outline">&nbsp;</i>Download File</div>';
+		buttons_html += `<div class="button primary" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-cloud-download-outline">&nbsp;</i>${config.ui.buttons.download_file}</div>`;
 		
 		Dialog.showSimpleDialog(title, html, buttons_html);
 		
@@ -463,7 +453,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		var opts = this._temp_export;
 		var payload = JSON.stringify(opts.data, null, "\t") + "\n";
 		copyToClipboard(payload);
-		app.showMessage('info', `The ${opts.name} JSON was copied to your clipboard.`);
+		app.showMessage('info', substitute(config.ui.messages.export_item_copied, { type: opts.name }));
 	}
 	
 	copyExportToAPITool() {
@@ -538,11 +528,11 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			var item = json.items[0];
 			
 			var opts = config.ui.data_types[ item.type ];
-			if (!opts) return app.doError("Unknown Data Type: " + item.type);
+			if (!opts) return app.doError('import_unknown_type', { type: encode_entities(item.type) });
 			
 			// security note: this check is only for client-side UX -- API access is checked on the server as well
 			// but it's better to bail out here vs. get into a "partial success" situation.
-			if (!app.hasPrivilege( 'create_' + opts.list )) return app.doError(`You do not have the necessary privileges required to import this file.`);
+			if (!app.hasPrivilege( 'create_' + opts.list )) return app.doError('import_privilege_required');
 			
 			var all_objs = app[ opts.list ];
 			
@@ -555,29 +545,28 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			obj.username = app.username;
 			
 			var thing = ucfirst(opts.name);
-			var title = 'Import ' + opts.name;
+			var title = substitute(config.ui.titles.import_item, { type: opts.name });
 			var do_replace = false;
-			var prefix = opts.name.match(/^[aeiou]/i) ? 'an' : 'a';
 			
 			var md = '';
-			md += `You are about to import ${prefix} ${opts.name} from an uploaded file.  Please confirm the data is from a trusted source, and is what you expect:` + "\n";
+			md += substitute(config.ui.intros.file_import.single, { type: opts.name }) + "\n";
 			
 			if (find_object(all_objs, { id: obj.id })) {
 				do_replace = true;
-				md += "\n" + `> [!WARNING]\n> This ${opts.name} already exists in the xyOps database.  If you proceed, it will be **replaced** with the uploaded version.` + "\n";
+				md += "\n" + substitute(config.ui.intros.file_import.replace_single, { type: opts.name }) + "\n";
 			}
 			if (hasEnabledTriggers(obj)) {
-				md += "\n" + `> [!IMPORTANT]\n> The ${opts.name} you are importing has **active triggers**.  If you proceed, it may **automatically run** sometime in the future.` + "\n";
+				md += "\n" + substitute(config.ui.intros.file_import.active_triggers_single, { type: opts.name }) + "\n";
 			}
 			
 			var pruned_new_obj = { ...obj };
-			if (opts.name == 'plugin') delete pruned_new_obj.script;
+			if (item.type == 'plugin') delete pruned_new_obj.script;
 			
-			md += `\n### ${thing} JSON:\n`;
+			md += substitute(config.ui.labels.item_json_heading, { type: thing });
 			md += "\n```json\n" + JSON.stringify(pruned_new_obj, null, "\t") + "\n```\n";
 			
-			if ((opts.name == 'plugin') && obj.command && obj.script) {
-				md += `\n### ${thing} Script:\n`;
+			if ((item.type == 'plugin') && obj.command && obj.script) {
+				md += substitute(config.ui.labels.item_script_heading, { type: thing });
 				var lang = app.getLangFromBinary(obj.command) || '';
 				md += "\n```" + lang + "\n" + obj.script.trim() + "\n```\n";
 			}
@@ -592,8 +581,8 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			html += '</div>'; // code_viewer
 			
 			var buttons_html = "";
-			buttons_html += '<div class="button mobile_collapse" onClick="Dialog.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
-			buttons_html += '<div class="button delete" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i>Confirm Import</div>';
+			buttons_html += `<div class="button mobile_collapse" onClick="Dialog.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>${config.ui.buttons.cancel}</span></div>`;
+			buttons_html += `<div class="button delete" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i>${config.ui.buttons.confirm_import}</div>`;
 			
 			Dialog.showSimpleDialog('<span class="danger">' + title + '</span>', html, buttons_html);
 			
@@ -606,12 +595,12 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				var api_name = do_replace ? 'app/update' : 'app/create';
 				api_name += '_' + item.type;
 				
-				Dialog.showProgress( 1.0, "Importing " + opts.name + "..." );
+				Dialog.showProgress( 1.0, substitute(config.ui.progress.import_item, { type: opts.name }) );
 				
 				app.api.post( api_name, obj, function(resp) {
 					Dialog.hideProgress();
 					app.cacheBust = hires_time_now();
-					app.showMessage('success', `The ${opts.name} was imported successfully.`);
+					app.showMessage('success', substitute(config.ui.messages.item_imported, { type: opts.name }));
 					Nav.go( opts.page );
 				} ); // api.post
 			};
@@ -622,19 +611,19 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		var doImportMultiple = function(json) {
 			// prompt user to confirm importing multiple items
 			var items = json.items;
-			var title = 'Import Multiple Items';
+			var title = config.ui.titles.import_multiple_items;
 			var do_replace = false;
 			var schedule_warning = false;
 			
 			var md = '';
-			md += `You are about to import multiple items from an uploaded file:\n\n`;
+			md += config.ui.intros.file_import.multiple + "\n\n";
 			
 			if (!items.every( function(item) {
 				var opts = config.ui.data_types[ item.type ];
 				
 				// note: doError returns null, so they bail out of every() loop here
-				if (!opts) return app.doError("Unknown Data Type: " + item.type);
-				if (!app.hasPrivilege( 'create_' + opts.list )) return app.doError(`You do not have the necessary privileges required to import this file.`);
+				if (!opts) return app.doError('import_unknown_type', { type: encode_entities(item.type) });
+				if (!app.hasPrivilege( 'create_' + opts.list )) return app.doError('import_privilege_required');
 				
 				// cleanup
 				var obj = item.data;
@@ -644,12 +633,12 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				delete obj.sort_order;
 				obj.username = app.username;
 				
-				if ((item.type == 'event') && (obj.type == 'workflow')) md += `- **Workflow**: "${obj.title}"`;
-				else md += `- **${toTitleCase(opts.name)}**: "${obj.title}"`;
+				if ((item.type == 'event') && (obj.type == 'workflow')) md += substitute(config.ui.intros.file_import.workflow_list_item, { title: encode_entities(obj.title) });
+				else md += substitute(config.ui.intros.file_import.list_item, { type: toTitleCase(opts.name), title: encode_entities(obj.title) });
 				
 				var all_objs = app[ opts.list ];
 				if (find_object(all_objs, { id: obj.id })) {
-					md += ` *(Replace)*`;
+					md += config.ui.intros.file_import.replace_marker;
 					do_replace = true;
 					item.replace = true;
 				}
@@ -661,13 +650,13 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			} )) return;
 			
 			if (do_replace) {
-				md += "\n" + `> [!WARNING]\n> One or more items already exist in the xyOps database.  If you proceed, they will be **replaced** with the uploaded versions.` + "\n";
+				md += "\n" + config.ui.intros.file_import.replace_multiple + "\n";
 			}
 			if (schedule_warning) {
-				md += "\n" + `> [!IMPORTANT]\n> One or more events or workflows have **active triggers**.  If you proceed, they may **automatically run** sometime in the future.` + "\n";
+				md += "\n" + config.ui.intros.file_import.active_triggers_multiple + "\n";
 			}
 			
-			md += `\nPlease confirm the data is from a trusted source, and is what you expect:` + "\n";
+			md += config.ui.intros.file_import.confirm_source + "\n";
 			
 			md += "\n```json\n" + JSON.stringify(items, null, "\t") + "\n```\n";
 			
@@ -681,8 +670,8 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			html += '</div>'; // code_viewer
 			
 			var buttons_html = "";
-			buttons_html += '<div class="button mobile_collapse" onClick="Dialog.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
-			buttons_html += '<div class="button delete" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i>Confirm Import</div>';
+			buttons_html += `<div class="button mobile_collapse" onClick="Dialog.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>${config.ui.buttons.cancel}</span></div>`;
+			buttons_html += `<div class="button delete" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i>${config.ui.buttons.confirm_import}</div>`;
 			
 			Dialog.showSimpleDialog('<span class="danger">' + title + '</span>', html, buttons_html);
 			
@@ -691,7 +680,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			Dialog.confirm_callback = function(result) { 
 				if (!result) return;
 				Dialog.hide();
-				Dialog.showProgress( 1.0, "Importing " + items.length + " items..." );
+				Dialog.showProgress( 1.0, substitute(config.ui.progress.import_multiple_items, { count: items.length }) );
 				
 				// first item dictates where user lands after import completes
 				var opts = config.ui.data_types[ items[0].type ];
@@ -700,7 +689,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 					// import completed
 					Dialog.hideProgress();
 					app.cacheBust = hires_time_now();
-					app.showMessage('success', `All items were imported successfully.`);
+					app.showMessage('success', "all_items_imported");
 					Nav.go( opts.page );
 				};
 				
@@ -724,13 +713,13 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		var processImportText = function(text) {
 			var json = null;
 			try { json = JSON.parse(text); } 
-			catch (err) { return app.doError("Failed to parse JSON in uploaded file: " + err); }
+			catch (err) { return app.doError('import_json_parse_error', { error: encode_entities(String(err)) }); }
 			
 			if (!json.version || (json.version !== '1.0') || !json.type || (json.type !== 'xypdf') || !json.items || !json.items[0]) {
-				return app.doError("Unknown Format: Uploaded file is not an xyOps Portable Data Object.");
+				return app.doError("import_unknown_format");
 			}
 			if (json.xyops && (get_int_version(json.xyops) > get_int_version(app.version))) {
-				return app.doError(`Unsupported Version: This import requires xyOps v${json.xyops} or higher.`);
+				return app.doError('import_version_unsupported', { version: encode_entities(json.xyops) });
 			}
 			
 			if (json.items.length > 1) doImportMultiple(json);
@@ -741,13 +730,13 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			// gunzip file
 			var stream = file.stream().pipeThrough( new DecompressionStream('gzip') );
 			new Response(stream).text().then( processImportText ).catch( function(err) {
-				app.doError("Failed to decompress gzip file: " + err);
+				app.doError('import_decompress_failed', { error: encode_entities(String(err)) });
 			});
 		}
 		else {
 			// plain text file
 			file.text().then( processImportText ).catch( function(err) {
-				app.doError("Failed to read uploaded file: " + err);
+				app.doError('import_file_read_failed', { error: encode_entities(String(err)) });
 			});
 		}
 	}
@@ -758,12 +747,8 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		// get chart title widget menu selector
 		return '<div class="box_title_widget" style="overflow:visible; min-width:100px; max-width:200px; font-size:13px;">' + this.getFormMenuSingle({
 			class: 'sel_chart_size',
-			title: 'Select chart size',
-			options: [
-				{ id: 'small', title: 'Small', icon: 'view-module-outline' },
-				{ id: 'medium', title: 'Medium', icon: 'view-grid-outline' },
-				{ id: 'large', title: 'Large', icon: 'view-agenda-outline' }
-			],
+			title: config.ui.menu_bits.select_chart_size,
+			options: config.ui.menus.chart_sizes,
 			value: app.getPref(pref_key) || 'medium',
 			onChange: '$P().applyChartSize(this)',
 			'data-shrinkwrap': 1,
@@ -819,8 +804,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				rows: this.upcomingJobs.slice( this.upcomingOffset, this.upcomingOffset + config.alt_items_per_page ),
 				list: { length: this.upcomingJobs.length }
 			},
-			cols: ['Event', 'Category', 'Targets', 'Source', 'Triggers', 'Scheduled Time', 'Countdown', 'Actions'],
-			data_type: 'job',
+			id: 't_upcoming_jobs',
 			offset: this.upcomingOffset,
 			limit: config.alt_items_per_page,
 			class: 'data_grid dash_job_upcoming_grid',
@@ -828,7 +812,8 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		};
 		
 		html += this.getPaginatedGrid( grid_args, function(job, idx) {
-			var type_info = find_object( config.ui.event_trigger_type_menu, { id: job.type } ) || { title: "Scheduler", icon: 'update' };
+			var type_info = find_object( config.ui.menus.event_trigger_type_menu, { id: job.type } ) ||
+				find_object( config.ui.job_source_types, { id: 'scheduler' } );
 			var nice_source = `<i class="mdi mdi-${type_info.icon}">&nbsp;</i>${type_info.title}`;
 			var event = find_object( app.events, { id: job.event } ) || {};
 			var precision = event.triggers ? find_object(event.triggers, { type: 'precision', enabled: true }) : null;
@@ -868,10 +853,10 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			}
 			
 			nice_countdown = '<i class="mdi mdi-clock-outline">&nbsp;</i>' + get_text_from_seconds_round( countdown );
-			nice_skip = app.hasPrivilege('edit_events') ? `<button class="link danger" onClick="$P().doSkipUpcomingJob(${idx})"><b>Skip Job...</b></button>` : '-';
+			nice_skip = app.hasPrivilege('edit_events') ? `<button class="link danger" onClick="$P().doSkipUpcomingJob(${idx})"><b>${config.ui.links.skip_job}</b></button>` : '-';
 			
 			if (job.count) {
-				if (job.epoch < app.epoch) nice_countdown = 'n/a';
+				if (job.epoch < app.epoch) nice_countdown = config.ui.labels.not_available;
 			}
 			
 			var tds = [
@@ -912,20 +897,20 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		var job = this.upcomingJobs[idx];
 		
 		var event = find_object( app.events, { id: job.event } );
-		if (!event) return app.doError("Event not found: " + job.event);
+		if (!event) return app.doError('event_id_not_found', { id: encode_entities(job.event) });
 		
-		var msg = 'Are you sure you want to skip the upcoming job at "' + this.getShortDateTimeText( job.epoch ) + '"?';
+		var msg = substitute(config.ui.messages.skip_upcoming_job_confirm, { time: this.getShortDateTimeText(job.epoch) });
 		
 		switch (job.type) {
-			case 'single': msg += '  Since this is a "Single Shot" trigger, it will simply be disabled.'; break;
-			case 'schedule': msg += '  Since this is a scheduled trigger, a new "Blackout" range will be added to disable it.'; break;
-			case 'interval': msg += '  Since this is an interval trigger, a new "Blackout" range will be added to disable it.'; break;
+			case 'single': msg += '  ' + config.ui.messages.skip_job_trigger.single; break;
+			case 'schedule': msg += '  ' + config.ui.messages.skip_job_trigger.schedule; break;
+			case 'interval': msg += '  ' + config.ui.messages.skip_job_trigger.interval; break;
 		}
 		
-		Dialog.confirmDanger( 'Skip Upcoming Job', msg, ['alert-decagram', 'Skip Job'], function(result) {
+		Dialog.confirmDanger( "skip_upcoming_job", msg, ['alert-decagram', config.ui.buttons.skip_job], function(result) {
 			if (!result) return;
 			app.clearError();
-			Dialog.showProgress( 1.0, "Skipping Job..." );
+			Dialog.showProgress( 1.0, "skip_upcoming_job" );
 			
 			var updates = { id: event.id };
 			
@@ -970,7 +955,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			
 			app.api.post( 'app/update_event', updates, function(resp) {
 				Dialog.hideProgress();
-				app.showMessage('success', "The selected upcoming job will be skipped.");
+				app.showMessage('success', "upcoming_job_skipped");
 				
 				if (!self.active) return; // sanity
 				
@@ -1095,7 +1080,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		
 		if (day && day.data && day.data.job_complete) {
 			var data = deep_copy_object( day.data );
-			var tooltip = nice_date + ": ";
+			var tips = config.ui.tooltips.day_history;
 			var groups = [];
 			
 			// job_error means "ALL" errors (it is incremented even if job_warning, job_critical or job_abort also fired)
@@ -1106,13 +1091,13 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			if (data.job_abort) data.job_error -= data.job_abort;
 			data.job_error = Math.max(0, data.job_error); // sanity
 			
-			if (data.job_success) groups.push({ color: 'var(--green)', text: commify(data.job_success) + pluralize(' job', data.job_success) + ' succeeded' });
-			if (data.job_error) groups.push({ color: 'var(--red)', text: commify(data.job_error) + pluralize(' job', data.job_error) + ' failed' });
-			if (data.job_warning) groups.push({ color: 'var(--yellow)', text: commify(data.job_warning) + pluralize(' job', data.job_warning) + ' warned' });
-			if (data.job_critical) groups.push({ color: 'var(--purple)', text: commify(data.job_critical) + pluralize(' job', data.job_critical) + ' critical' });
-			if (data.job_abort) groups.push({ color: 'var(--gray)', text: commify(data.job_abort) + pluralize(' job', data.job_abort) + ' aborted' });
+			if (data.job_success) groups.push({ color: 'var(--green)', text: substitute((data.job_success == 1) ? tips.success_one : tips.success_many, { count: commify(data.job_success) }) });
+			if (data.job_error) groups.push({ color: 'var(--red)', text: substitute((data.job_error == 1) ? tips.error_one : tips.error_many, { count: commify(data.job_error) }) });
+			if (data.job_warning) groups.push({ color: 'var(--yellow)', text: substitute((data.job_warning == 1) ? tips.warning_one : tips.warning_many, { count: commify(data.job_warning) }) });
+			if (data.job_critical) groups.push({ color: 'var(--purple)', text: substitute((data.job_critical == 1) ? tips.critical_one : tips.critical_many, { count: commify(data.job_critical) }) });
+			if (data.job_abort) groups.push({ color: 'var(--gray)', text: substitute((data.job_abort == 1) ? tips.abort_one : tips.abort_many, { count: commify(data.job_abort) }) });
 			
-			tooltip += groups.map( function(group) { return group.text; } ).join(', ');
+			var tooltip = substitute(tips.summary, { date: nice_date, counts: groups.map( group => group.text ).join(', ') });
 			
 			// compute gradient based on groups
 			var pct_jump = 100 / groups.length;
@@ -1136,9 +1121,9 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			else if (this.category) url += '&category=' + this.category.id;
 			else if (this.plugin) url += '&plugin=' + this.plugin.id;
 			
-			html += `<div style="background:${grad}" data-date="${day_code}" onClick="Nav.go('${url}')" title="${tooltip}"></div>`;
+			html += `<div style="background:${grad}" data-date="${day_code}" onClick="Nav.go('${url}')" title="${encode_attrib_entities(tooltip)}"></div>`;
 		}
-		else html += `<div class="empty" data-date="${day_code}" data-epoch="${epoch}" title="No data for ${nice_date}"></div>`;
+		else html += `<div class="empty" data-date="${day_code}" data-epoch="${epoch}" title="${encode_attrib_entities(substitute(config.ui.tooltips.day_history.no_data, { date: nice_date }))}"></div>`;
 		
 		return html;
 	}
@@ -1241,7 +1226,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		if (day && day.data) {
 			var data = day.data;
 			var num_alerts = data.alert_new || 0;
-			var tooltip = nice_date + ": " + commify(num_alerts) + " " + pluralize('alert', num_alerts);
+			var tooltip = substitute((num_alerts == 1) ? config.ui.tooltips.day_history.alert_one : config.ui.tooltips.day_history.alert_many, { date: nice_date, count: commify(num_alerts) });
 			
 			var color = '';
 			if (num_alerts > 8) color = 'purple';
@@ -1257,10 +1242,10 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			else if (this.server) url += '&server=' + this.server.id;
 			else if (this.group) url += '&groups=' + this.group.id;
 			
-			html += `<div style="background:var(--${color});" data-date="${day_code}" onClick="Nav.go('${url}')" title="${tooltip}"></div>`;
+			html += `<div style="background:var(--${color});" data-date="${day_code}" onClick="Nav.go('${url}')" title="${encode_attrib_entities(tooltip)}"></div>`;
 		}
 		else {
-			html += `<div class="empty" data-date="${day_code}" data-epoch="${epoch}" title="No data for ${nice_date}"></div>`;
+			html += `<div class="empty" data-date="${day_code}" data-epoch="${epoch}" title="${encode_attrib_entities(substitute(config.ui.tooltips.day_history.no_data, { date: nice_date }))}"></div>`;
 		}
 		
 		return html;
@@ -1325,123 +1310,112 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		var short_desc = '';
 		var icon = 'gauge';
 		
-		var window_names = {
-			long: {
-				"1": "second",
-				"60": "minute",
-				"3600": "hour",
-				"86400": "day"
-			},
-			short: {
-				"1": "sec",
-				"60": "min",
-				"3600": "hr",
-				"86400": "day"
-			}
-		};
+		var labels = config.ui.labels.resource_limits;
+		var window_names = labels.rate_windows;
 		
 		switch (item.type) {
 			case 'mem':
-				nice_title = "Max Memory";
-				nice_desc = get_text_from_bytes(item.amount) + " for " + get_text_from_seconds(item.duration, false, true);
+				nice_title = labels.mem;
 				short_desc = get_text_from_bytes(item.amount);
+				nice_desc = substitute(labels.sustained, { amount: short_desc, duration: get_text_from_seconds(item.duration, false, true) });
 				icon = 'memory';
 			break;
 			
 			case 'cpu':
-				nice_title = "Max CPU %";
-				nice_desc = item.amount + "% for " + get_text_from_seconds(item.duration, false, true);
+				nice_title = labels.cpu;
 				short_desc = item.amount + '%';
+				nice_desc = substitute(labels.sustained, { amount: short_desc, duration: get_text_from_seconds(item.duration, false, true) });
 				icon = 'chip';
 			break;
 			
 			case 'log':
-				nice_title = "Max Output";
+				nice_title = labels.log;
 				nice_desc = short_desc = get_text_from_bytes(item.amount);
 				icon = 'file-remove-outline';
 			break;
 			
 			case 'time':
-				nice_title = "Max Time";
+				nice_title = labels.time;
 				nice_desc = get_text_from_seconds(item.duration, false, false);
 				short_desc = get_text_from_seconds(item.duration, true, false);
 				icon = 'timer-remove-outline';
 			break;
 			
 			case 'job':
-				nice_title = "Max Jobs";
-				if (!item.amount) nice_desc = short_desc = "Unlimited";
+				nice_title = labels.job;
+				if (!item.amount) nice_desc = short_desc = config.ui.labels.unlimited;
 				else {
-					nice_desc = "Up to " + commify(item.amount) + " concurrent";
-					short_desc = commify(item.amount) + ' ' + pluralize("job", item.amount);
+					short_desc = substitute((item.amount == 1) ? labels.jobs_one : labels.jobs_many, { count: commify(item.amount) });
 					
 					if (item.rate) {
-						nice_desc += ", or " + this.getNiceDashNumber(item.rate) + " per " + window_names.long[item.window];
-						short_desc += " or " + this.getNiceDashNumber(item.rate) + "/" + window_names.short[item.window];
+						var rate = this.getNiceDashNumber(item.rate);
+						var window = item.window || 1;
+						nice_desc = substitute(labels.concurrent_rate, { count: commify(item.amount), rate, window: window_names.long[window] });
+						short_desc = substitute(labels.rate_short, { amount: short_desc, rate, window: window_names.short[window] });
 					}
-					else nice_desc += " " + pluralize("job", item.amount);
+					else nice_desc = substitute((item.amount == 1) ? labels.concurrent_one : labels.concurrent_many, { count: commify(item.amount) });
 				}
 				icon = 'traffic-light-outline';
 			break;
 			
 			case 'retry':
-				nice_title = "Max Retries";
+				nice_title = labels.retry;
 				if (!item.amount) {
-					nice_desc = "No retries will be attempted";
-					short_desc = "None";
+					nice_desc = labels.no_retries;
+					short_desc = config.ui.labels.none;
 				}
 				else {
-					nice_desc = short_desc = "Up to " + commify(item.amount);
-					if (item.duration) nice_desc += " (" + get_text_from_seconds(item.duration, false, true) + " delay)";
+					nice_desc = short_desc = substitute(labels.retries, { count: commify(item.amount) });
+					if (item.duration) nice_desc = substitute(labels.retries_with_delay, { retries: nice_desc, duration: get_text_from_seconds(item.duration, false, true) });
 				}
 				icon = 'redo-variant';
 			break;
 			
 			case 'queue':
-				nice_title = "Max Queue";
+				nice_title = labels.queue;
 				if (!item.amount) {
-					nice_desc = "No jobs allowed in queue";
-					short_desc = "None";
+					nice_desc = labels.no_queue;
+					short_desc = config.ui.labels.none;
 				}
 				else {
-					nice_desc = "Up to " + commify(item.amount) + " " + pluralize("job", item.amount) + " allowed in queue";
-					short_desc = commify(item.amount) + ' ' + pluralize("job", item.amount);
+					nice_desc = substitute((item.amount == 1) ? labels.max_queue_one : labels.max_queue_many, { count: commify(item.amount) });
+					short_desc = substitute((item.amount == 1) ? labels.jobs_one : labels.jobs_many, { count: commify(item.amount) });
 				}
 				icon = 'tray-full';
 			break;
 			
 			case 'file':
-				nice_title = "Max Files";
+				nice_title = labels.file;
 				if (!item.amount) {
-					nice_desc = "No files allowed";
-					short_desc = "None";
+					nice_desc = labels.no_files;
+					short_desc = config.ui.labels.none;
 				}
 				else {
-					nice_desc = "Up to " + commify(item.amount) + " " + pluralize("file", item.amount);
-					if (item.size) nice_desc += " (" + get_text_from_bytes(item.size) + " total)";
+					nice_desc = substitute((item.amount == 1) ? labels.max_files_one : labels.max_files_many, { count: commify(item.amount) });
+					if (item.size) nice_desc = substitute(labels.files_with_size, { files: nice_desc, size: get_text_from_bytes(item.size) });
 					
-					short_desc = commify(item.amount) + ' ' + pluralize("file", item.amount);
+					short_desc = substitute((item.amount == 1) ? labels.files_one : labels.files_many, { count: commify(item.amount) });
 					if (item.size) short_desc += ", " + get_text_from_bytes(item.size);
 				}
 				icon = 'file-multiple-outline';
 			break;
 			
 			case 'day':
-				nice_title = "Max Daily";
-				nice_desc = "Up to " + commify(item.amount) + " &ldquo;" + item.condition + "&rdquo; " + pluralize("condition", item.amount);
-				short_desc = commify(item.amount) + " x " + item.condition;
+				nice_title = labels.day;
+				nice_desc = substitute((item.amount == 1) ? labels.condition_one : labels.condition_many, { count: commify(item.amount), condition: encode_entities(item.condition) });
+				short_desc = substitute(labels.condition_short, { count: commify(item.amount), condition: encode_entities(item.condition) });
 				icon = 'calendar-cursor-outline';
 			break;
 			
 			case 'tag':
-				nice_title = "Max Tags";
+				nice_title = labels.tag;
 				if (!item.amount) {
-					nice_desc = "No tags allowed";
-					short_desc = "None";
+					nice_desc = labels.no_tags;
+					short_desc = config.ui.labels.none;
 				}
 				else {
-					nice_desc = "Up to " + commify(item.amount) + " " + pluralize("tag", item.amount);
-					short_desc = commify(item.amount) + ' ' + pluralize("tag", item.amount);
+					nice_desc = substitute((item.amount == 1) ? labels.max_tags_one : labels.max_tags_many, { count: commify(item.amount) });
+					short_desc = substitute((item.amount == 1) ? labels.tags_one : labels.tags_many, { count: commify(item.amount) });
 				}
 				icon = 'tag-multiple-outline';
 			break;
@@ -1455,15 +1429,13 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		var self = this;
 		var html = '';
 		var rows = this.limits;
-		var cols = ['<i class="mdi mdi-checkbox-marked-outline"></i>', 'Limit', 'Description', 'Actions'];
-		var add_link = '<div class="button small secondary" onClick="$P().editResLimit(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i>New Limit...</div>';
+		var add_link = `<div class="button small secondary" onClick="$P().editResLimit(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i>${config.ui.buttons.new_limit}</div>`;
 		
 		if (!rows.length) return add_link;
 		
 		var targs = {
 			rows: rows,
-			cols: cols,
-			data_type: 'limit',
+			id: 't_resource_limits',
 			class: 'data_grid c_limit_grid',
 			empty_msg: add_link,
 			grid_template_columns: '40px auto auto auto',
@@ -1472,8 +1444,8 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		
 		html += this.getCompactGrid(targs, function(item, idx) {
 			var actions = [];
-			actions.push( '<button class="link" onClick="$P().editResLimit('+idx+')"><b>Edit</b></button>' );
-			actions.push( '<button class="link danger" onClick="$P().deleteResLimit('+idx+')"><b>Delete</b></button>' );
+			actions.push( `<button class="link" onClick="$P().editResLimit(${idx})"><b>${config.ui.links.edit}</b></button>` );
+			actions.push( `<button class="link danger" onClick="$P().deleteResLimit(${idx})"><b>${config.ui.links.delete}</b></button>` );
 			
 			var { nice_title, nice_desc, icon } = self.getResLimitDisplayArgs(item);
 			
@@ -1510,8 +1482,8 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		// limit: { type, amount?, duration? }
 		var self = this;
 		var limit = (idx > -1) ? this.limits[idx] : null;
-		var title = (idx > -1) ? "Editing Resource Limit" : "New Resource Limit";
-		var btn = (idx > -1) ? ['check-circle', "Accept"] : ['plus-circle', "Add Limit"];
+		var title = (idx > -1) ? config.ui.titles.edit_resource_limit : config.ui.titles.new_resource_limit;
+		var btn = (idx > -1) ? ['check-circle', config.ui.buttons.accept] : ['plus-circle', config.ui.buttons.add_limit];
 		
 		if (!limit) {
 			if (!find_object(this.limits, { type: 'job' })) limit = { type: 'job' };
@@ -1549,39 +1521,32 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		var html = '<div class="dialog_box_content scroll maximize">';
 		
 		html += this.getFormRow({
-			label: 'Status:',
+			id: 'd_erl_enabled',
 			content: this.getFormCheckbox({
 				id: 'fe_erl_enabled',
-				label: 'Limit Enabled',
 				checked: limit.enabled
 			}),
-			caption: 'Enable or disable the resource limit.'
 		});
 		
 		html += this.getFormRow({
-			label: 'Limit Type:',
+			id: 'd_erl_type',
 			content: this.getFormMenuSingle({
 				id: 'fe_erl_type',
-				title: 'Select Limit Type',
-				options: config.ui.limit_type_menu,
+				options: config.ui.menus.limit_type_menu,
 				value: limit.type
 			}),
-			caption: 'Select the desired limit type.'
 		});
 		
 		html += this.getFormRow({
 			id: 'd_erl_byte_amount',
-			label: 'Amount:',
 			content: this.getFormRelativeBytes({
 				id: 'fe_erl_byte_amount',
 				value: limit.amount || 0
 			}),
-			caption: 'Select the max byte amount for the limit.'
 		});
 		
 		html += this.getFormRow({
 			id: 'd_erl_raw_amount',
-			label: 'Amount:',
 			content: this.getFormText({
 				id: 'fe_erl_raw_amount',
 				type: 'number',
@@ -1595,7 +1560,6 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		
 		html += this.getFormRow({
 			id: 'd_erl_duration',
-			label: 'Duration:',
 			content: this.getFormRelativeTime({
 				id: 'fe_erl_duration',
 				value: limit.duration || 0
@@ -1606,36 +1570,24 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		// retry force
 		html += this.getFormRow({
 			id: 'd_erl_retry_force',
-			label: 'Force:',
 			content: this.getFormCheckbox({
 				id: 'fe_erl_retry_force',
-				label: 'Always Retry on Abort',
 				checked: limit.force || false
 			}),
-			caption: 'Check this box to *always* retry the job, even it was manually aborted.'
 		});
 		
 		// rate limit
-		var window_units = [
-			{ id: '1', title: 'Per Second' },
-			{ id: '60', title: 'Per Minute' },
-			{ id: '3600', title: 'Per Hour' },
-			{ id: '86400', title: 'Per Day' }
-		];
 		html += this.getFormRow({
 			id: 'd_erl_rate_limit',
-			label: 'Rate Limit:',
 			content: '<div class="form_row_duo">' + 
 				'<div>' + this.getFormText({ id: 'fe_erl_rate_limit', type: 'number', min: 0, step: 1, value: limit.rate || 0 }) + '</div>' + 
-				'<div>' + this.getFormMenu({ id: 'fe_erl_rate_window', options: window_units, value: limit.window || 1 }) + '</div>' + 
+				'<div>' + this.getFormMenu({ id: 'fe_erl_rate_window', value: limit.window || 1 }) + '</div>' +
 			'</div>',
-			caption: 'Optionally set a rate limit to control the job throughput.  Set to `0` for unlimited.'
 		});
 		
 		// cap key
 		html += this.getFormRow({
 			id: 'd_erl_cap_key',
-			label: 'Shared Capacity Key:',
 			content: this.getFormText({
 				id: 'fe_erl_cap_key',
 				class: 'monospace',
@@ -1644,13 +1596,11 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				min: 1,
 				value: limit.cap_key || ''
 			}),
-			caption: 'Optionally set a shared capacity key, which allows multiple events and/or workflow nodes to share a common job concurrency and rate pool.  [Learn More](#Docs/limits/shared-capacity-key)'
 		});
 		
 		// job weight
 		html += this.getFormRow({
 			id: 'd_erl_job_weight',
-			label: 'Server Job Weight:',
 			content: this.getFormText({
 				id: 'fe_erl_job_weight',
 				type: 'number',
@@ -1659,23 +1609,19 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				min: 1,
 				value: limit.weight || 1
 			}),
-			caption: 'Optionally set a custom weight, which is used in the job server selection process.  For e.g. if a server has its max jobs set to `6`, and the job weight is `2`, then only 3 of these jobs may run concurrently on that server.'
 		});
 		
 		// file attribs
 		html += this.getFormRow({
 			id: 'd_erl_file_size',
-			label: 'Max File Size:',
 			content: this.getFormRelativeBytes({
 				id: 'fe_erl_file_size',
 				value: limit.size || 0
 			}),
-			caption: 'Select the maximum allowed file size (total), or 0 for unlimited.'
 		});
 		
 		html += this.getFormRow({
 			id: 'd_erl_file_types',
-			label: 'File Types:',
 			content: this.getFormText({
 				id: 'fe_erl_file_types',
 				class: 'monospace',
@@ -1685,33 +1631,25 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				maxlength: 256,
 				value: limit.accept || ''
 			}),
-			caption: 'Optionally limit the accepted file types to a list of file extensions, separated by commas.  The extensions should all begin with a period, and they are case insensitive.'
 		});
 		
 		// tags
 		html += this.getFormRow({
 			id: 'd_erl_tags',
-			label: 'Apply Tags:',
 			content: this.getFormMenuMulti({
 				id: 'fe_erl_tags',
-				title: 'Select Tags',
-				placeholder: 'None',
 				options: app.tags,
 				values: limit.tags || [],
 				default_icon: 'tag-outline',
 				// 'data-shrinkwrap': 1
 			}),
-			caption: 'Select which tags should be applied to the job when the limit is triggered.'
 		});
 		
 		// email
 		html += this.getFormRow({
 			id: 'd_erl_users',
-			label: 'Email Users:',
 			content: this.getFormMenuMulti({
 				id: 'fe_erl_users',
-				title: 'Select Users',
-				placeholder: 'None',
 				options: app.users.map( function(user) {
 					return { id: user.username, title: user.full_name, icon: user.icon || '' };
 				} ),
@@ -1721,11 +1659,9 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				'data-private': 1
 				// 'data-shrinkwrap': 1
 			}),
-			caption: 'Select which users should be emailed when the limit is triggered.'
 		});
 		html += this.getFormRow({
 			id: 'd_erl_email',
-			label: 'Extra Recipients:',
 			content: this.getFormText({
 				id: 'fe_erl_email',
 				// type: 'email',
@@ -1733,29 +1669,23 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				spellcheck: 'false',
 				autocomplete: 'off',
 				maxlength: 8192,
-				placeholder: 'email@sample.com',
 				value: limit.email || '',
 				'data-private': ''
 			}),
-			caption: 'Optionally enter one or more additional email addresses for the limit.'
 		});
 		
 		// web hook
 		html += this.getFormRow({
 			id: 'd_erl_web_hook',
-			label: 'Web Hook:',
 			content: this.getFormMenuSingle({
 				id: 'fe_erl_web_hook',
-				title: 'Select Web Hook',
-				options: [ ['', '(None)'] ].concat( app.web_hooks ),
+				options: [ { id: '', title: config.ui.labels.none_parens }, ...app.web_hooks ],
 				value: limit.web_hook || '',
 				default_icon: 'webhook'
 			}),
-			caption: 'Optionally select a Web Hook to fire when the limit is triggered.'
 		});
 		html += this.getFormRow({
 			id: 'd_erl_web_hook_text',
-			label: 'Custom Text:',
 			content: this.getFormTextarea({
 				id: 'fe_erl_web_hook_text',
 				rows: 3,
@@ -1764,24 +1694,19 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				maxlength: 8192,
 				value: limit.text || ''
 			}),
-			caption: 'Optionally enter custom text to be appended to the end of the web hook system message.'
 		});
 		
 		// day max
 		html += this.getFormRow({
 			id: 'd_erl_day_condition',
-			label: 'Job Condition:',
 			content: this.getFormMenuSingle({
 				id: 'fe_erl_day_condition',
-				title: 'Select Condition',
-				options: config.ui.action_condition_menu.filter( function(item) { return item.id != 'continue'; } ),
+				options: config.ui.menus.action_condition_menu.filter( function(item) { return item.id != 'continue'; } ),
 				value: limit.condition || 'complete'
 			}),
-			caption: 'Select the desired job condition to track daily.'
 		});
 		html += this.getFormRow({
 			id: 'd_erl_day_amount',
-			label: 'Max Daily Amount:',
 			content: this.getFormText({
 				id: 'fe_erl_day_amount',
 				type: 'number',
@@ -1790,17 +1715,14 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				min: 0,
 				value: limit.amount || 0
 			}),
-			caption: 'Enter the maximum number of job conditions allowed per day.'
 		});
 		
 		// additional actions (checkboxes)
 		html += this.getFormRow({
 			id: 'd_erl_actions',
-			label: 'Additional Actions:',
 			content: 
-				'<div style="margin-top:3px;">' + this.getFormCheckbox({ id: 'fe_erl_snapshot', label: 'Snapshot Server', checked: !!limit.snapshot }) + '</div>' + 
-				'<div style="margin-top:8px;">' + this.getFormCheckbox({ id: 'fe_erl_abort', label: 'Abort Job', checked: !!limit.abort }) + '</div>',
-			caption: 'Optionally take a server snapshot and/or abort the job when the limit is triggered.'
+				'<div style="margin-top:3px;">' + this.getFormCheckbox({ id: 'fe_erl_snapshot', checked: !!limit.snapshot }) + '</div>' +
+				'<div style="margin-top:8px;">' + this.getFormCheckbox({ id: 'fe_erl_abort', checked: !!limit.abort }) + '</div>',
 		});
 		
 		html += '</div>';
@@ -1885,6 +1807,8 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		} ); // Dialog.confirm
 		
 		var change_limit_type = function(new_type) {
+			var rlf = config.ui.labels.resource_limit_fields;
+			
 			$('#d_erl_byte_amount, #d_erl_raw_amount, #d_erl_duration, #d_erl_retry_force, #d_erl_job_weight, #d_erl_rate_limit, #d_erl_cap_key, #d_erl_file_size, #d_erl_file_types, #d_erl_tags, #d_erl_users, #d_erl_email, #d_erl_web_hook, #d_erl_web_hook_text, #d_erl_day_condition, #d_erl_day_amount, #d_erl_actions').hide();
 			
 			if (new_type.match(/^(time|mem|cpu|log)$/)) {
@@ -1893,21 +1817,21 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			
 			switch (new_type) {
 				case 'time':
-					$('#d_erl_duration').show().find('> .fr_label').html("Duration:");
-					$('#s_erl_duration_cap').html('Enter the maximum duration for the time limit.');
+					$('#d_erl_duration').show().find('> .fr_label').html(config.ui.dom.d_erl_duration.label);
+					$('#s_erl_duration_cap').html(rlf.duration_caption);
 				break;
 				
 				case 'mem':
 					$('#d_erl_byte_amount').show();
-					$('#d_erl_duration').show().find('> .fr_label').html("Sustain:");
-					$('#s_erl_duration_cap').html('Specify the amount of time the memory must stay over the limit before action is taken.');
+					$('#d_erl_duration').show().find('> .fr_label').html(rlf.sustain);
+					$('#s_erl_duration_cap').html(rlf.memory_caption);
 				break;
 				
 				case 'cpu':
-					$('#d_erl_raw_amount').show().find('> .fr_label').html("Max CPU Amount:");
-					$('#s_erl_raw_amount_cap').html('Enter the maximum CPU precentage for the limit (100 = 1 core maxed).');
-					$('#d_erl_duration').show().find('> .fr_label').html("Sustain:");
-					$('#s_erl_duration_cap').html('Specify the amount of time the CPU must stay over the limit before action is taken.');
+					$('#d_erl_raw_amount').show().find('> .fr_label').html(rlf.cpu);
+					$('#s_erl_raw_amount_cap').html(rlf.cpu_caption);
+					$('#d_erl_duration').show().find('> .fr_label').html(rlf.sustain);
+					$('#s_erl_duration_cap').html(rlf.cpu_duration_caption);
 				break;
 				
 				case 'log':
@@ -1915,29 +1839,29 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				break;
 				
 				case 'job':
-					$('#d_erl_raw_amount').show().find('> .fr_label').html("Max Concurrent Jobs:");
-					$('#s_erl_raw_amount_cap').html('Enter the maximum number of concurrent jobs to allow.');
+					$('#d_erl_raw_amount').show().find('> .fr_label').html(rlf.job);
+					$('#s_erl_raw_amount_cap').html(rlf.job_caption);
 					$('#d_erl_job_weight, #d_erl_rate_limit, #d_erl_cap_key').show();
 				break;
 				
 				case 'retry':
-					$('#d_erl_raw_amount').show().find('> .fr_label').html("Max Retries:");
-					$('#s_erl_raw_amount_cap').html('Enter the maximum number of retries to attempt before failing the job.');
-					$('#d_erl_duration').show().find('> .fr_label').html("Delay:");
-					$('#s_erl_duration_cap').html('Optionally set a delay to wait between retries.');
+					$('#d_erl_raw_amount').show().find('> .fr_label').html(rlf.retry);
+					$('#s_erl_raw_amount_cap').html(rlf.retry_caption);
+					$('#d_erl_duration').show().find('> .fr_label').html(rlf.delay);
+					$('#s_erl_duration_cap').html(rlf.delay_caption);
 					$('#d_erl_retry_force').show();
 				break;
 				
 				case 'queue':
-					$('#d_erl_raw_amount').show().find('> .fr_label').html("Max Queue Size:");
-					$('#s_erl_raw_amount_cap').html('Enter the maximum number of queued jobs to allow.');
-					$('#d_erl_duration').show().find('> .fr_label').html("Max Wait Time:");
-					$('#s_erl_duration_cap').html('Optionally set the maximum amount of time jobs can stay waiting in the queue before they are aborted (0 = unlimited).');
+					$('#d_erl_raw_amount').show().find('> .fr_label').html(rlf.queue);
+					$('#s_erl_raw_amount_cap').html(rlf.queue_caption);
+					$('#d_erl_duration').show().find('> .fr_label').html(rlf.wait);
+					$('#s_erl_duration_cap').html(rlf.wait_caption);
 				break;
 				
 				case 'file':
-					$('#d_erl_raw_amount').show().find('> .fr_label').html("Max Files:");
-					$('#s_erl_raw_amount_cap').html('Enter the maximum number of input files to allow.');
+					$('#d_erl_raw_amount').show().find('> .fr_label').html(rlf.file);
+					$('#s_erl_raw_amount_cap').html(rlf.file_caption);
 					$('#d_erl_file_size').show();
 					$('#d_erl_file_types').show();
 				break;
@@ -1948,8 +1872,8 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				break;
 				
 				case 'tag':
-					$('#d_erl_raw_amount').show().find('> .fr_label').html("Max Tags:");
-					$('#s_erl_raw_amount_cap').html('Enter the maximum number of tags to allow on jobs.');
+					$('#d_erl_raw_amount').show().find('> .fr_label').html(rlf.tag);
+					$('#s_erl_raw_amount_cap').html(rlf.tag_caption);
 				break;
 			} // switch new_type
 		}; // change_limit_type
@@ -1997,128 +1921,115 @@ Page.PageUtils = class PageUtils extends Page.Base {
 	getJobActionCondition(condition) {
 		// Resolve the condition label independently of the action options.
 		if (typeof(condition) != 'string') return null;
-		var info = find_object( config.ui.action_condition_menu, { id: condition } ) ||
-			find_object( config.ui.alert_action_condition_menu, { id: condition } );
+		var info = find_object( config.ui.menus.action_condition_menu, { id: condition } ) ||
+			find_object( config.ui.menus.alert_action_condition_menu, { id: condition } );
 		if (info) return info;
 		
 		var match = condition.match(/^tag:(\w+)$/);
 		if (match) {
 			var tag = find_object( app.tags, { id: match[1] } ) || { title: match[1] };
-			return { title: "On " + tag.title, icon: tag.icon || 'tag-outline' };
+			return { title: substitute(config.ui.labels.action_on_tag, { tag: tag.title }), icon: tag.icon || 'tag-outline' };
 		}
-		if (condition == 'instant') return { title: "Instant", icon: 'creation' };
 		return null;
 	}
 	
 	getJobActionDisplayArgs(action, link) {
 		// get display args for job action
 		// returns: { condition, type, text, desc, icon }
+		var type = find_object(config.ui.menus.action_type_menu, { id: action.type });
 		var disp = { condition: this.getJobActionCondition(action.condition) };
+		if (type) disp.type = type.title;
 		
 		switch (action.type) {
 			case 'email':
-				disp.type = "Send Email";
 				var parts = [];
-				if (action.users && action.users.length) parts.push( '' + commify(action.users.length) + ' ' + pluralize('user', action.users.length) );
+				if (action.users && action.users.length) parts.push( substitute((action.users.length == 1) ? config.ui.labels.user_count_one : config.ui.labels.user_count_many, { count: commify(action.users.length) }) );
 				if (action.email) parts.push( action.email );
-				if (!parts.length) parts = [ '(None)' ];
+				if (!parts.length) parts = [ config.ui.labels.none_parens ];
 				disp.text = disp.desc = parts.join(', ');
 				disp.icon = 'email-arrow-right-outline';
 			break;
 			
 			case 'web_hook':
-				disp.type = "Web Hook";
 				var web_hook = find_object( app.web_hooks, { id: action.web_hook } );
-				disp.text = web_hook ? web_hook.title : "(Web Hook not found)";
+				disp.text = web_hook ? web_hook.title : config.ui.labels.web_hook_missing_parens;
 				disp.desc = this.getNiceWebHook(web_hook, link);
 				disp.icon = 'webhook';
 			break;
 			
 			case 'run_event':
-				disp.type = "Run Event";
 				var event = find_object( app.events, { id: action.event_id } );
-				disp.text = event ? event.title : "(Event not found)";
+				disp.text = event ? event.title : config.ui.labels.event_missing_parens;
 				disp.desc = this.getNiceEvent(event, link);
 				disp.icon = 'calendar-clock';
 			break;
 			
 			case 'channel':
-				disp.type = "Notify Channel";
 				var channel = find_object( app.channels, { id: action.channel_id } );
-				disp.text = channel ? channel.title : "(Channel not found)";
+				disp.text = channel ? channel.title : config.ui.labels.channel_missing_parens;
 				disp.desc = this.getNiceChannel(channel, link);
 				disp.icon = 'bullhorn-outline';
 			break;
 			
 			case 'snapshot':
-				disp.type = "Take Snapshot";
-				disp.text = disp.desc = "(Current Server)";
+				disp.text = disp.desc = config.ui.labels.current_server_parens;
 				disp.icon = 'monitor-screenshot';
 			break;
 			
 			case 'store':
-				disp.type = "Store Bucket";
 				var bucket = find_object( app.buckets, { id: action.bucket_id } );
-				disp.text = bucket ? bucket.title : "(Bucket not found)";
+				disp.text = bucket ? bucket.title : config.ui.labels.bucket_missing_parens;
 				disp.desc = this.getNiceBucket(bucket, link);
 				disp.icon = 'import';
 			break;
 			
 			case 'fetch':
-				disp.type = "Fetch Bucket";
 				var bucket = find_object( app.buckets, { id: action.bucket_id } );
-				disp.text = bucket ? bucket.title : "(Bucket not found)";
+				disp.text = bucket ? bucket.title : config.ui.labels.bucket_missing_parens;
 				disp.desc = this.getNiceBucket(bucket, link);
 				disp.icon = 'export';
 			break;
 			
 			case 'ticket':
-				disp.type = 'Create Ticket';
-				var ticket_type = find_object( config.ui.ticket_types, { id: action.ticket_type } ) || { title: "(Unknown)" };
+				var ticket_type = find_object( config.ui.menus.ticket_types, { id: action.ticket_type } ) || { title: config.ui.labels.unknown_parens };
 				disp.text = ticket_type.title;
 				disp.desc = this.getNiceTicketType(action.ticket_type);
 				disp.icon = 'text-box-plus-outline';
 			break;
 			
 			case 'suspend':
-				disp.type = "Suspend Job";
 				var label = "";
-				if ((action.users && Array.isArray(action.users) && action.users.length) || action.email?.length) label = "Send Email";
-				if (action.web_hook) label += (label.length ? ', ' : '') + "Web Hook";
-				disp.text = disp.desc = label || 'n/a';
+				if ((action.users && Array.isArray(action.users) && action.users.length) || action.email?.length) label = find_object(config.ui.menus.action_type_menu, { id: 'email' }).title;
+				if (action.web_hook) label += (label.length ? ', ' : '') + find_object(config.ui.menus.action_type_menu, { id: 'web_hook' }).title;
+				disp.text = disp.desc = label || config.ui.labels.not_available;
 				disp.icon = 'motion-pause-outline';
 			break;
 			
 			case 'tag':
-				disp.type = "Apply Tags";
 				disp.text = this.getNiceTagListText(action.tags);
 				disp.desc = this.getNiceTagList(action.tags, link);
 				disp.icon = 'tag-plus-outline';
 			break;
 			
 			case 'label':
-				disp.type = "Apply Label";
 				disp.text = '"' + strip_html(action.label) + '"';
 				disp.desc = `&ldquo;${strip_html(action.label)}&rdquo;`;
 				disp.icon = 'label-outline';
 			break;
 			
 			case 'disable':
-				disp.type = "Disable Event";
-				disp.text = disp.desc = "(Current Event)";
+				disp.text = disp.desc = config.ui.labels.current_event_parens;
 				disp.icon = 'cancel';
 			break;
 			
 			case 'delete':
-				disp.type = "Delete Event";
-				disp.text = disp.desc = "(Current Event)";
+				disp.text = disp.desc = config.ui.labels.current_event_parens;
 				disp.icon = 'trash-can-outline';
 			break;
 			
 			case 'plugin':
-				disp.type = "Plugin";
 				var plugin = find_object( app.plugins, { id: action.plugin_id, type: 'action' } );
-				disp.text = plugin ? plugin.title : "(Plugin not found)";
+				disp.text = plugin ? plugin.title : config.ui.labels.plugin_missing_parens;
 				disp.desc = this.getNicePlugin(plugin, link);
 				disp.icon = 'power-plug';
 			break;
@@ -2133,15 +2044,13 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		var self = this;
 		var html = '';
 		var rows = this.actions;
-		var cols = ['<i class="mdi mdi-checkbox-marked-outline"></i>', 'Condition', 'Type', 'Description', 'Actions'];
-		var add_link = '<div class="button small secondary" onClick="$P().editJobAction(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i>New Action...</div>';
+		var add_link = `<div class="button small secondary" onClick="$P().editJobAction(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i>${config.ui.buttons.new_action}</div>`;
 		
 		if (!rows.length) return add_link;
 		
 		var targs = {
 			rows: rows,
-			cols: cols,
-			data_type: 'action',
+			id: 't_job_actions',
 			class: 'data_grid c_action_grid',
 			empty_msg: add_link,
 			always_append_empty_msg: true,
@@ -2150,8 +2059,8 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		
 		html += this.getCompactGrid(targs, function(item, idx) {
 			var links = [];
-			links.push( '<button class="link" onClick="$P().editJobAction('+idx+')"><b>Edit</b></button>' );
-			links.push( '<button class="link danger" onClick="$P().deleteJobAction('+idx+')"><b>Delete</b></button>' );
+			links.push( `<button class="link" onClick="$P().editJobAction(${idx})"><b>${config.ui.links.edit}</b></button>` );
+			links.push( `<button class="link danger" onClick="$P().deleteJobAction(${idx})"><b>${config.ui.links.delete}</b></button>` );
 			
 			var disp = self.getJobActionDisplayArgs(item);
 			
@@ -2189,8 +2098,8 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		// action: { condition, type, email?, url? }
 		var self = this;
 		var action = (idx > -1) ? this.actions[idx] : { condition: 'error', type: 'email', email: '', enabled: true };
-		var title = (idx > -1) ? "Editing Job Action" : "New Job Action";
-		var btn = (idx > -1) ? ['check-circle', "Accept"] : ['plus-circle', "Add Action"];
+		var title = (idx > -1) ? config.ui.titles.edit_job_action : config.ui.titles.new_job_action;
+		var btn = (idx > -1) ? ['check-circle', config.ui.buttons.accept] : ['plus-circle', config.ui.buttons.add_action];
 		
 		this.showEditJobActionDialog({
 			action: action,
@@ -2224,72 +2133,59 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		// show dialog to select job action
 		var self = this;
 		var { action, title, btn, callback } = opts;
-		var action_types = opts.action_type_filter ? config.ui.action_type_menu.filter(opts.action_type_filter) : config.ui.action_type_menu;
+		var action_types = opts.action_type_filter ? config.ui.menus.action_type_menu.filter(opts.action_type_filter) : config.ui.menus.action_type_menu;
 		
 		var html = '<div class="dialog_box_content scroll maximize">';
 		
 		html += this.getFormRow({
-			label: 'Status:',
+			id: 'd_eja_enabled',
 			content: this.getFormCheckbox({
 				id: 'fe_eja_enabled',
-				label: 'Action Enabled',
 				checked: action.enabled
 			}),
-			caption: 'Enable or disable the action.'
 		});
 		
 		if (opts.show_condition) {
 			html += this.getFormRow({
-				label: 'Condition:',
+				id: 'd_eja_condition',
 				content: this.getFormMenuSingle({
 					id: 'fe_eja_condition',
-					title: 'Select Condition',
 					options: opts.conditions || [ 
-						...config.ui.action_condition_menu.filter( function(item) { return item.id != 'continue'; } )
+						...config.ui.menus.action_condition_menu.filter( function(item) { return item.id != 'continue'; } )
 					].concat(
-						this.buildOptGroup( app.tags, "On Custom Tag:", 'tag-outline', 'tag:' )
+						this.buildOptGroup( app.tags, config.ui.menu_bits.wf_condition_on_custom_tag, 'tag-outline', 'tag:' )
 					),
 					value: action.condition
 				}),
-				caption: 'Select the desired condition for the action.'
 			});
 		}
 		
 		html += this.getFormRow({
-			label: 'Action Type:',
+			id: 'd_eja_type',
 			content: this.getFormMenuSingle({
 				id: 'fe_eja_type',
-				title: 'Select Action Type',
 				options: action_types,
 				value: action.type
 			}),
-			caption: 'Select the desired action type.'
 		});
 		
 		// suspend sources
 		html += this.getFormRow({
 			id: 'd_eja_suspend_sources',
-			label: 'Job Triggers:',
 			content: this.getFormMenuMulti({
 				id: 'fe_eja_suspend_sources',
-				title: 'Select Job Triggers',
-				placeholder: '(Always Suspend)',
 				options: config.ui.job_source_types.filter( (item) => { return item.id != 'workflow'; } ),
 				values: action.sources || [],
 				default_icon: '',
 				'data-hold': 1
 			}),
-			caption: 'Optionally limit the suspension action to only specific job triggers.'
 		});
 		
 		// email
 		html += this.getFormRow({
 			id: 'd_eja_users',
-			label: 'Email Users:',
 			content: this.getFormMenuMulti({
 				id: 'fe_eja_users',
-				title: 'Select Users',
-				placeholder: 'None',
 				options: app.users.map( function(user) {
 					return { id: user.username, title: user.full_name, icon: user.icon || '' };
 				} ),
@@ -2299,11 +2195,9 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				'data-private': 1
 				// 'data-shrinkwrap': 1
 			}),
-			caption: 'Select which users should be emailed for the action.'
 		});
 		html += this.getFormRow({
 			id: 'd_eja_email',
-			label: 'Extra Recipients:',
 			content: this.getFormText({
 				id: 'fe_eja_email',
 				// type: 'email',
@@ -2311,40 +2205,32 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				spellcheck: 'false',
 				autocomplete: 'off',
 				maxlength: 8192,
-				placeholder: 'email1@sample.com, email2@sample.com',
 				value: action.email || '',
 				'data-private': ''
 			}),
-			caption: 'Optionally enter one or more additional email addresses for the action.'
 		});
 		html += this.getFormRow({
 			id: 'd_eja_body',
-			label: 'Custom Email:',
 			content: this.getFormTextarea({
 				id: 'fe_eja_body',
 				rows: 1,
 				value: action.body || '',
 				style: 'display:none'
-			}) + `<div class="button small secondary" onClick="$P().edit_eja_body()"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>Edit Email Content...</div>`,
-			caption: 'Optionally provide a custom email body, using Markdown source.  See [Custom Email](#Docs/actions/custom-email) for details.'
+			}) + `<div class="button small secondary" onClick="$P().edit_eja_body()"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>${config.ui.buttons.edit_email_content}</div>`,
 		});
 		
 		// web hook
 		html += this.getFormRow({
 			id: 'd_eja_web_hook',
-			label: 'Web Hook:',
 			content: this.getFormMenuSingle({
 				id: 'fe_eja_web_hook',
-				title: 'Select Web Hook',
-				options: [ ['', '(None)'] ].concat( app.web_hooks ),
+				options: [ { id: '', title: config.ui.labels.none_parens }, ...app.web_hooks ],
 				value: action.web_hook,
 				default_icon: 'webhook'
 			}),
-			caption: 'Select a Web Hook to fire for the action.'
 		});
 		html += this.getFormRow({
 			id: 'd_eja_web_hook_text',
-			label: 'Custom Text:',
 			content: this.getFormTextarea({
 				id: 'fe_eja_web_hook_text',
 				rows: 3,
@@ -2353,126 +2239,98 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				maxlength: 8192,
 				value: action.text
 			}),
-			caption: 'Optionally enter custom text to be appended to the end of the web hook system message.'
 		});
 		
 		// run event
 		html += this.getFormRow({
 			id: 'd_eja_run_job',
-			label: 'Event:',
 			content: this.getFormMenuSingle({
 				id: 'fe_eja_event',
-				title: 'Select Event',
 				options: this.getCategorizedEvents(),
 				value: action.event_id,
 				default_icon: 'calendar-clock'
 			}),
-			caption: 'Select which event to run for the action.'
 		});
 		
 		// event params
 		html += this.getFormRow({
 			id: 'd_eja_event_params',
-			label: 'User Parameters:',
 			content: '<div id="d_eja_event_param_editor" class="plugin_param_editor_cont"></div>',
-			caption: 'Enter values for all the Event-defined parameters here.'
 		});
 		
 		// start delay
 		html += this.getFormRow({
 			id: 'd_eja_start_delay',
-			label: 'Start Delay:',
 			content: this.getFormRelativeTime({
 				id: 'fe_eja_start_delay',
 				value: action.start_delay || 0
 			}),
-			caption: 'Optionally set a starting delay for the custom job.'
 		});
 		
 		// clear alert on success (alert-specific)
 		if (opts.alert) {
 			html += this.getFormRow({
 				id: 'd_eja_target_server',
-				label: 'Target Options:',
 				content: this.getFormCheckbox({
 					id: 'fe_eja_target_server',
-					label: 'Target Alert Server',
 					checked: action.target_server
 				}),
-				caption: 'Optionally override the event targets to run the job on the alert server.'
 			});
 			
 			html += this.getFormRow({
 				id: 'd_eja_clear_alert',
-				label: 'Alert Options:',
 				content: this.getFormCheckbox({
 					id: 'fe_eja_clear_alert',
-					label: 'Clear Alert on Job Completion',
 					checked: action.clear_alert
 				}),
-				caption: 'Optionally clear the alert when the job completes.'
 			});
 		}
 		else {
 			// include job output
 			html += this.getFormRow({
 				id: 'd_eja_job_output',
-				label: 'Extras:',
 				content: this.getFormCheckbox({
 					id: 'fe_eja_job_output',
-					label: 'Include Job Output',
 					checked: !!action.include_output
 				}),
-				caption: 'Optionally include the current job\'s raw output as a text input to the new job. [Learn More](#Docs/actions/including-job-output)'
 			});
 		}
 		
 		// notification channel
 		html += this.getFormRow({
 			id: 'd_eja_channel',
-			label: 'Channel:',
 			content: this.getFormMenuSingle({
 				id: 'fe_eja_channel',
-				title: 'Select Channel',
 				options: app.channels,
 				value: action.channel_id || '',
 				default_icon: 'bullhorn-outline'
 			}),
-			caption: 'Select which channel to notify for the action.'
 		});
 		
 		// bucket
 		html += this.getFormRow({
 			id: 'd_eja_bucket',
-			label: 'Storage Bucket:',
 			content: this.getFormMenuSingle({
 				id: 'fe_eja_bucket',
-				title: 'Select Bucket',
 				options: app.buckets,
 				value: action.bucket_id || '',
 				default_icon: 'pail-outline'
 			}),
-			caption: 'Select which bucket to use for the action.'
 		});
 		
 		// bucket type
 		html += this.getFormRow({
 			id: 'd_eja_bucket_sync',
-			label: 'Sync Type:',
 			content: this.getFormMenuSingle({
 				id: 'fe_eja_bucket_sync',
-				title: 'Select Sync Type',
-				options: [ { id: 'data_and_files', title: "Both" }, { id: 'data', title: "Data Only" }, { id: 'files', title: "Files Only" } ],
 				value: action.bucket_sync || '',
 				default_icon: ''
 			}),
-			caption: 'For this action you can choose to sync data only, files only, or both data and files with the bucket.'
 		});
 		
 		// bucket filespec
 		html += this.getFormRow({
 			id: 'd_eja_bucket_glob',
-			label: 'File Match:',
 			content: this.getFormText({
 				id: 'fe_eja_bucket_glob',
 				class: 'monospace',
@@ -2482,16 +2340,14 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				placeholder: '*',
 				value: action.bucket_glob || ''
 			}),
-			caption: 'If you have chosen to sync files, optionally enter a glob pattern here to include only certain files.'
 		});
 		
 		// ticket type
 		html += this.getFormRow({
-			id: 'd_nt_type',
-			label: 'Ticket Type:',
+			id: 'd_eja_ticket_type',
 			content: this.getFormMenuSingle({
 				id: 'fe_nt_type',
-				options: config.ui.ticket_types,
+				options: config.ui.menus.ticket_types,
 				value: action.ticket_type || 'issue',
 				// 'data-shrinkwrap': 1
 			})
@@ -2499,8 +2355,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		
 		// ticket assignees
 		html += this.getFormRow({
-			id: 'd_nt_assignees',
-			label: 'Ticket Assignees:',
+			id: 'd_eja_ticket_assignees',
 			content: this.getFormMenuMulti({
 				id: 'fe_nt_assignees',
 				options: app.users.map( function(user) { return { id: user.username, title: user.full_name, icon: user.icon || 'account' }; } ),
@@ -2512,8 +2367,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		
 		// ticket tags
 		html += this.getFormRow({
-			id: 'd_nt_tags',
-			label: 'Ticket Tags:',
+			id: 'd_eja_ticket_tags',
 			content: this.getFormMenuMulti({
 				id: 'fe_nt_tags',
 				options: app.tags,
@@ -2524,11 +2378,10 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		
 		// ticket due
 		html += this.getFormRow({
-			id: 'd_nt_due_preset',
-			label: 'Ticket Due Date:',
+			id: 'd_eja_ticket_due',
 			content: this.getFormMenuSingle({
 				id: 'fe_nt_due_preset',
-				options: config.ui.new_ticket_dues,
+				options: config.ui.menus.new_ticket_dues,
 				value: '',
 				// 'data-shrinkwrap': 1
 			})
@@ -2537,23 +2390,18 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		// tags
 		html += this.getFormRow({
 			id: 'd_eja_tags',
-			label: 'Select Tags:',
 			content: this.getFormMenuMulti({
 				id: 'fe_eja_tags',
-				title: 'Select Tags',
-				placeholder: 'None',
 				options: app.tags,
 				values: action.tags || [],
 				default_icon: 'tag-outline',
 				// 'data-shrinkwrap': 1
 			}),
-			caption: 'Select one or more tags to apply.'
 		});
 		
 		// label
 		html += this.getFormRow({
 			id: 'd_eja_label',
-			label: 'Custom Label:',
 			content: this.getFormText({
 				id: 'fe_eja_label',
 				spellcheck: 'false',
@@ -2562,29 +2410,23 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				placeholder: '',
 				value: action.label || ''
 			}),
-			caption: 'Enter a custom label to apply to the job.'
 		});
 		
 		// plugin
 		html += this.getFormRow({
 			id: 'd_eja_plugin',
-			label: 'Action Plugin:',
 			content: this.getFormMenuSingle({
 				id: 'fe_eja_plugin',
-				title: 'Select Action Plugin',
 				options: app.plugins.filter( function(plugin) { return plugin.type == 'action'; } ),
 				value: action.plugin_id,
 				default_icon: 'power-plug-outline'
 			}),
-			caption: 'Select Plugin to use as the action.'
 		});
 		
 		// plugin params
 		html += this.getFormRow({
 			id: 'd_eja_plugin_params',
-			label: 'Parameters:',
 			content: '<div id="d_eja_param_editor" class="plugin_param_editor_cont"></div>',
-			caption: 'Enter values for all the Plugin-defined parameters here.'
 		});
 		
 		html += '</div>';
@@ -2603,19 +2445,19 @@ Page.PageUtils = class PageUtils extends Page.Base {
 					action.email = $('#fe_eja_email').val();
 					action.body = $('#fe_eja_body').val().trim();
 					if (!action.users.length && !action.email) {
-						return app.doError("Please select one or more users, or enter one or more custom email addresses.");
+						return app.doError("action_email_recipients_required");
 					}
 				break;
 				
 				case 'web_hook':
 					action.web_hook = $('#fe_eja_web_hook').val();
-					if (!action.web_hook) return app.badField('#fe_eja_web_hook', "Please select a web hook for the action.");
+					if (!action.web_hook) return app.badField('#fe_eja_web_hook');
 					action.text = $('#fe_eja_web_hook_text').val().trim();
 				break;
 				
 				case 'run_event':
 					action.event_id = $('#fe_eja_event').val();
-					if (!action.event_id) return app.badField('#fe_eja_event', "Please select an event to run for the action.");
+					if (!action.event_id) return app.badField('#fe_eja_event');
 					if (opts.alert) {
 						action.target_server = $('#fe_eja_target_server').is(':checked');
 						action.clear_alert = $('#fe_eja_clear_alert').is(':checked');
@@ -2624,7 +2466,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 						action.include_output = $('#fe_eja_job_output').is(':checked');
 					}
 					var event = find_object( app.events, { id: action.event_id } );
-					if (!event) return app.badField('#fe_eja_event', "Event not found.");
+					if (!event) return app.badField('#fe_eja_event', "event_not_found");
 					action.start_delay = parseInt( $('#fe_eja_start_delay').val() );
 					action.params = self.getParamValues( event.fields || [] );
 					if (!action.params) return false; // invalid
@@ -2632,13 +2474,13 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				
 				case 'channel':
 					action.channel_id = $('#fe_eja_channel').val();
-					if (!action.channel_id) return app.badField('#fe_eja_channel', "Please select a notification channel for the action.");
+					if (!action.channel_id) return app.badField('#fe_eja_channel');
 				break;
 				
 				case 'store':
 				case 'fetch':
 					action.bucket_id = $('#fe_eja_bucket').val();
-					if (!action.bucket_id) return app.badField('#fe_eja_bucket', "Please select a storage bucket for the action.");
+					if (!action.bucket_id) return app.badField('#fe_eja_bucket');
 					
 					action.bucket_sync = $('#fe_eja_bucket_sync').val();
 					action.bucket_glob = $('#fe_eja_bucket_glob').val();
@@ -2661,17 +2503,17 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				
 				case 'tag':
 					action.tags = $('#fe_eja_tags').val();
-					if (!action.tags.length) return app.badField('#fe_eja_tags', "Please select one or more tags to apply.");
+					if (!action.tags.length) return app.badField('#fe_eja_tags');
 				break;
 				
 				case 'label':
 					action.label = strip_html($('#fe_eja_label').val()).trim();
-					if (!action.label.length) return app.badField('#fe_eja_label', "Please enter a custom label to apply.");
+					if (!action.label.length) return app.badField('#fe_eja_label');
 				break;
 				
 				case 'plugin':
 					action.plugin_id = $('#fe_eja_plugin').val();
-					if (!action.plugin_id) return app.badField('#fe_eja_plugin', "Please select a Plugin for the action.");
+					if (!action.plugin_id) return app.badField('#fe_eja_plugin');
 					action.params = self.getPluginParamValues( action.plugin_id );
 					if (!action.params) return false; // invalid
 				break;
@@ -2682,7 +2524,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		} ); // Dialog.confirm
 		
 		var change_action_type = function(new_type) {
-			$('#d_eja_email, #d_eja_users, #d_eja_body, #d_eja_web_hook, #d_eja_web_hook_text, #d_eja_run_job, #d_eja_target_server, #d_eja_clear_alert, #d_eja_event_params, #d_eja_start_delay, #d_eja_job_output, #d_eja_channel, #d_eja_bucket, #d_eja_bucket_sync, #d_eja_bucket_glob, #d_nt_type, #d_nt_assignees, #d_nt_tags, #d_nt_due_preset, #d_eja_tags, #d_eja_label, #d_eja_suspend_sources, #d_eja_plugin, #d_eja_plugin_params').hide();
+			$('#d_eja_email, #d_eja_users, #d_eja_body, #d_eja_web_hook, #d_eja_web_hook_text, #d_eja_run_job, #d_eja_target_server, #d_eja_clear_alert, #d_eja_event_params, #d_eja_start_delay, #d_eja_job_output, #d_eja_channel, #d_eja_bucket, #d_eja_bucket_sync, #d_eja_bucket_glob, #d_eja_ticket_type, #d_eja_ticket_assignees, #d_eja_ticket_tags, #d_eja_ticket_due, #d_eja_tags, #d_eja_label, #d_eja_suspend_sources, #d_eja_plugin, #d_eja_plugin_params').hide();
 			
 			switch (new_type) {
 				case 'email':
@@ -2725,7 +2567,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				break;
 				
 				case 'ticket':
-					$('#d_nt_type, #d_nt_assignees, #d_nt_tags, #d_nt_due_preset').show();
+					$('#d_eja_ticket_type, #d_eja_ticket_assignees, #d_eja_ticket_tags, #d_eja_ticket_due').show();
 				break;
 				
 				case 'suspend':
@@ -2789,7 +2631,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 	edit_eja_body() {
 		// popup markdown editor for test dialog
 		this.editCodeAuto({
-			title: "Edit Email Content", 
+			title: config.ui.titles.edit_email_content,
 			code: $('#fe_eja_body').val(), 
 			format: 'gfm',
 			callback: function(new_value) {
@@ -2811,18 +2653,19 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		// get HTML for plugin param editor
 		// { "id":"script", "type":"textarea", "title":"Script Source", "value": "#!/bin/sh\n\n# Enter your shell script code here" },
 		var self = this;
+		var pe = config.ui.labels.parameter_editor;
 		var html = '';
-		if (!plugin_id) return '(No Plugin selected.)';
+		if (!plugin_id) return pe.no_plugin_parens;
 		
 		var plugin = find_object( app.plugins, { id: plugin_id } );
-		if (!plugin) return "(Could not locate Plugin definition: " + plugin_id + ")";
-		if (!plugin.params.length) return '(The selected Plugin has no configurable parameters defined.)';
+		if (!plugin) return substitute(pe.plugin_missing_parens, { id: encode_entities(plugin_id) });
+		if (!plugin.params.length) return pe.plugin_no_parameters_parens;
 		
 		var explore_start = '';
 		var explore_end = '';
 		if (explore) {
 			explore_start = `<div class="form_row_compact"><div>`;
-			explore_end = `</div><div class="form_suffix_icon mdi mdi-database-search-outline" title="Open Job Data Explorer..." onClick="$P().openJobDataExplorer(this)"></div></div>`;
+			explore_end = `</div><div class="form_suffix_icon mdi mdi-database-search-outline" title="${encode_attrib_entities(config.ui.tooltips.job_data_explorer)}" onClick="$P().openJobDataExplorer(this)"></div></div>`;
 		}
 		
 		var in_group = false;
@@ -2850,7 +2693,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			if ((param.type == 'toolset') && in_group) { html += `</fieldset>`; in_group = false; }
 			
 			if (param.type != 'checkbox') {
-				if (elem_dis) html += '<div class="info_label" style="color:var(--red)"><i class="mdi mdi-lock">&nbsp;</i>' + param.title + ' (Admin Locked)</div>';
+				if (elem_dis) html += '<div class="info_label" style="color:var(--red)"><i class="mdi mdi-lock">&nbsp;</i>' + param.title + ` ${pe.admin_locked_parens}</div>`;
 				else html += '<div class="info_label">' + param.title + '</div>';
 			}
 			
@@ -2900,10 +2743,10 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				case 'code':
 					html += self.getFormTextarea({ id: elem_id, value: elem_value, rows: 1, disabled: elem_dis, style: 'display:none' });
 					if (elem_dis) {
-						html += '<div class="button small danger" onClick="$P().viewPluginParamCode(\'' + plugin_id + '\',\'' + param.id + '\')"><i class="mdi mdi-code-json">&nbsp;</i>View Code...</div>';
+						html += '<div class="button small danger" onClick="$P().viewPluginParamCode(\'' + plugin_id + '\',\'' + param.id + `')"><i class="mdi mdi-code-json">&nbsp;</i>${config.ui.buttons.view_code}</div>`;
 					}
 					else {
-						html += '<div class="button small secondary" onClick="$P().editPluginParamCode(\'' + plugin_id + '\',\'' + param.id + '\')"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>Edit Code...</div>';
+						html += '<div class="button small secondary" onClick="$P().editPluginParamCode(\'' + plugin_id + '\',\'' + param.id + `')"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>${config.ui.buttons.edit_code}</div>`;
 					}
 				break;
 				
@@ -2911,10 +2754,10 @@ Page.PageUtils = class PageUtils extends Page.Base {
 					if (typeof(elem_value) == 'object') elem_value = JSON.stringify(elem_value, null, "\t");
 					html += self.getFormTextarea({ id: elem_id, value: elem_value, rows: 1, disabled: elem_dis, style: 'display:none' });
 					if (elem_dis) {
-						html += '<div class="button small danger" onClick="$P().viewPluginParamCode(\'' + plugin_id + '\',\'' + param.id + '\')"><i class="mdi mdi-code-json">&nbsp;</i>View JSON...</div>';
+						html += '<div class="button small danger" onClick="$P().viewPluginParamCode(\'' + plugin_id + '\',\'' + param.id + `')"><i class="mdi mdi-code-json">&nbsp;</i>${config.ui.buttons.view_json}</div>`;
 					}
 					else {
-						html += '<div class="button small secondary" onClick="$P().editPluginParamCode(\'' + plugin_id + '\',\'' + param.id + '\')"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>Edit JSON...</div>';
+						html += '<div class="button small secondary" onClick="$P().editPluginParamCode(\'' + plugin_id + '\',\'' + param.id + `')"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>${config.ui.buttons.edit_json}</div>`;
 					}
 				break;
 				
@@ -2925,7 +2768,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				case 'select':
 					if (param.multiple) {
 						elem_value = (param.id in params) ? always_array(params[param.id]) : [];
-						html += self.getFormMenuMulti({ id: elem_id, values: elem_value, options: self.csvToMenuItems(param.value), disabled: elem_dis, title: param.title, placeholder: '(None)', 'data-hold': 1, 'data-select-all': 1 });
+						html += self.getFormMenuMulti({ id: elem_id, values: elem_value, options: self.csvToMenuItems(param.value), disabled: elem_dis, title: param.title, placeholder: config.ui.menu_bits.generic_none, 'data-hold': 1, 'data-select-all': 1 });
 					}
 					else {
 						elem_value = (param.id in params) ? always_string(params[param.id]) : '';
@@ -2939,7 +2782,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 						if (param.multiple) {
 							elem_value = (param.id in params) ? always_array(params[param.id]) : [];
 							var menu_opts = self.getBucketMenuItems(bucket.id, param.bucket_path, elem_id, elem_value);
-							html += self.getFormMenuMulti({ id: elem_id, values: elem_value, options: menu_opts, disabled: elem_dis, title: param.title, placeholder: '(None)', 'data-hold': 1, 'data-select-all': 1 });
+							html += self.getFormMenuMulti({ id: elem_id, values: elem_value, options: menu_opts, disabled: elem_dis, title: param.title, placeholder: config.ui.menu_bits.generic_none, 'data-hold': 1, 'data-select-all': 1 });
 						}
 						else {
 							elem_value = (param.id in params) ? always_string(params[param.id]) : '';
@@ -2948,14 +2791,14 @@ Page.PageUtils = class PageUtils extends Page.Base {
 						}
 					}
 					else {
-						html += `<input type="hidden" id="${elem_id}" value="">(Bucket Not Found)`;
+						html += `<input type="hidden" id="${elem_id}" value="">${pe.bucket_missing_parens}`;
 					}
 				break;
 				
 				case 'system':
 					if (param.multiple) {
 						elem_value = (param.id in params) ? always_array(params[param.id]) : [];
-						html += self.getFormMenuMulti({ id: elem_id, value: elem_value, options: self.getSystemMenuItems(param.list_id, 'multi'), disabled: elem_dis, title: param.title, placeholder: '(None)', 'data-hold': 1, 'data-select-all': 1 });
+						html += self.getFormMenuMulti({ id: elem_id, value: elem_value, options: self.getSystemMenuItems(param.list_id, 'multi'), disabled: elem_dis, title: param.title, placeholder: config.ui.menu_bits.generic_none, 'data-hold': 1, 'data-select-all': 1 });
 					}
 					else {
 						elem_value = (param.id in params) ? always_string(params[param.id]) : '';
@@ -2968,7 +2811,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 					if (!data.tools) data.tools = [];
 					var tools = data.tools;
 					if (!tools.length) {
-						tools.push( { id: '', title: 'No Tools', description: 'No tools defined in toolset.', fields: [] } );
+						tools.push( { id: '', title: pe.no_tools, description: pe.toolset_empty, fields: [] } );
 						elem_dis = true;
 					}
 					
@@ -3003,7 +2846,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			
 			if (param.type != 'toolset') {
 				if (param.caption) html += '<div class="info_caption">' + renderMarkdownText(param.caption, true) + '</div>';
-				else if (elem_dis) html += '<div class="info_caption">This parameter is locked, and only editable by administrators.</div>';
+				else if (elem_dis) html += `<div class="info_caption">${pe.parameter_locked}</div>`;
 			}
 			
 			html += '</div>';
@@ -3021,7 +2864,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		if (app.bucketMenuItemCache[bucket_id]) {
 			var items = data_path ? get_path(app.bucketMenuItemCache[bucket_id], data_path) : app.bucketMenuItemCache[bucket_id];
 			if (items && (typeof(items) == 'string')) items = items.split(/\,\s*/);
-			if (!items || !Array.isArray(items)) items = [ { id: '', title: "Menu Data Not Found" } ];
+			if (!items || !Array.isArray(items)) items = [ { id: '', title: config.ui.menu_bits.menu_data_not_found } ];
 			return items;
 		}
 		
@@ -3032,7 +2875,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			
 			var items = data_path ? get_path(resp.data, data_path) : resp.data;
 			if (items && (typeof(items) == 'string')) items = items.split(/\,\s*/);
-			if (!items || !Array.isArray(items)) items = [ { id: '', title: "Menu Data Not Found" } ];
+			if (!items || !Array.isArray(items)) items = [ { id: '', title: config.ui.menu_bits.menu_data_not_found } ];
 			
 			var $menu = $('#' + dom_id);
 			if (!$menu.length) return; // sanity
@@ -3081,7 +2924,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		var param = find_object( plugin.params, { id: param_id } );
 		if (!param) return; // sanity
 		
-		this.viewCodeAuto(param.title + ' (View Only)', elem_value);
+		this.viewCodeAuto(substitute(config.ui.titles.view_code_only, { title: param.title }), elem_value);
 	}
 	
 	editPluginParamCode(plugin_id, param_id) {
@@ -3147,17 +2990,17 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				default:
 					params[ param.id ] = $(elem_sel).val();
 					if (param.required && !params[ param.id ].length && !force) {
-						app.badField(elem_sel, "The &ldquo;" + param.title + "&rdquo; field is required.");
+						app.badField(elem_sel, substitute(config.ui.errors.param_field_required, { title: encode_entities(param.title) }));
 						is_valid = false;
 					}
 					else if (!force && param.variant && !param.variant.match(/^(password|text|tel)$/) && !$(elem_sel)[0].validity.valid) {
-						app.badField(elem_sel, "The &ldquo;" + param.title + "&rdquo; field is invalid.");
+						app.badField(elem_sel, substitute(config.ui.errors.param_field_invalid, { title: encode_entities(param.title) }));
 						is_valid = false;
 					}
 					else if (param.type == 'json') {
 						try { params[ param.id ] = JSON.parse( params[param.id] ); }
 						catch (err) {
-							app.badField(elem_sel, "The &ldquo;" + param.title + "&rdquo; field is invalid.");
+							app.badField(elem_sel, substitute(config.ui.errors.param_field_invalid, { title: encode_entities(param.title) }));
 							is_valid = false;
 						}
 					}
@@ -3165,7 +3008,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 						if (param.required || params[ param.id ].length) {
 							params[ param.id ] = parseFloat( params[ param.id ] );
 							if (isNaN(params[ param.id ])) {
-								app.badField(elem_sel, "The &ldquo;" + param.title + "&rdquo; field is invalid.");
+								app.badField(elem_sel, substitute(config.ui.errors.param_field_invalid, { title: encode_entities(param.title) }));
 								is_valid = false;
 							} // NaN
 						} // required or length
@@ -3173,7 +3016,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 					} // number
 					
 					if (param.regex && str_value(params[ param.id ]).length && !str_value(params[ param.id ]).match( new RegExp(param.regex) )) {
-						app.badField(elem_sel, "The &ldquo;" + param.title + "&rdquo; field is invalid.");
+						app.badField(elem_sel, substitute(config.ui.errors.param_field_invalid, { title: encode_entities(param.title) }));
 						is_valid = false;
 					}
 				break;
@@ -3190,9 +3033,9 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		return (''+csv).split(/\,\s*/).map( function(item) {
 			if (item.match(re)) {
 				var id = RegExp.$1;
-				return { id, title: item.replace(re, '').trim() || '(None)' };
+				return { id, title: item.replace(re, '').trim() || config.ui.labels.none_parens };
 			}
-			else return { id: item, title: item || '(None)' };
+			else return { id: item, title: item || config.ui.labels.none_parens };
 		} );
 	}
 	
@@ -3526,11 +3369,11 @@ Page.PageUtils = class PageUtils extends Page.Base {
 	openJobDataExplorer(elem) {
 		// open job data explorer dialog
 		var self = this;
-		var title = "Job Data Explorer";
+		var title = config.ui.titles.job_data_explorer;
 		var $input = $(elem).closest('.form_row_compact').find('input, textarea');
 		var html = '';
 		
-		html += `<div class="dialog_intro">Select a previously completed job to select a data path, which will be inserted into the parameter value as a placeholder macro.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.job_data_explorer}</div>`;
 		html += '<div class="dialog_box_content scroll maximize">';
 		
 		// job picker
@@ -3567,7 +3410,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		
 		var buttons_html = "";
 		buttons_html += `<div class="button" onClick="CodeEditor.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i>${config.ui.buttons.cancel}</div>`;
-		buttons_html += `<div id="btn_ex_apply" class="button primary"><i class="mdi mdi-check-circle">&nbsp;</i>Insert Macro</div>`;
+		buttons_html += `<div id="btn_ex_apply" class="button primary"><i class="mdi mdi-check-circle">&nbsp;</i>${config.ui.buttons.insert_macro}</div>`;
 		
 		CodeEditor.showSimpleDialog(title, html, buttons_html);
 		
@@ -3949,7 +3792,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		}
 		else {
 			// std condition
-			var trig = find_object( config.ui.action_condition_menu, { id: conn.condition } );
+			var trig = find_object( config.ui.menus.action_condition_menu, { id: conn.condition } );
 			classes.push( conn.condition );
 			icon = trig.icon;
 			title = trig.title;
@@ -3971,7 +3814,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		// get HTML presentation for set of event fields, plugin params, or toolset fields
 		// Values may contain comparisons or code samples; escape them rather than strip.
 		var self = this;
-		var none = '<span>(None)</span>';
+		var none = '<span>' + config.ui.labels.none_parens + '</span>';
 		var html = '';
 		
 		(fields || []).forEach( function(param, idx) {
@@ -4019,26 +3862,25 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				case 'checkbox':
 					elem_icon = elem_value ? 'checkbox-marked-outline' : 'checkbox-blank-outline';
 					html += '<i class="mdi mdi-' + elem_icon + '">&nbsp;</i>';
-					if (elem_value) html += 'Yes';
-					else html += '<span>No</span>'; 
+					html += elem_value ? config.ui.labels.yes : config.ui.labels.no;
 				break;
 				
 				case 'select':
 					html += '<i class="mdi mdi-' + elem_icon + '">&nbsp;</i>';
-					html += encode_entities( str_value(elem_value) || '(None)');
+					html += str_value(elem_value) ? encode_entities(elem_value) : config.ui.labels.none_parens;
 				break;
 				
 				case 'bucket':
 					if (str_value(elem_value).length) {
 						html += '<i class="mdi mdi-' + elem_icon + '">&nbsp;</i>';
-						html += encode_entities( str_value(elem_value) || '(None)')
+						html += str_value(elem_value) ? encode_entities(elem_value) : config.ui.labels.none_parens
 					}
 					else html += self.getNiceBucket( param.bucket_id );
 				break;
 				
 				case 'system':
 					html += '<i class="mdi mdi-' + elem_icon + '">&nbsp;</i>';
-					html += encode_entities( str_value(elem_value) || '(None)');
+					html += str_value(elem_value) ? encode_entities(elem_value) : config.ui.labels.none_parens;
 				break;
 				
 				case 'toolset':
@@ -4048,7 +3890,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 						html += tool.title;
 						append_html += self.getWFParamPreviewHTML( tool.fields, params );
 					}
-					else html += 'n/a';
+					else html += config.ui.labels.not_available;
 				break;
 			} // switch type
 			
@@ -4080,7 +3922,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		
 		if (!rows.length) return '';
 		
-		var title = 'Inherited Actions:';
+		var title = config.ui.labels.workflow_preview.inherited_actions;
 		html += `<div class="info_group"><span>${title}</span></div>`;
 		html += '<div class="summary_grid single">';
 		
@@ -4091,12 +3933,13 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			if (item.source == 'category') disp_icon = 'lock-outline';
 			else if (item.source == 'universal') disp_icon = 'lock';
 			
-			var tooltip = item.source ? `title="(Inherited from ${item.source})"` : 'title="(Inherited from event)"';
+			var tips = config.ui.tooltips.workflow_preview;
+			var tooltip = tips['inherited_' + (item.source || 'event')];
 			// if ((item.source == 'category') || (item.source == 'universal')) tooltip += ` style="color:var(--cyan)"`;
 			
 			html += '<div>'; // grid unit
 			html += `<div class="info_label">${disp.condition.title}</div>`;
-			html += `<div class="info_value" ${tooltip}><i class="mdi mdi-${disp_icon}">&nbsp;</i>${disp.type}</div>`;
+			html += `<div class="info_value" title="${encode_attrib_entities(tooltip)}"><i class="mdi mdi-${disp_icon}">&nbsp;</i>${disp.type}</div>`;
 			html += '</div>'; // grid unit
 		} ); // foreach action
 		
@@ -4125,7 +3968,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		
 		if (!rows.length) return '';
 		
-		var title = 'Inherited Limits:';
+		var title = config.ui.labels.workflow_preview.inherited_limits;
 		html += `<div class="info_group"><span>${title}</span></div>`;
 		html += '<div class="summary_grid single">';
 		
@@ -4135,12 +3978,13 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			if (item.source == 'category') icon = 'lock-outline';
 			else if (item.source == 'universal') icon = 'lock';
 			
-			var tooltip = item.source ? `title="(Inherited from ${item.source})"` : 'title="(Inherited from event)"';
+			var tips = config.ui.tooltips.workflow_preview;
+			var tooltip = tips['inherited_' + (item.source || 'event')];
 			// if ((item.source == 'category') || (item.source == 'universal')) tooltip += ` style="color:var(--cyan)"`;
 			
 			html += '<div>'; // grid unit
 			html += `<div class="info_label">${nice_title}</div>`;
-			html += `<div class="info_value" ${tooltip}><i class="mdi mdi-${icon}">&nbsp;</i>${nice_desc}</div>`;
+			html += `<div class="info_value" title="${encode_attrib_entities(tooltip)}"><i class="mdi mdi-${icon}">&nbsp;</i>${nice_desc}</div>`;
 			html += '</div>'; // grid unit
 		} ); // foreach action
 		
@@ -4158,7 +4002,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		var event = find_object( app.events, { id: node.data.event } );
 		if (!event) {
 			// oh dear, event was deleted from under us
-			event = { title: '(Event Missing)' };
+			event = { title: config.ui.labels.workflow_preview.event_missing_parens };
 			classes.push('wf_error');
 		}
 		
@@ -4166,12 +4010,12 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		var default_icon = (event.type == 'workflow') ? 'clipboard-flow-outline' : config.ui.data_types.event.icon;
 		var title = node.data.label || event.title;
 		var icon = event.icon || default_icon;
-		var toggle = (this.ID == 'Workflows') ? `<i class="mdi mdi-unfold-more-horizontal toggle_compact clicky" title="Toggle Compact"></i>` : '';
+		var toggle = (this.ID == 'Workflows') ? `<i class="mdi mdi-unfold-more-horizontal toggle_compact clicky" title="${encode_attrib_entities(config.ui.tooltips.workflow_preview.toggle_compact)}"></i>` : '';
 		
 		var replay = '';
 		if (node.data.replay) {
-			if (this.ID == 'Workflows') replay = `<div class="wf_event_title_pill replay icon" title="Replay"><i class="mdi mdi-replay"></i></div>`;
-			else replay = `<div class="wf_event_title_pill replay"><i class="mdi mdi-replay"></i>Replay</div>`;
+			if (this.ID == 'Workflows') replay = `<div class="wf_event_title_pill replay icon" title="${encode_attrib_entities(config.ui.tooltips.workflow_preview.replay)}"><i class="mdi mdi-replay"></i></div>`;
+			else replay = `<div class="wf_event_title_pill replay"><i class="mdi mdi-replay"></i>${config.ui.labels.workflow_preview.replay}</div>`;
 		}
 		
 		html += `<div id="d_wfn_${node.id}" class="${classes.join(' ')}" style="left:${pos.x}px; top:${pos.y}px;" aria-label="${encode_attrib_entities(title)}">
@@ -4186,26 +4030,26 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		
 		// category
 		html += '<div>'; // grid unit
-		html += '<div class="info_label">Category</div>';
+		html += `<div class="info_label">${config.ui.labels.workflow_preview.category}</div>`;
 		html += '<div class="info_value">' + this.getNiceCategory(node.data.category || event.category, false) + '</div>';
 		html += '</div>'; // grid unit
 		
 		// plugin
 		html += '<div>'; // grid unit
-		html += '<div class="info_label">Plugin</div>';
+		html += `<div class="info_label">${config.ui.labels.workflow_preview.plugin}</div>`;
 		html += '<div class="info_value">' + this.getNicePlugin(event.plugin, false) + '</div>';
 		html += '</div>'; // grid unit
 		
 		// targets
 		var event_targets = (node.data.targets && node.data.targets.length) ? node.data.targets : event.targets;
 		html += '<div>'; // grid unit
-		html += '<div class="info_label">Targets</div>';
+		html += `<div class="info_label">${config.ui.labels.workflow_preview.targets}</div>`;
 		html += '<div class="info_value">' + this.getNiceTargetList(event_targets, false) + '</div>';
 		html += '</div>'; // grid unit
 		
 		// tags
 		html += '<div>'; // grid unit
-		html += '<div class="info_label">Tags</div>';
+		html += `<div class="info_label">${config.ui.labels.workflow_preview.tags}</div>`;
 		html += '<div class="info_value">' + this.getNiceTagList(node.data.tags || []) + '</div>';
 		html += '</div>'; // grid unit
 		
@@ -4213,7 +4057,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		
 		if (!node.compact) {
 			if (event.fields && event.fields.filter( function(param) { return param.type != 'hidden'; } ).length) {
-				html += `<div class="info_group"><span>User Parameters:</span></div>`;
+				html += `<div class="info_group"><span>${config.ui.labels.workflow_preview.user_parameters}</span></div>`;
 				html += '<div class="summary_grid single">';
 				html += this.getWFParamPreviewHTML(event.fields, params);
 				html += '</div>'; // summary_grid
@@ -4243,19 +4087,19 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		var plugin = find_object( app.plugins, { id: node.data.plugin } );
 		if (!plugin) {
 			// oh dear, plugin was deleted from under us
-			plugin = { title: '(Plugin Missing)' };
+			plugin = { title: config.ui.labels.workflow_preview.plugin_missing_parens };
 			classes.push('wf_error');
 		}
 		
 		var params = node.data.params;
 		var title = node.data.label || plugin.title;
 		var icon = plugin.icon || config.ui.data_types.plugin.icon;
-		var toggle = (this.ID == 'Workflows') ? `<i class="mdi mdi-unfold-more-horizontal toggle_compact clicky" title="Toggle Compact"></i>` : '';
+		var toggle = (this.ID == 'Workflows') ? `<i class="mdi mdi-unfold-more-horizontal toggle_compact clicky" title="${encode_attrib_entities(config.ui.tooltips.workflow_preview.toggle_compact)}"></i>` : '';
 		
 		var replay = '';
 		if (node.data.replay) {
-			if (this.ID == 'Workflows') replay = `<div class="wf_event_title_pill replay icon" title="Replay"><i class="mdi mdi-replay"></i></div>`;
-			else replay = `<div class="wf_event_title_pill replay"><i class="mdi mdi-replay"></i>Replay</div>`;
+			if (this.ID == 'Workflows') replay = `<div class="wf_event_title_pill replay icon" title="${encode_attrib_entities(config.ui.tooltips.workflow_preview.replay)}"><i class="mdi mdi-replay"></i></div>`;
+			else replay = `<div class="wf_event_title_pill replay"><i class="mdi mdi-replay"></i>${config.ui.labels.workflow_preview.replay}</div>`;
 		}
 		
 		html += `<div id="d_wfn_${node.id}" class="${classes.join(' ')}" style="left:${pos.x}px; top:${pos.y}px;" aria-label="${encode_attrib_entities(title)}">
@@ -4270,25 +4114,25 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		
 		// category
 		html += '<div>'; // grid unit
-		html += '<div class="info_label">Category</div>';
+		html += `<div class="info_label">${config.ui.labels.workflow_preview.category}</div>`;
 		html += '<div class="info_value">' + this.getNiceCategory(node.data.category, false) + '</div>';
 		html += '</div>'; // grid unit
 		
 		// plugin
 		html += '<div>'; // grid unit
-		html += '<div class="info_label">Plugin</div>';
+		html += `<div class="info_label">${config.ui.labels.workflow_preview.plugin}</div>`;
 		html += '<div class="info_value">' + this.getNicePlugin(node.data.plugin, false) + '</div>';
 		html += '</div>'; // grid unit
 		
 		// targets
 		html += '<div>'; // grid unit
-		html += '<div class="info_label">Targets</div>';
+		html += `<div class="info_label">${config.ui.labels.workflow_preview.targets}</div>`;
 		html += '<div class="info_value">' + this.getNiceTargetList(node.data.targets, false) + '</div>';
 		html += '</div>'; // grid unit
 		
 		// tags
 		html += '<div>'; // grid unit
-		html += '<div class="info_label">Tags</div>';
+		html += `<div class="info_label">${config.ui.labels.workflow_preview.tags}</div>`;
 		html += '<div class="info_value">' + this.getNiceTagList(node.data.tags || []) + '</div>';
 		html += '</div>'; // grid unit
 		
@@ -4296,7 +4140,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		
 		if (!node.compact) {
 			if (plugin.params && plugin.params.filter( function(param) { return param.type != 'hidden'; } ).length) {
-				html += `<div class="info_group"><span>Plugin Parameters:</span></div>`;
+				html += `<div class="info_group"><span>${config.ui.labels.workflow_preview.plugin_parameters}</span></div>`;
 				html += '<div class="summary_grid single">';
 				html += this.getWFParamPreviewHTML(plugin.params, params);
 				html += '</div>'; // summary_grid
@@ -4323,7 +4167,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		var pos = this.getWFPos(node);
 		var action = node.data;
 		var icon = '';
-		var title = '';
+		var title = find_object(config.ui.menus.action_type_menu, { id: action.type })?.title || '';
 		var label = '';
 		
 		var classes = ['wf_node', 'wf_entity'];
@@ -4331,112 +4175,99 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		
 		switch (action.type) {
 			case 'email':
-				title = "Send Email";
 				icon = 'email-arrow-right-outline';
-				if (action.users && action.users.length) label = commify(action.users.length) + ' ' + pluralize('user', action.users.length);
+				if (action.users && action.users.length) label = substitute((action.users.length == 1) ? config.ui.labels.user_count_one : config.ui.labels.user_count_many, { count: commify(action.users.length) });
 			break;
 			
 			case 'web_hook':
 				var web_hook = find_object( app.web_hooks, { id: action.web_hook } );
 				if (!web_hook) classes.push('error');
-				title = "Web Hook";
-				label = web_hook ? web_hook.title : "(Not found)";
+				label = web_hook ? web_hook.title : config.ui.labels.not_found_parens;
 				icon = web_hook ? (web_hook.icon || 'webhook') : 'alert-decagram-outline';
 			break;
 			
 			case 'run_event':
 				var event = find_object( app.events, { id: action.event_id } );
 				if (!event) classes.push('error');
-				title = "Run Event";
-				label = event ? event.title : "(Not found)";
+				label = event ? event.title : config.ui.labels.not_found_parens;
 				icon = event ? (event.icon || 'calendar-clock') : 'alert-decagram-outline';
 			break;
 			
 			case 'channel':
 				var channel = find_object( app.channels, { id: action.channel_id } );
 				if (!channel) classes.push('error');
-				title = "Notify Channel";
-				label = channel ? channel.title : "(Not found)";
+				label = channel ? channel.title : config.ui.labels.not_found_parens;
 				icon = channel ? (channel.icon || 'bullhorn-outline') : 'alert-decagram-outline';
 			break;
 			
 			case 'snapshot':
-				title = "Snapshot";
-				label = "(Current server)";
+				title = config.ui.labels.snapshot;
+				label = config.ui.labels.current_server_parens;
 				icon = 'monitor-screenshot';
 			break;
 			
 			case 'store':
 				var bucket = find_object( app.buckets, { id: action.bucket_id } );
 				if (!bucket) classes.push('error');
-				title = "Store Bucket";
-				label = bucket ? bucket.title : "(Not found)";
+				label = bucket ? bucket.title : config.ui.labels.not_found_parens;
 				icon = bucket ? (bucket.icon || 'pail-outline') : 'alert-decagram-outline';
 			break;
 			
 			case 'fetch':
 				var bucket = find_object( app.buckets, { id: action.bucket_id } );
 				if (!bucket) classes.push('error');
-				title = "Fetch Bucket";
-				label = bucket ? bucket.title : "(Not found)";
+				label = bucket ? bucket.title : config.ui.labels.not_found_parens;
 				icon = bucket ? (bucket.icon || 'pail-outline') : 'alert-decagram-outline';
 			break;
 			
 			case 'ticket':
-				title = "Create Ticket";
-				var ticket_type = find_object( config.ui.ticket_types, { id: action.ticket_type } );
+				var ticket_type = find_object( config.ui.menus.ticket_types, { id: action.ticket_type } );
 				label = ticket_type.title;
 				icon = 'text-box-plus-outline';
 			break;
 			
 			case 'suspend':
-				title = "Suspend Job";
 				label = "";
-				if ((action.users && action.users.length) || action.email?.length) label = "Send Email";
-				if (action.web_hook) label += (label.length ? ', ' : '') + "Web Hook";
+				if ((action.users && action.users.length) || action.email?.length) label = find_object(config.ui.menus.action_type_menu, { id: 'email' }).title;
+				if (action.web_hook) label += (label.length ? ', ' : '') + find_object(config.ui.menus.action_type_menu, { id: 'web_hook' }).title;
 				icon = 'motion-pause-outline';
 			break;
 			
 			case 'tag':
-				title = "Apply Tags";
 				label = this.getNiceTagListText(action.tags);
 				icon = 'tag-plus-outline';
 			break;
 			
 			case 'label':
-				title = "Apply Label";
 				label = `&ldquo;${strip_html(action.label)}&rdquo;`;
 				icon = 'label-outline';
 			break;
 			
 			case 'disable':
-				title = "Disable Event";
-				label = "(Current event)";
+				label = config.ui.labels.current_event_parens;
 				icon = 'cancel';
 			break;
 			
 			case 'delete':
-				title = "Delete Event";
-				label = "(Current event)";
+				label = config.ui.labels.current_event_parens;
 				icon = 'trash-can-outline';
 			break;
 			
 			case 'plugin':
 				var plugin = find_object( app.plugins, { id: action.plugin_id, type: 'action' } );
 				if (!plugin) classes.push('error');
-				title = "Plugin";
-				label = plugin ? plugin.title : "(Not found)";
+				label = plugin ? plugin.title : config.ui.labels.not_found_parens;
 				icon = plugin ? (plugin.icon || 'power-plug') : 'alert-decagram-outline';
 			break;
 			
 			default:
-				title = "Unknown Action";
+				title = config.ui.labels.unknown_action;
 				label = "";
 				icon = 'help';
 			break;
 		} // switch action.type
 		
-		if (!action.enabled) label = '(Disabled)';
+		if (!action.enabled) label = config.ui.labels.disabled_parens;
 		
 		html += `<div id="d_wfn_${node.id}" class="${classes.join(' ')}" style="left:${pos.x}px; top:${pos.y}px;" aria-label="${encode_attrib_entities(title)}">
 			<div class="wf_ent_action">
@@ -4461,7 +4292,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		
 		var { nice_title, short_desc, icon } = this.getResLimitDisplayArgs(limit);
 		
-		if (!limit.enabled) short_desc = '(Disabled)';
+		if (!limit.enabled) short_desc = config.ui.labels.disabled_parens;
 		
 		html += `<div id="d_wfn_${node.id}" class="${classes.join(' ')}" style="left:${pos.x}px; top:${pos.y}px;" aria-label="${encode_attrib_entities(nice_title)}">
 			<div class="wf_ent_limit">
@@ -4495,7 +4326,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		var pole = `<div class="wf_pole wf_output_pole"><i class="mdi mdi-chevron-right"></i></div>`;
 		
 		// massage titles
-		if (!trigger.enabled) short_desc = '(Disabled)';
+		if (!trigger.enabled) short_desc = config.ui.labels.disabled_parens;
 		if (trigger.type.match(/^(interval|single|startup|keyboard|activity)$/)) nice_title = alt_type;
 		
 		if (trigger.type.match(/^(catchup|nth|range|blackout|delay|precision|quiet|plugin)$/)) {
@@ -4523,12 +4354,12 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		var pos = this.getWFPos(node);
 		var classes = ['wf_node', 'wf_entity'];
 		
-		var { icon, title } = find_object( config.ui.workflow_controller_type_menu, { id: node.data.controller } );
+		var { icon, title } = find_object( config.ui.menus.workflow_controller_type_menu, { id: node.data.controller } );
 		var label = '';
 		
 		switch (node.data.controller) {
 			case 'multiplex':
-				if (node.data.stagger) label = get_text_from_seconds(node.data.stagger, true, true) + ' stagger';
+				if (node.data.stagger) label = substitute(config.ui.labels.workflow_preview.stagger, { duration: get_text_from_seconds(node.data.stagger, true, true) });
 			break;
 			
 			case 'wait':
@@ -4536,7 +4367,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			break;
 			
 			case 'repeat':
-				label = '' + node.data.repeat + ' ' + pluralize('iteration', node.data.repeat);
+				label = substitute((node.data.repeat == 1) ? config.ui.labels.workflow_preview.iteration_one : config.ui.labels.workflow_preview.iteration_many, { count: node.data.repeat });
 			break;
 			
 			case 'split':
@@ -4815,17 +4646,16 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		// get html for params table
 		// Preserve literal text in defaults, hidden values and select menu choices.
 		var self = this;
+		var pe = config.ui.labels.parameter_editor;
 		var html = '';
 		var rows = this.params;
-		var cols = ['<i class="mdi mdi-drag-horizontal" title="Use row drag handles to reorder"></i>', 'Label', 'ID', 'Type', 'Description', 'Actions'];
-		var add_link = '<div class="button small secondary" onClick="$P().editParam(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i>New Param...</div>';
+		var add_link = `<div class="button small secondary" onClick="$P().editParam(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i>${config.ui.buttons.new_param}</div>`;
 		
 		if (!rows.length) return add_link;
 		
 		var targs = {
 			rows: rows,
-			cols: cols,
-			data_type: 'param',
+			id: 't_parameters',
 			class: 'data_grid c_param_grid',
 			empty_msg: add_link,
 			always_append_empty_msg: true,
@@ -4834,8 +4664,8 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		
 		html += this.getCompactGrid(targs, function(item, idx) {
 			var actions = [];
-			actions.push( '<button class="link" onClick="$P().editParam('+idx+')"><b>Edit</b></button>' );
-			actions.push( '<button class="link danger" onClick="$P().deleteParam('+idx+')"><b>Delete</b></button>' );
+			actions.push( `<button class="link" onClick="$P().editParam(${idx})"><b>${config.ui.links.edit}</b></button>` );
+			actions.push( `<button class="link danger" onClick="$P().deleteParam(${idx})"><b>${config.ui.links.delete}</b></button>` );
 			
 			var nice_id = item.id;
 			var nice_type = config.ui.control_type_labels[item.type];
@@ -4854,57 +4684,57 @@ Page.PageUtils = class PageUtils extends Page.Base {
 							nice_icon = variant.icon;
 						}
 					}
-					if (has_value && (param.value !== null) && String(param.value).length) pairs.push([ 'Default', '&ldquo;' + encode_entities(param.value) + '&rdquo;' ]);
-					else pairs.push([ "(No default)" ]);
+					if (has_value && (param.value !== null) && String(param.value).length) pairs.push([ pe.default, '&ldquo;' + encode_entities(param.value) + '&rdquo;' ]);
+					else pairs.push([ pe.no_default_parens ]);
 				break;
 				
 				case 'textarea':
-					if (has_value && String(param.value).length) pairs.push([ 'Default', '(' + String(param.value).length + ' chars)' ]);
-					else pairs.push([ "(No default)" ]);
+					if (has_value && String(param.value).length) pairs.push([ pe.default, substitute((String(param.value).length == 1) ? pe.chars_one : pe.chars_many, { count: String(param.value).length }) ]);
+					else pairs.push([ pe.no_default_parens ]);
 				break;
 				
 				case 'code':
-					if (has_value && String(param.value).length) pairs.push([ 'Default', '(' + String(param.value).length + ' chars)' ]);
-					else pairs.push([ "(No default)" ]);
+					if (has_value && String(param.value).length) pairs.push([ pe.default, substitute((String(param.value).length == 1) ? pe.chars_one : pe.chars_many, { count: String(param.value).length }) ]);
+					else pairs.push([ pe.no_default_parens ]);
 				break;
 				
 				case 'json':
 					if (has_value) {
 						var len = JSON.stringify(param.value, null, "\t").length;
-						pairs.push([ 'Default', '(' + len + ' chars)' ]);
+						pairs.push([ pe.default, substitute((len == 1) ? pe.chars_one : pe.chars_many, { count: len }) ]);
 					}
-					else pairs.push([ "(No default)" ]);
+					else pairs.push([ pe.no_default_parens ]);
 				break;
 				
 				case 'checkbox':
-					if (has_value) pairs.push([ 'Default', param.value ? 'Checked' : 'Unchecked' ]);
-					else pairs.push([ "(No default)" ]);
+					if (has_value) pairs.push([ pe.default, param.value ? pe.checked : pe.unchecked ]);
+					else pairs.push([ pe.no_default_parens ]);
 					if (!param.value) nice_icon = 'checkbox-blank-outline';
 				break;
 				
 				case 'hidden':
-					if (has_value) pairs.push([ 'Value', '&ldquo;' + encode_entities(param.value) + '&rdquo;' ]);
-					else pairs.push([ "(No value)" ]);
+					if (has_value) pairs.push([ pe.value, '&ldquo;' + encode_entities(param.value) + '&rdquo;' ]);
+					else pairs.push([ pe.no_value_parens ]);
 				break;
 				
 				case 'select':
-					pairs.push([ 'Items', '(' + encode_entities(has_value ? param.value : '') + ')' ]);
-					if (param.multiple) nice_type += ' (Multi)';
+					pairs.push([ pe.items, '(' + encode_entities(has_value ? param.value : '') + ')' ]);
+					if (param.multiple) nice_type += ' ' + pe.multi_parens;
 				break;
 				
 				case 'bucket':
 					pairs.push([ self.getNiceBucket(param.bucket_id) ]);
-					if (param.multiple) nice_type += ' (Multi)';
+					if (param.multiple) nice_type += ' ' + pe.multi_parens;
 				break;
 				
 				case 'system':
 					pairs.push([ self.getNiceSystemList(param.list_id) ]);
-					if (param.multiple) nice_type += ' (Multi)';
+					if (param.multiple) nice_type += ' ' + pe.multi_parens;
 				break;
 				
 				case 'toolset':
-					if (param.data && param.data.tools && param.data.tools.length) pairs.push([ commify(param.data.tools.length) + " tools in set" ]);
-					else pairs.push([ "(No tools in set)" ]);
+					if (param.data && param.data.tools && param.data.tools.length) pairs.push([ substitute((param.data.tools.length == 1) ? pe.tool_count_one : pe.tool_count_many, { count: commify(param.data.tools.length) }) ]);
+					else pairs.push([ pe.no_tools_in_set_parens ]);
 				break;
 				
 				case 'group':
@@ -4918,7 +4748,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			}
 			
 			return [
-				'<div class="td_drag_handle" draggable="true" title="Drag to reorder"><i class="mdi mdi-drag-horizontal"></i></div>',
+				`<div class="td_drag_handle" draggable="true" title="${encode_attrib_entities(config.ui.tooltips.drag_to_reorder)}"><i class="mdi mdi-drag-horizontal"></i></div>`,
 				'<div class="td_big nowrap ellip"><a class="link" onClick="$P().editParam('+idx+')"><i class="mdi mdi-' + nice_label_icon + '"></i>' + item.title + '</a></div>',
 				'<div class="ellip mono">' + nice_id + '</div>',
 				'<div class="ellip"><i class="mdi mdi-' + nice_icon + '">&nbsp;</i>' + nice_type + '</div>',
@@ -4955,8 +4785,8 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		// show dialog to configure param
 		var self = this;
 		var param = (idx > -1) ? this.params[idx] : { type: 'text', variant: 'text', value: '' };
-		var title = (idx > -1) ? "Editing Parameter" : "New Parameter";
-		var btn = (idx > -1) ? ['check-circle', "Accept"] : ['plus-circle', "Add Param"];
+		var title = (idx > -1) ? config.ui.titles.edit_parameter : config.ui.titles.new_parameter;
+		var btn = (idx > -1) ? ['check-circle', config.ui.buttons.accept] : ['plus-circle', config.ui.buttons.add_param];
 		var old_param = param;
 		var show_lock = !!(this.pluginType === 'event');
 		
@@ -4975,7 +4805,6 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		// id
 		html += this.getFormRow({
 			id: 'd_epa_id',
-			label: 'Param ID:',
 			content: this.getFormText({
 				id: 'fe_epa_id',
 				class: 'monospace',
@@ -4983,48 +4812,40 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				autocomplete: 'off',
 				value: param.id
 			}),
-			caption: 'Enter a unique ID for the parameter (alphanumerics only).'
 		});
 		
 		// label
 		html += this.getFormRow({
-			label: 'Label:',
+			id: 'd_epa_title',
 			content: this.getFormText({
 				id: 'fe_epa_title',
 				spellcheck: 'false',
 				autocomplete: 'off',
 				value: param.title
 			}),
-			caption: 'Enter a label for the parameter, for display purposes.'
 		});
 		
 		// type
 		html += this.getFormRow({
-			label: 'Control Type:',
+			id: 'd_epa_type',
 			content: this.getFormMenuSingle({
 				id: 'fe_epa_type',
-				title: 'Select Control Type',
 				options: ctypes,
 				value: param.type
 			}),
-			caption: 'Select the desired control type for the parameter.'
 		});
 		
 		// type-specific
 		html += this.getFormRow({
 			id: 'd_epa_text_variant',
-			label: 'Text Variant:',
 			content: this.getFormMenuSingle({
 				id: 'fe_epa_text_variant',
-				title: 'Select Text Field Variant',
 				options: config.ui.text_field_variants,
 				value: param.variant || 'text'
 			}),
-			caption: 'Choose a UI type variant for the text field.'
 		});
 		html += this.getFormRow({
 			id: 'd_epa_value_text',
-			label: 'Default Value:',
 			content: this.getFormText({
 				id: 'fe_epa_value_text',
 				spellcheck: 'false',
@@ -5032,11 +4853,9 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				class: 'monospace',
 				value: str_value(param.value)
 			}),
-			caption: 'Enter the default value for the text field.'
 		});
 		html += this.getFormRow({
 			id: 'd_epa_value_textarea',
-			label: 'Default Value:',
 			content: this.getFormTextarea({
 				id: 'fe_epa_value_textarea',
 				rows: 5,
@@ -5044,11 +4863,9 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				class: 'monospace',
 				value: (param.value || '').toString()
 			}),
-			caption: "Enter the default value for the text box."
 		});
 		html += this.getFormRow({
 			id: 'd_epa_value_range',
-			label: 'Number Range:',
 			content: this.getFormText({
 				id: 'fe_epa_value_range',
 				spellcheck: 'false',
@@ -5056,11 +4873,9 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				class: 'monospace',
 				value: str_value(param.range)
 			}),
-			caption: 'Optionally enter a number range and a step increment, in the format `MIN - MAX / STEP`.  For example, to limit the number range from 0 to 100 with increments of 5, use `0 - 100 / 5`.'
 		});
 		html += this.getFormRow({
 			id: 'd_epa_value_regex',
-			label: 'Validate Pattern:',
 			content: this.getFormText({
 				id: 'fe_epa_value_regex',
 				spellcheck: 'false',
@@ -5068,43 +4883,34 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				class: 'monospace',
 				value: str_value(param.regex)
 			}),
-			caption: 'Optionally enter a regular expression to validate the text value.'
 		});
 		html += this.getFormRow({
 			id: 'd_epa_value_code',
-			label: 'Default Value:',
 			content: this.getFormTextarea({
 				id: 'fe_epa_value_code',
 				rows: 1,
 				value: (param.value || '').toString(),
 				style: 'display:none'
-			}) + '<div class="button small secondary" onClick="$P().edit_default_code_param()"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>Edit Code...</div>',
-			caption: "Enter the default value for the code parameter."
+			}) + `<div class="button small secondary" onClick="$P().edit_default_code_param()"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>${config.ui.buttons.edit_code}</div>`,
 		});
 		html += this.getFormRow({
 			id: 'd_epa_value_json',
-			label: 'Default Value:',
 			content: this.getFormTextarea({
 				id: 'fe_epa_value_json',
 				rows: 1,
 				value: JSON.stringify(param.value || {}, null, "\t"),
 				style: 'display:none'
-			}) + '<div class="button small secondary" onClick="$P().edit_default_json_param()"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>Edit JSON...</div>',
-			caption: 'Enter the default value for the JSON parameter.'
+			}) + `<div class="button small secondary" onClick="$P().edit_default_json_param()"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>${config.ui.buttons.edit_json}</div>`,
 		});
 		html += this.getFormRow({
 			id: 'd_epa_value_checkbox',
-			label: 'Default State:',
 			content: this.getFormCheckbox({
 				id: 'fe_epa_value_checkbox',
-				label: 'Checked',
 				checked: !!param.value
 			}),
-			caption: 'Select the default state for the checkbox.'
 		});
 		html += this.getFormRow({
 			id: 'd_epa_value_select',
-			label: 'Menu Items:',
 			content: this.getFormTextarea({
 				id: 'fe_epa_value_select',
 				rows: 3,
@@ -5113,11 +4919,9 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				class: 'monospace',
 				value: param.value || ''
 			}),
-			caption: "Enter items for the menu, separated by commas.  The first will be selected by default."
 		});
 		html += this.getFormRow({
 			id: 'd_epa_value_hidden',
-			label: 'Default Value:',
 			content: this.getFormText({
 				id: 'fe_epa_value_hidden',
 				spellcheck: 'false',
@@ -5125,36 +4929,29 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				class: 'monospace',
 				value: param.value || ''
 			}),
-			caption: 'Enter the default value for the hidden field.'
 		});
 		html += this.getFormRow({
 			id: 'd_epa_value_toolset',
-			label: 'Edit Toolset:',
 			content: self.getFormTextarea({ 
 				id: 'fe_epa_value_toolset', 
-				value: JSON.stringify( param.data || { tools: [ { id: 'sample', title: "Sample Tool", fields: [ { id: 'field1', title: "Field 1", type: 'text', value: "" } ] } ] }, null, "\t" ), 
+				value: JSON.stringify( param.data || { tools: [ { id: 'sample', title: config.ui.labels.parameter_editor.sample_tool, fields: [ { id: 'field1', title: config.ui.labels.parameter_editor.sample_field, type: 'text', value: "" } ] } ] }, null, "\t" ),
 				rows: 1, 
 				style: 'display:none'
-			}) + `<div class="button small secondary" onClick="$P().editParamToolset()"><i class="mdi mdi-code-json">&nbsp;</i><span>Edit JSON...</span></div>`,
-			caption: 'Enter JSON data describing the toolset.  [Learn More](#Docs/plugins/toolset)'
+			}) + `<div class="button small secondary" onClick="$P().editParamToolset()"><i class="mdi mdi-code-json">&nbsp;</i><span>${config.ui.buttons.edit_json}</span></div>`,
 		});
 		
 		// bucket menu
 		html += this.getFormRow({
 			id: 'd_epa_bucket_id',
-			label: 'Storage Bucket:',
 			content: this.getFormMenuSingle({
 				id: 'fe_epa_bucket_id',
-				title: 'Select Storage Bucket',
 				options: app.buckets,
 				value: param.bucket_id || '',
 				default_icon: 'pail-outline'
 			}),
-			caption: 'Select a Storage Bucket that contains the menu items as a JSON array.  [Learn More](#Docs/plugins/bucket-menu)'
 		});
 		html += this.getFormRow({
 			id: 'd_epa_bucket_path',
-			label: 'Data Path:',
 			content: this.getFormText({
 				id: 'fe_epa_bucket_path',
 				spellcheck: 'false',
@@ -5162,27 +4959,22 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				class: 'monospace',
 				value: param.bucket_path || ''
 			}),
-			caption: 'Optionally enter a `dot.delimited.path` to the array within the bucket data record.  If omitted, the array should be at the top-level of the bucket data.'
 		});
 		
 		// system menu
 		html += this.getFormRow({
 			id: 'd_epa_list_id',
-			label: 'System Menu:',
 			content: this.getFormMenuSingle({
 				id: 'fe_epa_list_id',
-				title: 'Select System List',
 				options: this.getSystemListMenuItems(),
 				value: param.list_id || '',
 				default_icon: ''
 			}),
-			caption: 'Select an internal list of items to populate the system menu.  No item will be selected by default.  [Learn More](#Docs/plugins/system-menu)'
 		});
 		
 		// caption
 		html += this.getFormRow({
 			id: 'd_epa_caption',
-			label: 'Caption:',
 			content: this.getFormTextarea({
 				id: 'fe_epa_caption',
 				rows: 3,
@@ -5190,43 +4982,33 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				autocomplete: 'off',
 				value: param.caption || ''
 			}),
-			caption: 'Optionally enter a caption for the parameter, which will be displayed below it.'
 		});
 		
 		// multiple
 		html += this.getFormRow({
 			id: 'd_epa_multiple',
-			label: 'Menu Options:',
 			content: this.getFormCheckbox({
 				id: 'fe_epa_multiple',
-				label: 'Multi-Select Menu',
 				checked: !!param.multiple
 			}),
-			caption: 'Check this box to enable multi-select in the menu (param value will be an array).'
 		});
 		
 		// required
 		html += this.getFormRow({
 			id: 'd_epa_required',
-			label: 'Enforce:',
 			content: this.getFormCheckbox({
 				id: 'fe_epa_required',
-				label: 'Value Required',
 				checked: !!param.required
 			}),
-			caption: 'Check this box to require a value in order to continue.'
 		});
 		
 		// admin lock
 		html += this.getFormRow({
 			id: 'd_epa_locked',
-			label: 'Security:',
 			content: this.getFormCheckbox({
 				id: 'fe_epa_locked',
-				label: 'Administrator Locked',
 				checked: !!param.locked
 			}),
-			caption: 'Check this box to disallow changes from the event editor and API (except for administrators).'
 		});
 		
 		html += '</div>';
@@ -5240,21 +5022,21 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			
 			param.id = $('#fe_epa_id').val().trim();
 			if (!param.id.length && (param.type == 'group')) param.id = get_short_id('d');
-			if (!param.id.length) return app.badField('#fe_epa_id', "The ID field is required.");
-			if (!param.id.match(/^[\w\-\.]+$/)) return app.badField('#fe_epa_id', `The ID field must contain only alphanumerics, underscore, dash and period.`);
-			if (!param.id.match(/^[A-Za-z_]/)) return app.badField('#fe_epa_id', `The ID field must begin with an alpha character or underscore.`);
-			if (param.id.match(app.MATCH_BAD_KEY)) return app.badField('#fe_epa_id', `The ID field is invalid (reserved word).`);
+			if (!param.id.length) return app.badField('#fe_epa_id');
+			if (!param.id.match(/^[\w\-\.]+$/)) return app.badField('#fe_epa_id', "param_id_characters");
+			if (!param.id.match(/^[A-Za-z_]/)) return app.badField('#fe_epa_id', "param_id_start");
+			if (param.id.match(app.MATCH_BAD_KEY)) return app.badField('#fe_epa_id', "param_id_reserved");
 			
 			// check for ID collisions!  must consider NEW and EDIT modes
 			if (idx == -1) {
-				if (find_object(self.params, { id: param.id })) return app.badField('#fe_epa_id', "That ID is already in use.");
+				if (find_object(self.params, { id: param.id })) return app.badField('#fe_epa_id', "param_id_in_use");
 			}
 			else {
-				if ((param.id != old_param.id) && find_object(self.params, { id: param.id })) return app.badField('#fe_epa_id', "That ID is already in use.");
+				if ((param.id != old_param.id) && find_object(self.params, { id: param.id })) return app.badField('#fe_epa_id', "param_id_in_use");
 			}
 			
 			param.title = strip_html( $('#fe_epa_title').val().trim() );
-			if (!param.title.length) return app.badField('#fe_epa_title', "The Title field is required.");
+			if (!param.title.length) return app.badField('#fe_epa_title');
 			
 			param.caption = $('#fe_epa_caption').val();
 			param.locked = !!$('#fe_epa_locked').is(':checked');
@@ -5270,7 +5052,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 						
 						param.range = $('#fe_epa_value_range').val().trim();
 						if (param.range && !param.range.replace(/\s+/g, '').match(/^(-?\d*\.?\d+)-(-?\d*\.?\d+)\/(any|-?\d*\.?\d+)$/i)) {
-							return app.badField('#fe_epa_value_range', "The range format is invalid.  Please use: MIN - MAX / STEP.");
+							return app.badField('#fe_epa_value_range');
 						}
 					}
 					param.regex = $('#fe_epa_value_regex').val().trim();
@@ -5306,7 +5088,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				
 				case 'bucket':
 					param.bucket_id = $('#fe_epa_bucket_id').val();
-					if (!param.bucket_id) return app.badField('#fe_epa_bucket_id', "Please select a storage bucket containing the menu items.");
+					if (!param.bucket_id) return app.badField('#fe_epa_bucket_id');
 					param.bucket_path = $('#fe_epa_bucket_path').val();
 					param.multiple = !!$('#fe_epa_multiple').is(':checked');
 					delete param.required;
@@ -5325,7 +5107,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				
 				case 'toolset':
 					try { param.data = JSON.parse( $('#fe_epa_value_toolset').val() ); }
-					catch (err) { return app.doError("Failed to parse toolset JSON: " + err); }
+					catch (err) { return app.doError('toolset_json_parse_error', { error: encode_entities(String(err)) }); }
 					
 					// validate tools (control types, etc.)
 					if (!self.validateToolsetData(param, self.params)) return false;
@@ -5343,11 +5125,11 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			} // switch param.type
 			
 			if (param.regex) try { new RegExp(param.regex); }
-			catch (err) { return app.badField('#fe_epa_value_regex', "Invalid regular expression: " + err); }
+			catch (err) { return app.badField('#fe_epa_value_regex', config.ui.errors.param_regex_invalid, { error: encode_entities(String(err)) }); }
 			
 			// validate default value with regex
 			if (param.regex && str_value(param.value).length && !str_value(param.value).match( new RegExp(param.regex) )) {
-				return app.badField('#fe_epa_value_' + param.type, "The default value does not match the validation pattern.");
+				return app.badField('#fe_epa_value_' + param.type, "param_default_pattern");
 			}
 			
 			if (param.type != 'text') delete param.variant;
@@ -5404,7 +5186,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 	edit_default_code_param() {
 		// popup code editor for code param
 		this.editCodeAuto({
-			title: "Edit Default Code", 
+			title: config.ui.titles.edit_default_code,
 			code: $('#fe_epa_value_code').val(), 
 			editor_config: {
 				lineNumbers: true
@@ -5418,7 +5200,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 	edit_default_json_param() {
 		// popup code editor for json param
 		this.editCodeAuto({
-			title: "Edit Default JSON", 
+			title: config.ui.titles.edit_default_json,
 			code: $('#fe_epa_value_json').val(), 
 			format: 'json',
 			callback: function(new_value) {
@@ -5430,7 +5212,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 	getNiceSystemList(list_id) {
 		// get formatted list title with icon
 		var item = find_object( this.getSystemListMenuItems(), { id: list_id } );
-		if (!item) return '(None)';
+		if (!item) return config.ui.labels.none_parens;
 		
 		var html = '<span class="nowrap" title="' + encode_attrib_entities(item.title) + '">';
 		var icon = '<i class="mdi mdi-' + item.icon + '"></i>';
@@ -5447,33 +5229,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			return !item.id.match(/^(api_keys|secrets)$/);
 		} );
 		
-		items = items.concat([
-			{
-				"id": "servers",
-				"title": "Servers",
-				"icon": "router-network"
-			},
-			{
-				"id": "groups",
-				"title": "Groups",
-				"icon": "server-network"
-			},
-			{
-				"id": "targets",
-				"title": "Targets",
-				"icon": "lan"
-			},
-			{
-				"id": "algos",
-				"title": "Algorithms",
-				"icon": "dice-5-outline"
-			},
-			{
-				"id": "icons",
-				"title": "Icons",
-				"icon": "emoticon-happy-outline"
-			}
-		]);
+		items = items.concat(config.ui.menus.system_lists);
 		
 		sort_by( items, 'title' );
 		return items;
@@ -5495,14 +5251,14 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			
 			case 'targets':
 				items = [].concat(
-					this.buildOptGroup(app.groups, "Groups:", 'server-network'),
-					this.buildServerOptGroup("Servers:", 'router-network')
+					this.buildOptGroup(app.groups, config.ui.menu_bits.wf_targets_groups, 'server-network'),
+					this.buildServerOptGroup(config.ui.menu_bits.wf_targets_servers, 'router-network')
 				);
 			break;
 			
 			case 'algos':
-				items = config.ui.event_target_algo_menu.concat(
-					this.buildOptGroup( app.monitors, "Least Monitor Value:", 'chart-line', 'monitor:' )
+				items = config.ui.menus.event_target_algo_menu.concat(
+					this.buildOptGroup( app.monitors, config.ui.menu_bits.wf_algo_least, 'chart-line', 'monitor:' )
 				);
 			break;
 			
@@ -5522,7 +5278,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			break;
 		}
 		
-		if (!multi) items.unshift({ "id": "", "title": "(None)" });
+		if (!multi) items.unshift({ "id": "", "title": config.ui.labels.none_parens });
 		return items;
 	}
 	
@@ -5536,11 +5292,11 @@ Page.PageUtils = class PageUtils extends Page.Base {
 	validateToolsetData(param, params) {
 		// ensure toolset data is properly formatted
 		var data = param.data;
-		var err_prefix = "Toolset Data Error: ";
+		var errors = config.ui.errors.toolset;
 		
-		if (!data) return app.doError(err_prefix + "Toolset has no data property.");
-		if (!data.tools) return app.doError(err_prefix + "Top-level tools data property is missing.");
-		if (!data.tools.length) return app.doError(err_prefix + "No tools specified in toolset (at least one is required).");
+		if (!data) return app.doError('toolset_data_invalid', { error: errors.no_data });
+		if (!data.tools) return app.doError('toolset_data_invalid', { error: errors.no_tools_property });
+		if (!data.tools.length) return app.doError('toolset_data_invalid', { error: errors.no_tools });
 		
 		var is_valid = true;
 		var err_msg = "";
@@ -5550,29 +5306,29 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			if (!is_valid) return;
 			
 			// id
-			if (!tool.id) { err_msg = `Tool #${idx+1} is missing an ID.`; is_valid = false; return; }
-			if (typeof(tool.id) != 'string') { err_msg = `Tool #${idx+1} ID is not a string.`; is_valid = false; return; }
-			if (!tool.id.match(/^[\w\-\.]+$/)) { err_msg = `Tool #${idx+1} ID must contain only alphanumerics, underscore, dash and period.`; is_valid = false; return; }
-			if (!tool.id.match(/^[A-Za-z_]/)) { err_msg = `Tool #${idx+1} ID must begin with an alpha character or underscore.`; is_valid = false; return; }
-			if (tool.id.match(app.MATCH_BAD_KEY)) { err_msg = `Tool '${tool.id}' ID is invalid (reserved word).`; is_valid = false; return; }
+			if (!tool.id) { err_msg = substitute(errors.tool_id_required, { number: idx + 1 }); is_valid = false; return; }
+			if (typeof(tool.id) != 'string') { err_msg = substitute(errors.tool_id_type, { number: idx + 1 }); is_valid = false; return; }
+			if (!tool.id.match(/^[\w\-\.]+$/)) { err_msg = substitute(errors.tool_id_characters, { number: idx + 1 }); is_valid = false; return; }
+			if (!tool.id.match(/^[A-Za-z_]/)) { err_msg = substitute(errors.tool_id_start, { number: idx + 1 }); is_valid = false; return; }
+			if (tool.id.match(app.MATCH_BAD_KEY)) { err_msg = substitute(errors.tool_id_reserved, { tool: encode_entities(tool.id) }); is_valid = false; return; }
 			
-			if (ids[tool.id]) { err_msg = `Tool ID '${tool.id}' is duplicated (each must be unique).`; is_valid = false; return; }
+			if (ids[tool.id]) { err_msg = substitute(errors.tool_id_duplicate, { tool: encode_entities(tool.id) }); is_valid = false; return; }
 			ids[tool.id] = 1;
 			
 			// title
-			if (!tool.title || !tool.title.length) { err_msg = `Tool '${tool.id}' is missing a title.`; is_valid = false; return; }
-			if (typeof(tool.title) != 'string') { err_msg = `Tool '${tool.id}' title is not a string.`; is_valid = false; return; }
-			if (tool.title.match(/[<>]/)) { err_msg = `Tool '${tool.id}' title contains invalid characters.`; is_valid = false; return; }
+			if (!tool.title || !tool.title.length) { err_msg = substitute(errors.tool_title_required, { tool: encode_entities(tool.id) }); is_valid = false; return; }
+			if (typeof(tool.title) != 'string') { err_msg = substitute(errors.tool_title_type, { tool: encode_entities(tool.id) }); is_valid = false; return; }
+			if (tool.title.match(/[<>]/)) { err_msg = substitute(errors.tool_title_characters, { tool: encode_entities(tool.id) }); is_valid = false; return; }
 			
 			// description
 			if ('description' in tool) {
-				if (typeof(tool.description) != 'string') { err_msg = `Tool '${tool.id}' description is not a string.`; is_valid = false; return; }
-				if (tool.description.match(/[<>]/)) { err_msg = `Tool '${tool.id}' description contains invalid characters.`; is_valid = false; return; }
+				if (typeof(tool.description) != 'string') { err_msg = substitute(errors.tool_description_type, { tool: encode_entities(tool.id) }); is_valid = false; return; }
+				if (tool.description.match(/[<>]/)) { err_msg = substitute(errors.tool_description_characters, { tool: encode_entities(tool.id) }); is_valid = false; return; }
 			}
 			
 			// fields
 			if (!tool.fields) tool.fields = [];
-			if (!Array.isArray(tool.fields)) { err_msg = `Tool '${tool.id}' fields is not an array.`; is_valid = false; return; }
+			if (!Array.isArray(tool.fields)) { err_msg = substitute(errors.tool_fields_type, { tool: encode_entities(tool.id) }); is_valid = false; return; }
 			
 			var fids = {};
 			
@@ -5580,65 +5336,65 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				if (!is_valid) return;
 				
 				// id
-				if (!field.id) { err_msg = `Tool '${tool.id}' field #${idx+1} is missing an ID.`; is_valid = false; return; }
-				if (typeof(field.id) != 'string') { err_msg = `Tool '${tool.id}' field #${idx+1} ID is not a string.`; is_valid = false; return; }
-				if (!field.id.match(/^[\w\-\.]+$/)) { err_msg = `Tool '${tool.id}' field #${idx+1} ID must contain only alphanumerics, underscore, dash and period.`; is_valid = false; return; }
-				if (field.id.match(app.MATCH_BAD_KEY)) { err_msg = `Tool '${tool.id}' field '${field.id}' ID is invalid (reserved word).`; is_valid = false; return; }
-				if (field.id == param.id) { err_msg = `Tool '${tool.id}' field '${field.id}' ID is invalid (cannot reuse toolset param ID).`; is_valid = false; return; }
+				if (!field.id) { err_msg = substitute(errors.field_id_required, { tool: encode_entities(tool.id), number: idx + 1 }); is_valid = false; return; }
+				if (typeof(field.id) != 'string') { err_msg = substitute(errors.field_id_type, { tool: encode_entities(tool.id), number: idx + 1 }); is_valid = false; return; }
+				if (!field.id.match(/^[\w\-\.]+$/)) { err_msg = substitute(errors.field_id_characters, { tool: encode_entities(tool.id), number: idx + 1 }); is_valid = false; return; }
+				if (field.id.match(app.MATCH_BAD_KEY)) { err_msg = substitute(errors.field_id_reserved, { tool: encode_entities(tool.id), field: encode_entities(field.id) }); is_valid = false; return; }
+				if (field.id == param.id) { err_msg = substitute(errors.field_id_conflict, { tool: encode_entities(tool.id), field: encode_entities(field.id) }); is_valid = false; return; }
 				
-				if (fids[field.id]) { err_msg = `Tool '${tool.id}' field ID '${field.id}' is duplicated (each must be unique per tool).`; is_valid = false; return; }
+				if (fids[field.id]) { err_msg = substitute(errors.field_id_duplicate, { tool: encode_entities(tool.id), field: encode_entities(field.id) }); is_valid = false; return; }
 				fids[field.id] = 1;
 				
-				if (find_object(params, { id: field.id })) { err_msg = `Tool '${tool.id}' field ID '${field.id}' is already in use as a parameter.`; is_valid = false; return; }
+				if (find_object(params, { id: field.id })) { err_msg = substitute(errors.field_id_in_use, { tool: encode_entities(tool.id), field: encode_entities(field.id) }); is_valid = false; return; }
 				
 				// title
-				if (!field.title || !field.title.length) { err_msg = `Tool '${tool.id}' field '${field.id}' is missing a title.`; is_valid = false; return; }
-				if (typeof(field.title) != 'string') { err_msg = `Tool '${tool.id}' field '${field.id}' title is not a string.`; is_valid = false; return; }
-				if (field.title.match(/[<>]/)) { err_msg = `Tool '${tool.id}' field '${field.id}' title contains invalid characters.`; is_valid = false; return; }
+				if (!field.title || !field.title.length) { err_msg = substitute(errors.field_title_required, { tool: encode_entities(tool.id), field: encode_entities(field.id) }); is_valid = false; return; }
+				if (typeof(field.title) != 'string') { err_msg = substitute(errors.field_title_type, { tool: encode_entities(tool.id), field: encode_entities(field.id) }); is_valid = false; return; }
+				if (field.title.match(/[<>]/)) { err_msg = substitute(errors.field_title_characters, { tool: encode_entities(tool.id), field: encode_entities(field.id) }); is_valid = false; return; }
 				
 				// type
-				if (!field.type || !field.type.length) { err_msg = `Tool '${tool.id}' field '${field.id}' is missing a type.`; is_valid = false; return; }
-				if (typeof(field.type) != 'string') { err_msg = `Tool '${tool.id}' field '${field.id}' type is not a string.`; is_valid = false; return; }
-				if (!field.type.match(/^(checkbox|code|json|hidden|select|text|textarea)$/)) { err_msg = `Tool '${tool.id}' field '${field.id}' type is invalid.`; is_valid = false; return; }
+				if (!field.type || !field.type.length) { err_msg = substitute(errors.field_type_required, { tool: encode_entities(tool.id), field: encode_entities(field.id) }); is_valid = false; return; }
+				if (typeof(field.type) != 'string') { err_msg = substitute(errors.field_type_format, { tool: encode_entities(tool.id), field: encode_entities(field.id) }); is_valid = false; return; }
+				if (!field.type.match(/^(checkbox|code|json|hidden|select|text|textarea)$/)) { err_msg = substitute(errors.field_type_invalid, { tool: encode_entities(tool.id), field: encode_entities(field.id) }); is_valid = false; return; }
 				
 				// variant
 				if ((field.type == 'text') && field.variant) {
-					if (typeof(field.variant) != 'string') { err_msg = `Tool '${tool.id}' field '${field.id}' variant is not a string.`; is_valid = false; return; }
-					if (!find_object(config.ui.text_field_variants, { id: field.variant })) { err_msg = `Tool '${tool.id}' field '${field.id}' variant is invalid.`; is_valid = false; return; }
+					if (typeof(field.variant) != 'string') { err_msg = substitute(errors.field_variant_type, { tool: encode_entities(tool.id), field: encode_entities(field.id) }); is_valid = false; return; }
+					if (!find_object(config.ui.text_field_variants, { id: field.variant })) { err_msg = substitute(errors.field_variant_invalid, { tool: encode_entities(tool.id), field: encode_entities(field.id) }); is_valid = false; return; }
 				}
 				
 				// caption
 				if (field.caption) {
-					if (typeof(field.caption) != 'string') { err_msg = `Tool '${tool.id}' field '${field.id}' caption is not a string.`; is_valid = false; return; }
-					if (field.caption.match(/[<>]/)) { err_msg = `Tool '${tool.id}' field '${field.id}' caption contains invalid characters.`; is_valid = false; return; }
+					if (typeof(field.caption) != 'string') { err_msg = substitute(errors.field_caption_type, { tool: encode_entities(tool.id), field: encode_entities(field.id) }); is_valid = false; return; }
+					if (field.caption.match(/[<>]/)) { err_msg = substitute(errors.field_caption_characters, { tool: encode_entities(tool.id), field: encode_entities(field.id) }); is_valid = false; return; }
 				}
 				
 				// value
-				if (!('value' in field)) { err_msg = `Tool '${tool.id}' field '${field.id}' is missing a value.`; is_valid = false; return; }
+				if (!('value' in field)) { err_msg = substitute(errors.field_value_required, { tool: encode_entities(tool.id), field: encode_entities(field.id) }); is_valid = false; return; }
 				if (field.type == 'checkbox') {
-					if (typeof(field.value) != 'boolean') { err_msg = `Tool '${tool.id}' field '${field.id}' has an invalid checkbox value (must be a boolean).`; is_valid = false; return; }
+					if (typeof(field.value) != 'boolean') { err_msg = substitute(errors.field_value_checkbox, { tool: encode_entities(tool.id), field: encode_entities(field.id) }); is_valid = false; return; }
 				}
 				else if (field.type == 'json') {
-					if (typeof(field.value) != 'object') { err_msg = `Tool '${tool.id}' field '${field.id}' has an invalid JSON value (must be an object).`; is_valid = false; return; }
+					if (typeof(field.value) != 'object') { err_msg = substitute(errors.field_value_json, { tool: encode_entities(tool.id), field: encode_entities(field.id) }); is_valid = false; return; }
 				}
 				else if ((field.type == 'text') && (field.variant == 'number')) {
 					if ((typeof(field.value) != 'number') && (field.value !== null)) { 
-						err_msg = `Tool '${tool.id}' field '${field.id}' has an invalid numeric value (must be a number or null).`; 
+						err_msg = substitute(errors.field_value_number, { tool: encode_entities(tool.id), field: encode_entities(field.id) });
 						is_valid = false; 
 						return; 
 					}
 				}
 				else {
-					if (typeof(field.value) != 'string') { err_msg = `Tool '${tool.id}' field '${field.id}' has an invalid text value (must be a string).`; is_valid = false; return; }
+					if (typeof(field.value) != 'string') { err_msg = substitute(errors.field_value_text, { tool: encode_entities(tool.id), field: encode_entities(field.id) }); is_valid = false; return; }
 				}
 				
 				// regex
 				if (field.regex) try { new RegExp(field.regex); }
-				catch (err) { err_msg = `Tool '${tool.id}' field '${field.id}' has an invalid regular expression: ${err}`; is_valid = false; return; }
+				catch (err) { err_msg = substitute(errors.field_regex_invalid, { tool: encode_entities(tool.id), field: encode_entities(field.id), error: encode_entities(String(err)) }); is_valid = false; return; }
 			}); // foreach field
 		} ); // foreach tool
 		
-		if (!is_valid) return app.doError( err_prefix + err_msg );
+		if (!is_valid) return app.doError('toolset_data_invalid', { error: err_msg });
 		else return true;
 	}
 	
@@ -5646,7 +5402,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		// popup code editor to edit toolset JSON
 		var elem_id = 'fe_epa_value_toolset';
 		var elem_value = $('#' + elem_id).val();
-		var title = 'Edit Toolset JSON';
+		var title = config.ui.titles.edit_toolset_json;
 		
 		this.editCodeAuto({
 			title: title, 
@@ -5662,15 +5418,16 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		// get HTML for generic param editor
 		// { "id":"script", "type":"textarea", "title":"Script Source", "value": "#!/bin/sh\n\n# Enter your shell script code here" },
 		var self = this;
+		var pe = config.ui.labels.parameter_editor;
 		var html = '';
 		
-		if (!fields || !fields.length) return '(No configurable parameters defined.)';
+		if (!fields || !fields.length) return pe.no_parameters_parens;
 		
 		var explore_start = '';
 		var explore_end = '';
 		if (explore) {
 			explore_start = `<div class="form_row_compact"><div>`;
-			explore_end = `</div><div class="form_suffix_icon mdi mdi-database-search-outline" title="Open Job Data Explorer..." onClick="$P().openJobDataExplorer(this)"></div></div>`;
+			explore_end = `</div><div class="form_suffix_icon mdi mdi-database-search-outline" title="${encode_attrib_entities(config.ui.tooltips.job_data_explorer)}" onClick="$P().openJobDataExplorer(this)"></div></div>`;
 		}
 		
 		var in_group = false;
@@ -5697,7 +5454,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			if ((param.type == 'toolset') && in_group) { html += `</fieldset>`; in_group = false; }
 			
 			if (param.type != 'checkbox') {
-				if (elem_dis) html += '<div class="info_label" style="color:var(--red)"><i class="mdi mdi-lock">&nbsp;</i>' + param.title + ' (Admin Locked)</div>';
+				if (elem_dis) html += '<div class="info_label" style="color:var(--red)"><i class="mdi mdi-lock">&nbsp;</i>' + param.title + ` ${pe.admin_locked_parens}</div>`;
 				else html += '<div class="info_label">' + param.title + '</div>';
 			}
 			
@@ -5747,10 +5504,10 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				case 'code':
 					html += self.getFormTextarea({ id: elem_id, value: elem_value, rows: 1, disabled: elem_dis, style: 'display:none', 'data-title': param.title });
 					if (elem_dis) {
-						html += '<div class="button small danger" onClick="$P().viewParamCode(\'' + param.id + '\')"><i class="mdi mdi-code-json">&nbsp;</i>View Code...</div>';
+						html += '<div class="button small danger" onClick="$P().viewParamCode(\'' + param.id + `')"><i class="mdi mdi-code-json">&nbsp;</i>${config.ui.buttons.view_code}</div>`;
 					}
 					else {
-						html += '<div class="button small secondary" onClick="$P().editParamCode(\'' + param.id + '\')"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>Edit Code...</div>';
+						html += '<div class="button small secondary" onClick="$P().editParamCode(\'' + param.id + `')"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>${config.ui.buttons.edit_code}</div>`;
 					}
 				break;
 				
@@ -5758,10 +5515,10 @@ Page.PageUtils = class PageUtils extends Page.Base {
 					if (typeof(elem_value) == 'object') elem_value = JSON.stringify(elem_value, null, "\t");
 					html += self.getFormTextarea({ id: elem_id, value: elem_value, rows: 1, disabled: elem_dis, style: 'display:none', 'data-title': param.title, 'data-format': 'json' });
 					if (elem_dis) {
-						html += '<div class="button small danger" onClick="$P().viewParamCode(\'' + param.id + '\')"><i class="mdi mdi-code-json">&nbsp;</i>View JSON...</div>';
+						html += '<div class="button small danger" onClick="$P().viewParamCode(\'' + param.id + `')"><i class="mdi mdi-code-json">&nbsp;</i>${config.ui.buttons.view_json}</div>`;
 					}
 					else {
-						html += '<div class="button small secondary" onClick="$P().editParamCode(\'' + param.id + '\')"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>Edit JSON...</div>';
+						html += '<div class="button small secondary" onClick="$P().editParamCode(\'' + param.id + `')"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>${config.ui.buttons.edit_json}</div>`;
 					}
 				break;
 				
@@ -5772,7 +5529,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				case 'select':
 					if (param.multiple) {
 						elem_value = (param.id in params) ? always_array(params[param.id]) : [];
-						html += self.getFormMenuMulti({ id: elem_id, values: elem_value, options: self.csvToMenuItems(param.value), disabled: elem_dis, title: param.title, placeholder: '(None)', 'data-hold': 1, 'data-select-all': 1 });
+						html += self.getFormMenuMulti({ id: elem_id, values: elem_value, options: self.csvToMenuItems(param.value), disabled: elem_dis, title: param.title, placeholder: config.ui.menu_bits.generic_none, 'data-hold': 1, 'data-select-all': 1 });
 					}
 					else {
 						elem_value = (param.id in params) ? always_string(params[param.id]) : '';
@@ -5786,7 +5543,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 						if (param.multiple) {
 							elem_value = (param.id in params) ? always_array(params[param.id]) : [];
 							var menu_opts = self.getBucketMenuItems(bucket.id, param.bucket_path, elem_id, elem_value);
-							html += self.getFormMenuMulti({ id: elem_id, values: elem_value, options: menu_opts, disabled: elem_dis, title: param.title, placeholder: '(None)', 'data-hold': 1, 'data-select-all': 1 });
+							html += self.getFormMenuMulti({ id: elem_id, values: elem_value, options: menu_opts, disabled: elem_dis, title: param.title, placeholder: config.ui.menu_bits.generic_none, 'data-hold': 1, 'data-select-all': 1 });
 						}
 						else {
 							elem_value = (param.id in params) ? always_string(params[param.id]) : '';
@@ -5795,14 +5552,14 @@ Page.PageUtils = class PageUtils extends Page.Base {
 						}
 					}
 					else {
-						html += `<input type="hidden" id="${elem_id}" value="">(Bucket Not Found)`;
+						html += `<input type="hidden" id="${elem_id}" value="">${pe.bucket_missing_parens}`;
 					}
 				break;
 				
 				case 'system':
 					if (param.multiple) {
 						elem_value = (param.id in params) ? always_array(params[param.id]) : [];
-						html += self.getFormMenuMulti({ id: elem_id, value: elem_value, options: self.getSystemMenuItems(param.list_id, 'multi'), disabled: elem_dis, title: param.title, placeholder: '(None)', 'data-hold': 1, 'data-select-all': 1 });
+						html += self.getFormMenuMulti({ id: elem_id, value: elem_value, options: self.getSystemMenuItems(param.list_id, 'multi'), disabled: elem_dis, title: param.title, placeholder: config.ui.menu_bits.generic_none, 'data-hold': 1, 'data-select-all': 1 });
 					}
 					else {
 						elem_value = (param.id in params) ? always_string(params[param.id]) : '';
@@ -5815,7 +5572,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 					if (!data.tools) data.tools = [];
 					var tools = data.tools;
 					if (!tools.length) {
-						tools.push( { id: '', title: 'No Tools', description: 'No tools defined in toolset.', fields: [] } );
+						tools.push( { id: '', title: pe.no_tools, description: pe.toolset_empty, fields: [] } );
 						elem_dis = true;
 					}
 					
@@ -5854,7 +5611,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			
 			if (param.type != 'toolset') {
 				if (param.caption) html += '<div class="info_caption">' + renderMarkdownText(param.caption, true) + '</div>';
-				else if (elem_dis) html += '<div class="info_caption">This field is locked, and only editable by administrators.</div>';
+				else if (elem_dis) html += `<div class="info_caption">${pe.field_locked}</div>`;
 			}
 			
 			html += '</div>';
@@ -5888,7 +5645,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		// show param code (no editing)
 		var elem_id = 'fe_uf_' + CSS.escape(param_id);
 		var elem_value = $('#' + elem_id).val();
-		var title = $('#' + elem_id).data('title') + ' (View Only)';
+		var title = substitute(config.ui.titles.view_code_only, { title: $('#' + elem_id).data('title') });
 		
 		this.viewCodeAuto(title, elem_value);
 	}
@@ -5943,17 +5700,17 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			else {
 				params[ param.id ] = $(elem_sel).val();
 				if (param.required && !params[ param.id ].length && validate) {
-					app.badField(elem_sel, "The &ldquo;" + param.title + "&rdquo; field is required.");
+					app.badField(elem_sel, substitute(config.ui.errors.param_field_required, { title: encode_entities(param.title) }));
 					is_valid = false;
 				}
 				else if (validate && param.variant && !param.variant.match(/^(password|text|tel)$/) && !$(elem_sel)[0].validity.valid) {
-					app.badField(elem_sel, "The &ldquo;" + param.title + "&rdquo; field is invalid.");
+					app.badField(elem_sel, substitute(config.ui.errors.param_field_invalid, { title: encode_entities(param.title) }));
 					is_valid = false;
 				}
 				else if (param.type == 'json') {
 					try { params[ param.id ] = JSON.parse( params[param.id] ); }
 					catch (err) {
-						app.badField(elem_sel, "The &ldquo;" + param.title + "&rdquo; field is invalid.");
+						app.badField(elem_sel, substitute(config.ui.errors.param_field_invalid, { title: encode_entities(param.title) }));
 						is_valid = false;
 					}
 				}
@@ -5961,7 +5718,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 					if (param.required || params[ param.id ].length) {
 						params[ param.id ] = parseFloat( params[ param.id ] );
 						if (isNaN(params[ param.id ])) {
-							app.badField(elem_sel, "The &ldquo;" + param.title + "&rdquo; field is invalid.");
+							app.badField(elem_sel, substitute(config.ui.errors.param_field_invalid, { title: encode_entities(param.title) }));
 							is_valid = false;
 						} // NaN
 					} // required or has length
@@ -5969,7 +5726,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				} // number
 				
 				if (param.regex && str_value(params[ param.id ]).length && !str_value(params[ param.id ]).match( new RegExp(param.regex) )) {
-					app.badField(elem_sel, "The &ldquo;" + param.title + "&rdquo; field is invalid.");
+					app.badField(elem_sel, substitute(config.ui.errors.param_field_invalid, { title: encode_entities(param.title) }));
 					is_valid = false;
 				}
 			} // textish
@@ -5986,16 +5743,17 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		var alt_type = '';
 		var nice_desc = '';
 		var short_desc = '';
+		var labels = config.ui.labels.trigger_display;
 		
-		var menu_item = find_object( config.ui.event_trigger_type_menu, { id: item.type } );
+		var menu_item = find_object( config.ui.menus.event_trigger_type_menu, { id: item.type } );
 		if (menu_item) alt_icon = menu_item.icon;
 		
 		switch (item.type) {
 			case 'schedule':
 				nice_icon = '<i class="mdi mdi-calendar-clock"></i>';
-				nice_type = 'Schedule';
+				nice_type = labels.schedule;
 				short_desc = summarize_event_timing(item);
-				nice_desc = '<i class="mdi mdi-update">&nbsp;</i><b>Recurring:</b> ' + short_desc;
+				nice_desc = '<i class="mdi mdi-update">&nbsp;</i>' + substitute(labels.recurring_detail, { details: short_desc });
 				
 				// find actual sub-type based on schedule trigger params
 				var trigger = item;
@@ -6009,135 +5767,135 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				else if (trigger.hours && trigger.hours.length) tmode = 'daily';
 				else if (trigger.minutes && trigger.minutes.length) tmode = 'hourly';
 				
-				menu_item = find_object( config.ui.event_trigger_type_menu, { id: tmode } );
+				menu_item = find_object( config.ui.menus.event_trigger_type_menu, { id: tmode } );
 				alt_icon = menu_item.icon;
 			break;
 			
 			case 'interval':
 				nice_icon = '<i class="mdi mdi-calendar-clock"></i>';
-				nice_type = 'Schedule';
-				alt_type = 'Interval';
+				nice_type = labels.schedule;
+				alt_type = menu_item.title;
 				short_desc = get_text_from_seconds(item.duration || 0, true, false);
-				nice_desc = '<i class="mdi mdi-timer-sand">&nbsp;</i><b>Interval:</b> ' + get_text_from_seconds(item.duration || 0, false, false);
+				nice_desc = '<i class="mdi mdi-timer-sand">&nbsp;</i>' + substitute(labels.interval_detail, { details: get_text_from_seconds(item.duration || 0, false, false) });
 			break;
 			
 			case 'startup':
 				nice_icon = '<i class="mdi mdi-calendar-clock"></i>';
-				nice_type = 'Schedule';
-				alt_type = 'System';
-				nice_desc = '<i class="mdi mdi-desktop-classic">&nbsp;</i>Run at Startup';
-				short_desc = "Run at Startup";
+				nice_type = labels.schedule;
+				alt_type = labels.system;
+				nice_desc = '<i class="mdi mdi-desktop-classic">&nbsp;</i>' + labels.startup;
+				short_desc = labels.startup;
 			break;
 			
 			case 'single':
 				nice_icon = '<i class="mdi mdi-calendar-clock"></i>';
-				nice_type = 'Schedule';
-				alt_type = 'Single Shot';
+				nice_type = labels.schedule;
+				alt_type = menu_item.title;
 				short_desc = summarize_event_timing(item);
-				nice_desc = '<i class="mdi mdi-alarm-check">&nbsp;</i><b>Single Shot:</b> ' + short_desc;
+				nice_desc = '<i class="mdi mdi-alarm-check">&nbsp;</i>' + substitute(labels.single_shot_detail, { details: short_desc });
 			break;
 			
 			case 'manual':
 				nice_icon = '<i class="mdi mdi-gesture-tap-button"></i>';
-				nice_type = 'On-Demand';
-				nice_desc = '<i class="mdi mdi-run-fast">&nbsp;</i>Manual Run';
-				short_desc = "Manual Run";
+				nice_type = labels.on_demand;
+				nice_desc = '<i class="mdi mdi-run-fast">&nbsp;</i>' + menu_item.title;
+				short_desc = menu_item.title;
 			break;
 			
 			case 'magic':
 				nice_icon = '<i class="mdi mdi-gesture-tap-button"></i>';
-				nice_type = 'On-Demand';
-				nice_desc = '<i class="mdi mdi-link-variant">&nbsp;</i>Magic Link';
-				short_desc = "Magic Link";
+				nice_type = labels.on_demand;
+				nice_desc = '<i class="mdi mdi-link-variant">&nbsp;</i>' + menu_item.title;
+				short_desc = menu_item.title;
 			break;
 			
 			case 'keyboard':
 				nice_icon = '<i class="mdi mdi-gesture-tap-button"></i>';
-				nice_type = 'On-Demand';
-				alt_type = 'Keyboard';
-				nice_desc = '<i class="mdi mdi-keyboard-outline">&nbsp;</i><b>Keyboard:</b> ' + this.getShortHotKeyListText(item.keys || []);
+				nice_type = labels.on_demand;
+				alt_type = menu_item.title;
 				short_desc = this.getShortHotKeyListText(item.keys || []);
+				nice_desc = '<i class="mdi mdi-keyboard-outline">&nbsp;</i>' + substitute(labels.keyboard_detail, { details: short_desc });
 			break;
 			
 			case 'activity':
 				nice_icon = '<i class="mdi mdi-gesture-tap-button"></i>';
-				nice_type = 'On-Demand';
-				alt_type = 'Activity';
+				nice_type = labels.on_demand;
+				alt_type = config.ui.labels.schedule.activity;
 				var len = (item.activities || []).length;
-				nice_desc = '<i class="mdi mdi-history">&nbsp;</i><b>Activity:</b> ' + commify(len) + ' ' + pluralize('item', len);
-				short_desc = commify(len) + ' ' + pluralize('item', len);
+				short_desc = substitute((len == 1) ? labels.activity_item_one : labels.activity_item_many, { count: commify(len) });
+				nice_desc = '<i class="mdi mdi-history">&nbsp;</i>' + substitute(labels.activity_detail, { details: short_desc });
 			break;
 			
 			case 'catchup':
 				nice_icon = '<i class="mdi mdi-cog-outline"></i>';
-				nice_type = alt_type = 'Modifier';
-				nice_desc = '<i class="mdi mdi-calendar-refresh-outline">&nbsp;</i>Catch-Up';
-				short_desc = "Catch-Up";
+				nice_type = alt_type = labels.modifier;
+				nice_desc = '<i class="mdi mdi-calendar-refresh-outline">&nbsp;</i>' + menu_item.title;
+				short_desc = menu_item.title;
 			break;
 			
 			case 'nth':
 				nice_icon = '<i class="mdi mdi-cog-outline"></i>';
-				nice_type = alt_type = 'Modifier';
-				nice_desc = '<i class="mdi mdi-transit-skip">&nbsp;</i>Run Every ' + format_ordinal(item.every);
-				short_desc = "Every " + format_ordinal(item.every);
+				nice_type = alt_type = labels.modifier;
+				var ordinal = format_ordinal(item.every);
+				nice_desc = '<i class="mdi mdi-transit-skip">&nbsp;</i>' + substitute(labels.run_every, { ordinal });
+				short_desc = substitute(config.ui.labels.schedule.nth, { ordinal });
 			break;
 			
 			case 'range':
 				nice_icon = '<i class="mdi mdi-cog-outline"></i>';
-				nice_type = 'Modifier';
-				alt_type = 'Range';
+				nice_type = labels.modifier;
+				alt_type = menu_item.title;
 				short_desc = (item.start && item.end && (item.end > item.start)) ? get_text_from_seconds( item.end - item.start, true, true ) : this.summarizeTimingRange(item);
-				nice_desc = '<i class="mdi mdi-calendar-range-outline">&nbsp;</i><b>Range:</b> ' + this.summarizeTimingRange(item);
+				nice_desc = '<i class="mdi mdi-calendar-range-outline">&nbsp;</i>' + substitute(labels.range_detail, { details: this.summarizeTimingRange(item) });
 			break;
 			
 			case 'blackout':
 				nice_icon = '<i class="mdi mdi-cog-outline"></i>';
-				nice_type = 'Modifier';
-				alt_type = 'Blackout';
+				nice_type = labels.modifier;
+				alt_type = menu_item.title;
 				short_desc = (item.start && item.end && (item.end > item.start)) ? get_text_from_seconds( item.end - item.start, true, true ) : this.summarizeTimingRange(item);
-				nice_desc = '<i class="mdi mdi-circle">&nbsp;</i><b>Blackout:</b> ' + this.summarizeTimingRange(item);
+				nice_desc = '<i class="mdi mdi-circle">&nbsp;</i>' + substitute(labels.blackout_detail, { details: this.summarizeTimingRange(item) });
 			break;
 			
 			case 'delay':
 				nice_icon = '<i class="mdi mdi-cog-outline"></i>';
-				nice_type = 'Modifier';
-				alt_type = 'Delay';
+				nice_type = labels.modifier;
+				alt_type = menu_item.title;
 				short_desc = get_text_from_seconds(item.duration || 0, false, true);
-				nice_desc = '<i class="mdi mdi-chat-sleep-outline">&nbsp;</i><b>Delay:</b> ' + short_desc;
+				nice_desc = '<i class="mdi mdi-chat-sleep-outline">&nbsp;</i>' + substitute(labels.delay_detail, { details: short_desc });
 			break;
 			
 			case 'precision':
 				nice_icon = '<i class="mdi mdi-cog-outline"></i>';
-				nice_type = 'Precision';
-				alt_type = 'Precision';
-				short_desc = 'On the minute';
+				nice_type = alt_type = menu_item.title;
+				short_desc = labels.on_the_minute;
 				if (item.seconds && item.seconds.length) short_desc = item.seconds.map( sec => ':' + zeroPad(sec, 2) ).join(', ');
-				nice_desc = '<i class="mdi mdi-progress-clock">&nbsp;</i><b>Seconds:</b> ' + short_desc;
+				nice_desc = '<i class="mdi mdi-progress-clock">&nbsp;</i>' + substitute(labels.seconds_detail, { details: short_desc });
 			break;
 			
 			case 'quiet':
 				nice_icon = '<i class="mdi mdi-cog-outline"></i>';
-				nice_type = 'Modifier';
-				alt_type = 'Quiet';
+				nice_type = labels.modifier;
+				alt_type = menu_item.title;
 				short_desc = '';
 				nice_desc = '';
 				if (item.invisible) {
-					short_desc += 'Invisible';
-					nice_desc += '<i class="mdi mdi-selection-ellipse">&nbsp;</i><b>Invisible</b>';
+					short_desc += labels.invisible;
+					nice_desc += '<i class="mdi mdi-selection-ellipse">&nbsp;</i><b>' + labels.invisible + '</b>';
 				}
 				if (item.ephemeral) {
 					if (short_desc) short_desc += ', ';
 					if (nice_desc) nice_desc += ', ';
-					short_desc += 'Ephemeral';
-					nice_desc += '<i class="mdi mdi-trash-can-outline">&nbsp;</i><b>Ephemeral</b>';
+					short_desc += labels.ephemeral;
+					nice_desc += '<i class="mdi mdi-trash-can-outline">&nbsp;</i><b>' + labels.ephemeral + '</b>';
 				}
-				if (!short_desc) short_desc = '(None)';
-				if (!nice_desc) nice_desc = '(None)';
+				if (!short_desc) short_desc = config.ui.labels.none_parens;
+				if (!nice_desc) nice_desc = config.ui.labels.none_parens;
 			break;
 			
 			case 'plugin':
 				nice_icon = '<i class="mdi mdi-power-plug"></i>';
-				nice_type = alt_type = 'Plugin';
+				nice_type = alt_type = menu_item.title;
 				nice_desc = this.getNicePlugin(item.plugin_id);
 				var plugin = find_object( app.plugins, { id: item.plugin_id } ) || { title: item.plugin_id };
 				short_desc = plugin.title;
@@ -6168,18 +5926,18 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		}
 		else if (trigger.start) {
 			// start only
-			text = "Start on " + formatter.format( new Date(trigger.start * 1000) );
+			text = substitute(config.ui.labels.trigger_display.start_on, { date: formatter.format(new Date(trigger.start * 1000)) });
 		}
 		else if (trigger.end) {
 			// end only
-			text = "End on " + formatter.format( new Date(trigger.end * 1000) );
+			text = substitute(config.ui.labels.trigger_display.end_on, { date: formatter.format(new Date(trigger.end * 1000)) });
 		}
-		else return "n/a";
+		else return config.ui.labels.not_available;
 		
 		// show timezone if it differs from user's current
 		var ropts = Intl.DateTimeFormat().resolvedOptions();
 		var user_tz = app.user.timezone || ropts.timeZone;
-		if (user_tz != tz) text += ' (' + tz + ')';
+		if (user_tz != tz) text = substitute(config.ui.labels.schedule.with_timezone, { schedule: text, timezone: tz });
 		
 		return text;
 	}
@@ -6189,19 +5947,19 @@ Page.PageUtils = class PageUtils extends Page.Base {
 	doRunEvent(event) {
 		// show dialog to run event and collect user form fields, if applicable
 		var self = this;
-		var title = "Run Event";
-		var btn = ['run-fast', 'Run Now'];
+		var title = 'run_event';
+		var btn = ['run-fast', config.ui.buttons.run_now];
 		var re_config = config.run_event_dialog || {};
 		var html = '';
 		app.clearError();
 		
 		if (typeof(event) == 'string') {
 			event = find_object( app.events, { id: event } );
-			if (!event) return app.doError("Event not found.");
+			if (!event) return app.doError("event_not_found");
 		}
 		
 		var category = find_object( app.categories, { id: event.category } );
-		if (!category) return app.doError("Cannot run event: Category not found: " + event.category);
+		if (!category) return app.doError('run_event_category_missing', { id: encode_entities(event.category) });
 		
 		// create temp combo limits array, with full inheritance
 		var limits = [];
@@ -6236,23 +5994,21 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		
 		if (ok_show_params || ok_show_files || ok_show_tags || ok_show_priority) {
 			// complex dialog with form fields
-			html += `<div class="dialog_intro">You are about to manually launch a job for the event &ldquo;<b>${event.title}</b>&rdquo;.`;
-			if (ok_show_params) html += `  Please enter values for all the event-defined parameters below.`;
+			html += '<div class="dialog_intro">' + substitute(config.ui.intros.run_event, { title: encode_entities(event.title) });
+			if (ok_show_params) html += '  ' + config.ui.intros.run_event_params;
 			html += `</div>`;
 			html += '<div class="dialog_box_content scroll maximize">';
 			
 			if (ok_show_files) {
 				// user files
-				var cap_suffix = '';
-				if (limit) {
-					var limit_args = this.getResLimitDisplayArgs(limit);
-					cap_suffix += "  " + limit_args.nice_desc + " allowed.";
-				}
+				var limit_args = limit ? this.getResLimitDisplayArgs(limit) : null;
 				
 				html += this.getFormRow({
-					label: 'User Files:',
+					id: 'd_re_files',
 					content: this.getDialogFileUploader(limit),
-					caption: 'Optionally upload and attach files to the job.' + cap_suffix
+					caption: limit_args
+						? substitute(config.ui.intros.run_event_upload_limited, { limit: limit_args.nice_desc })
+						: config.ui.dom.d_re_files.caption
 				});
 			}
 			
@@ -6272,22 +6028,19 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			
 			if (ok_show_priority) {
 				html += this.getFormRow({
-					label: 'Queue Hint:',
+					id: 'd_re_priority',
 					content: this.getFormCheckbox({
 						id: 'fe_re_priority',
-						label: 'High Priority',
 						checked: false
 					}),
-					caption: 'Optionally prioritize job so it jumps to the front of the queue (if applicable).'
 				});
 			}
 			
 			// user form fields
 			if (ok_show_params) {
 				html += this.getFormRow({
-					label: 'User Parameters:',
+					id: 'd_re_params',
 					content: '<div class="plugin_param_editor_cont">' + this.getParamEditor(event.fields, {}) + '</div>',
-					// caption: 'Enter values for all the event-defined parameters here.'
 				});
 			}
 			
@@ -6295,7 +6048,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		}
 		else {
 			// simple confirmation dialog
-			html += `Are you sure you want to manually launch a job for the event &ldquo;<b>${event.title}</b>&rdquo;?`;
+			html += substitute(config.ui.messages.run_event_confirm, { title: encode_entities(event.title) });
 		}
 		
 		Dialog.confirm( title, html, btn, function(result) {
@@ -6317,7 +6070,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				if (tags.length) {
 					job.tags = tags;
 					if (tag_limit && (tags.length > tag_limit.amount)) {
-						return app.badField('#fe_re_tags', "The selected tags exceed the event limit of " + commify(tag_limit.amount) + ".");
+						return app.badField('#fe_re_tags', config.ui.errors.run_event_tag_limit, { limit: commify(tag_limit.amount) });
 					}
 				}
 			}
@@ -6332,7 +6085,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			// add priority if checked
 			if (ok_show_priority && $('#fe_re_priority').is(':checked')) job.priority = true;
 			
-			Dialog.showProgress( 1.0, "Launching Job..." );
+			Dialog.showProgress( 1.0, "launch_job" );
 			
 			app.api.post( 'app/run_event', job, function(resp) {
 				Dialog.hideProgress();
@@ -6363,7 +6116,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		var self = this;
 		var html = '';
 		var settings = config.job_upload_settings;
-		var btn = '<div class="button small" onClick="$P().uploadDialogFiles()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i>Upload Files...</div>';
+		var btn = `<div class="button small" onClick="$P().uploadDialogFiles()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i>${config.ui.buttons.upload_files}</div>`;
 		
 		this.dialogFiles = [];
 		
@@ -6395,12 +6148,12 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			try { data = JSON.parse( response.data ); }
 			catch (err) {
 				$('#d_dialog_uploader').html( btn );
-				return app.doError("Upload Failed: JSON Parse Error: " + err);
+				return app.doError('upload_json_parse_error', { error: encode_entities(String(err)) });
 			}
 			
 			if (data && (data.code != 0)) {
 				$('#d_dialog_uploader').html( btn );
-				return app.doError("Upload Failed: " + data.description);
+				return app.doError('upload_failed', { error: encode_entities(data.description) });
 			}
 			
 			// update local copy
@@ -6413,14 +6166,14 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			
 			$('#d_dialog_uploader').html(
 				'<div class="button small loaded absorb" onClick="$P().uploadDialogFiles()">' + 
-					'<i class="mdi mdi-check-circle-outline">&nbsp;</i>' + commify(num_files) + ' ' + pluralize('file', num_files) + ' uploaded (' + get_text_from_bytes(total_size) + ')' + 
+					'<i class="mdi mdi-check-circle-outline">&nbsp;</i>' + substitute((num_files == 1) ? config.ui.labels.upload_summary_one : config.ui.labels.upload_summary_many, { count: commify(num_files), size: get_text_from_bytes(total_size) }) +
 				'</div>'
 			);
 		} );
 		
 		ZeroUpload.on('error', function(type, message, userData) {
 			$('#d_dialog_uploader').html( btn );
-			return app.doError("Upload Failed: " + message);
+			return app.doError('upload_failed', { error: encode_entities(message) });
 		} );
 		
 		ZeroUpload.init();
@@ -6452,8 +6205,8 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			var $box = $(`
 				<div class="box" id="d_page_desc">
 					<div class="box_title">
-						<span style="color:var(--label-color)"><i class="mdi mdi-help-circle-outline">&nbsp;</i>What's Here?</span>
-						<div class="button right mobile_collapse" onClick="$P().removePageDescriptions()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Hide</span></div>
+						<span style="color:var(--label-color)"><i class="mdi mdi-help-circle-outline">&nbsp;</i>${config.ui.titles.page_description}</span>
+						<div class="button right mobile_collapse" onClick="$P().removePageDescriptions()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>${config.ui.buttons.hide}</span></div>
 					</div>
 					<div class="box_content table">
 						<div class="markdown-body desc-body">${marked.parse(desc, config.ui.marked_config)}</div>
@@ -6608,15 +6361,13 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		// show dialog for bulk search export
 		var index = sopts.index;
 		var html = '';
-		html += `<div class="dialog_intro">This allows you to bulk export search results to your local machine.  Please select which table columns to include, and which file format you would prefer.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.bulk_search_export}</div>`;
 		html += '<div class="dialog_box_content maximize scroll">';
 		
 		html += this.getFormRow({
-			label: 'Table Columns:',
+			id: 'd_bse_cols',
 			content: this.getFormMenuMulti({
-				id: 'fe_se_ex_cols',
-				title: 'Select Columns',
-				placeholder: '(None)',
+				id: 'fe_bse_cols',
 				options: config.ui.db_export_columns[index],
 				values: app.getPref(`bse.${index}.cols`) || config.ui.db_export_columns[index].map( function(item) { return item.id; } ),
 				default_icon: 'database-marker-outline',
@@ -6625,48 +6376,38 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				'data-select-all': 1
 				// 'data-compact': 1
 			}),
-			caption: "Choose which table columns to include in your data export."
 		});
 		
 		html += this.getFormRow({
-			label: 'File Format:',
+			id: 'd_bse_fmt',
 			content: this.getFormMenuSingle({
-				id: 'fe_se_ex_fmt',
-				title: 'Select Format',
-				options: [ 
-					{ id: 'csv', title: "CSV (Comma-Separated Values)", icon: 'file-delimited-outline' },
-					{ id: 'tsv', title: "TSV (Tab-Separated Values)", icon: 'file-table-outline' },
-					{ id: 'ndjson', title: "NDJSON (Newline-Delimited JSON)", icon: 'code-json' } 
-				],
+				id: 'fe_bse_fmt',
 				value: app.getPref(`bse.${index}.fmt`) || 'csv',
 				'data-shrinkwrap': 1,
 			}),
-			caption: "Choose which file format to generate for your data export."
 		});
 		
 		// compress
 		html += this.getFormRow({
-			label: 'Compress:',
+			id: 'd_bse_comp',
 			content: this.getFormCheckbox({
-				id: 'fe_se_ex_comp',
-				label: 'Use Gzip Compression',
+				id: 'fe_bse_comp',
 				checked: app.getPref(`bse.${index}.comp`) || false
 			}),
-			caption: 'Optionally compress the exported data with Gzip.'
 		});
 		
 		html += '</div>';
-		Dialog.confirm( title, html, ['database-export', "Export Now"], function(result) {
+		Dialog.confirm( title, html, ['database-export', config.ui.buttons.export_now], function(result) {
 			if (!result) return;
 			app.clearError();
 			
 			// prepare request
-			var columns = $('#fe_se_ex_cols').val();
-			var format = $('#fe_se_ex_fmt').val();
-			var compress = $('#fe_se_ex_comp').is(':checked');
+			var columns = $('#fe_bse_cols').val();
+			var format = $('#fe_bse_fmt').val();
+			var compress = $('#fe_bse_comp').is(':checked');
 			
 			if (!columns.length) {
-				return app.badField('#fe_se_ex_cols', "Please select at least one table column to export.");
+				return app.badField('#fe_bse_cols');
 			}
 			
 			app.setPref(`bse.${index}.cols`, columns);
@@ -6681,8 +6422,8 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			window.location = app.base_api_url + '/app/bulk_search_export' + compose_query_string(sopts);
 		});
 		
-		MultiSelect.init( $('#fe_se_ex_cols') );
-		SingleSelect.init( $('#fe_se_ex_fmt') );
+		MultiSelect.init( $('#fe_bse_cols') );
+		SingleSelect.init( $('#fe_bse_fmt') );
 		Dialog.autoResize();
 	}
 	
@@ -6707,7 +6448,8 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		var state_key = type + '-' + this.args.id;
 		if (!app.state || !app.state.sync || !app.state.sync[state_key]) return;
 		
-		app.showMessage('warning', `This ${thing} is under remote management, and should not be edited here.`, 0);
+		var title = config.ui.labels.editing_objects[type] || config.ui.data_types[type]?.name || thing;
+		app.showMessage('warning', substitute(config.ui.messages.remote_object_edit_warning, { type: title }), 0);
 	}
 	
 	checkUserEditWarning(thing) {
@@ -6734,10 +6476,10 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		} );
 		
 		if (user_list.length) {
-			var msg = '';
-			if (user_list.length > 1) msg = `Multiple users are currently editing this ${thing}: ` + name_list.join(', ');
-			else msg = name_list[0] + ` is currently editing this ${thing}`;
-			msg += `.  Please proceed with caution, as your edits may collide.`;
+			var type = thing.replace(/W+/g, '_').toLowerCase();
+			var title = config.ui.labels.editing_objects[type] || config.ui.data_types[type]?.name || thing;
+			var template = (user_list.length > 1) ? config.ui.messages.concurrent_edit_many : config.ui.messages.concurrent_edit_one;
+			var msg = substitute(template, { type: title, users: encode_entities(name_list.join(', ')) });
 			app.showMessage('warning', msg, 0);
 		}
 	}
@@ -6768,41 +6510,36 @@ Page.PageUtils = class PageUtils extends Page.Base {
 		var server = app.servers[server_id];
 		var cat_def = find_object( app.categories, { id: 'general' } ) || app.categories[0];
 		
-		if (!server) return app.doError("Server not found in active list: " + server_id);
-		if (!String(pid).match(/^\d+$/)) return app.doError("Malformed PID: " + pid); // sanity
-		if (!cat_def) return app.doError("No categories found.  Please add a category before killing processes.");
-		if (!find_object(app.plugins, { id: 'shellplug' })) return app.doError("The built-in Shell Plugin was not found.");
+		if (!server) return app.doError('process_server_missing', { id: encode_entities(server_id) });
+		if (!String(pid).match(/^\d+$/)) return app.doError('process_pid_invalid', { pid: encode_entities(pid) }); // sanity
+		if (!cat_def) return app.doError("kill_process_no_categories");
+		if (!find_object(app.plugins, { id: 'shellplug' })) return app.doError("shell_plugin_missing");
 		
 		SingleSelect.popupQuickMenu({
 			elem: elem,
-			title: '<span style="color:var(--red)">Kill Process</span>',
-			items: [
-				{ "id": "TERM", "title": "Graceful Stop (SIGTERM)", "icon": "stop-circle-outline" },
-				{ "id": "INT",  "title": "Interrupt (SIGINT)",      "icon": "hand-back-right-outline" },
-				{ "id": "HUP",  "title": "Reload Config (SIGHUP)",  "icon": "reload" },
-				{ "id": "USR1", "title": "User Signal 1 (SIGUSR1)", "icon": "flask-outline" },
-				{ "id": "USR2", "title": "User Signal 2 (SIGUSR2)", "icon": "flask" },
-				{ "id": "KILL", "title": "Force Kill (SIGKILL)",    "icon": "skull" }
-			],
+			title: `<span style="color:var(--red)">${config.ui.titles.kill_process}</span>`,
+			items: config.ui.menus.process_signals,
 			value: '',
 			nocheck: true,
 			
 			callback: function(sig) {
 				if (!sig) return;
 				
+				var kmsg = substitute( config.ui.messages.killing_process, { pid, sig } );
+				var kdone = config.ui.messages.killing_done;
 				var script = '';
 				if (server.info.platform == 'win32') {
-					script = `#!powershell\nWrite-Output "Killing process ${pid} with ${sig}..."\nStop-Process -Id ${pid}`;
+					script = `#!powershell\nWrite-Output "${kmsg}"\nStop-Process -Id ${pid}`;
 					if (sig == 'KILL') script += ` -Force`;
-					script += `\nWrite-Output "Done."\n`;
+					script += `\nWrite-Output "${kdone}"\n`;
 				}
 				else {
-					script = `#!/bin/sh\nset -e\necho "Killing process ${pid} with ${sig}..."\nkill -${sig} ${pid}\necho "Done."\n`;
+					script = `#!/bin/sh\nset -e\necho "${kmsg}"\nkill -${sig} ${pid}\necho "${kdone}"\n`;
 				}
 				
 				var event = {
 					enabled: true,
-					title: "Kill Process",
+					title: config.ui.titles.kill_process,
 					icon: 'target',
 					category: cat_def.id,
 					targets: [ server_id ],
@@ -6824,7 +6561,7 @@ Page.PageUtils = class PageUtils extends Page.Base {
 				};
 				
 				var job = deep_copy_object(event);
-				job.label = "Kill Process";
+				job.label = config.ui.titles.kill_process;
 				
 				// pre-open new window/tab for job details
 				var win = window.open('', '_blank');
@@ -6844,12 +6581,12 @@ Page.PageUtils = class PageUtils extends Page.Base {
 					function(err) {
 						// capture error so we can close the window we just opened
 						win.close();
-						app.doError("API Error: " + err.description);
+						app.doError('api_error', { err: { description: encode_entities(err.description) } });
 					}); // run_event error
 				},
 				function(err) {
 					win.close();
-					app.doError("API Error: " + err.description);
+					app.doError('api_error', { err: { description: encode_entities(err.description) } });
 				} ); // create_event error
 			} // callback
 		}); // popupQuickMenu
@@ -6871,12 +6608,12 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			
 			ext_base_config[ ext.id ] = JSON.parse(new_value); // pre-validated, guaranteed to parse
 			
-			Dialog.showProgress( 1.0, "Saving Configuration..." );
+			Dialog.showProgress( 1.0, "save_configuration" );
 			
 			app.api.post( 'app/admin_update_config', { extensions: ext_base_config }, function(resp) {
 				app.cacheBust = hires_time_now();
 				Dialog.hideProgress();
-				app.showMessage('success', "Your changes were saved successfully.");
+				app.showMessage('success', "changes_saved");
 			});
 		}; // finish
 		
@@ -6894,10 +6631,10 @@ Page.PageUtils = class PageUtils extends Page.Base {
 			if (!ext_config) ext_config = {};
 			
 			self.editCodeAuto({
-				title: `${meta.title} Configuration`, 
+				title: substitute(config.ui.titles.extension_configuration, { title: meta.title }),
 				code: JSON.stringify(ext_config, null, "\t"),
 				format: 'json',
-				button: ['floppy', 'Save Changes'],
+				button: ['floppy', config.ui.buttons.save_changes],
 				callback: finish
 			});
 		} );

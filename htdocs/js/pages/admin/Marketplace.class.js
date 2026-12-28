@@ -47,8 +47,8 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 		if (!args.offset) args.offset = 0;
 		if (!args.limit) args.limit = 1000;
 		
-		app.setWindowTitle('Marketplace');
-		app.setHeaderTitle( '<i class="mdi mdi-cart-variant">&nbsp;</i>Marketplace' );
+		app.setWindowTitle('marketplace');
+		app.setHeaderTitle('marketplace');
 		
 		var html = '';
 		html += '<div class="box" style="border:none;">';
@@ -57,7 +57,11 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 			// search box
 			html += '<div class="search_box" role="search">';
 				html += '<i class="mdi mdi-magnify" onClick="$(\'#fe_s_query\').focus()">&nbsp;</i>';
-				html += '<input type="text" id="fe_s_query" maxlength="128" placeholder="Enter keywords..." value="' + escape_text_field_value(args.query || '') + '">';
+				html += this.getFormText({
+					id: 'fe_s_query',
+					maxlength: 128,
+					value: args.query || ''
+				});
 			html += '</div>';
 			
 			// options
@@ -66,20 +70,14 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 				// type
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-palette-swatch-outline">&nbsp;</i>Product Type:',
+						id: 'd_s_type',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_type',
-							title: 'Select Type',
-							options: [['', 'Any Type']].concat( this.fields.types.map( function(type) {
+							options: [['', config.ui.menu_bits.any_type]].concat( this.fields.types.map( function(type) {
 								var def = config.ui.data_types[type];
-								if (def) return { id: type, title: toTitleCase(type), icon: def.icon };
+								if (def) return { id: type, title: self.getProductTypeTitle(type), icon: def.icon };
 								else return type;
-							} ) ).concat( [
-								{ id: 'p_action', title: 'Action Plugins', icon: 'gesture-tap', group: "Plugin Types" },
-								{ id: 'p_event', title: 'Event Plugins', icon: 'calendar-clock' },
-								{ id: 'p_monitor', title: 'Monitor Plugins', icon: 'console' },
-								{ id: 'p_scheduler', title: 'Trigger Plugins', icon: 'rocket-launch-outline' }
-							] ),
+							} ), config.ui.menus.marketplace_plugin_types ),
 							value: args.plugin_type ? `p_${args.plugin_type}` : (args.type || ''),
 							'data-shrinkwrap': 1
 						})
@@ -89,11 +87,9 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 				// tags
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-tag-multiple-outline">&nbsp;</i>Tags:',
+						id: 'd_s_tags',
 						content: this.getFormMenuMulti({
 							id: 'fe_s_tags',
-							title: 'Select Tags',
-							placeholder: 'Any Tags',
 							options: this.fields.tags.map( function(tag) {
 								return { id: crammify(tag), title: tag, icon: 'tag-outline' };
 							} ),
@@ -106,11 +102,9 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 				// requirements
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-disc-player">&nbsp;</i>Requirements:',
+						id: 'd_s_reqs',
 						content: this.getFormMenuMulti({
 							id: 'fe_s_reqs',
-							title: 'Select Requirements',
-							placeholder: 'Any Requirements',
 							options: this.fields.requires.map( function(req) {
 								return { id: crammify(req), title: req, icon: 'floppy' };
 							} ),
@@ -123,11 +117,10 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 				// author
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-account">&nbsp;</i>Author:',
+						id: 'd_s_author',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_author',
-							title: 'Select Author',
-							options: [['', 'Any Author']].concat( this.fields.authors.map( function(author) {
+							options: [['', config.ui.menu_bits.any_author]].concat( this.fields.authors.map( function(author) {
 								return { id: crammify(author), title: author, icon: 'account' };
 							} ) ),
 							value: args.author || '',
@@ -139,15 +132,9 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 				// status
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-check-circle-outline">&nbsp;</i>Status:',
+						id: 'd_s_status',
 						content: this.getFormMenuSingle({
 							id: 'fe_s_status',
-							title: 'Select Status',
-							options: [
-								{ "id": "", "title": "Any Status", "icon": "" },
-								{ "id": "installed", "title": "Installed", "icon": "check-circle" },
-								{ "id": "not", "title": "Not Installed", "icon": "cancel" }
-							],
 							value: args.status || '',
 							'data-shrinkwrap': 1
 						})
@@ -158,9 +145,9 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons" style="padding:0">';
-			html += '<div id="btn_search_opts" class="button phone_collapse" onClick="$P().toggleSearchOpts()"><i>&nbsp;</i><span>Options<span></div>';
-			html += '<div id="btn_s_reset" class="button phone_collapse" style="display:none" onClick="$P().resetFilters()"><i class="mdi mdi-undo-variant">&nbsp;</i>Reset</div>';
-			html += '<div class="button primary" onClick="$P().navSearch(true)"><i class="mdi mdi-magnify">&nbsp;</i>Search</div>';
+			html += '<div id="btn_search_opts" class="button phone_collapse" onClick="$P().toggleSearchOpts()"><i>&nbsp;</i><span>' + config.ui.buttons.options + '</span></div>';
+			html += '<div id="btn_s_reset" class="button phone_collapse" style="display:none" onClick="$P().resetFilters()"><i class="mdi mdi-undo-variant">&nbsp;</i>' + config.ui.buttons.reset + '</div>';
+			html += '<div class="button primary" onClick="$P().navSearch(true)"><i class="mdi mdi-magnify">&nbsp;</i>' + config.ui.buttons.search + '</div>';
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box_content
@@ -290,18 +277,17 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 		
 		var table_opts = {
 			id: 't_marketplace',
-			item_name: 'product',
+			// Keep the responsive grid styles when the item name is translated.
+			class: 'data_grid product_grid',
 			sort_by: 'title',
 			sort_dir: 1,
-			filter: '',
-			column_ids: ['title', 'author', 'license', 'type', 'modified_sort', 'status_sort' ],
-			column_labels: ['Title', 'Author', 'License', 'Type', 'Modified', 'Status']
+			filter: ''
 		};
 		
 		html += '<div class="box">';
 		
 		html += '<div class="box_title">';
-			html += this.getSearchArgs() ? 'Search Results' : 'All Products';
+			html += this.getSearchArgs() ? config.ui.titles.search_results : config.ui.titles.all_products;
 			html += '<div class="clear"></div>';
 		html += '</div>';
 		
@@ -356,13 +342,21 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 		} );
 	}
 	
+	getProductTypeTitle(type) {
+		return config.ui.pages.Marketplace.product_type_titles[type] || toTitleCase(type);
+	}
+	
 	getNiceProductType(product) {
-		// { id: type, title: toTitleCase(type), icon: def.icon };
-		if (product.plugin_type) return this.getNicePluginType(product.plugin_type);
+		// Use the same plugin type icons as the search menu.
+		var plugin_type = product.plugin_type && find_object(config.ui.menus.marketplace_plugin_types, { id: 'p_' + product.plugin_type });
+		if (plugin_type) {
+			var title = config.ui.pages.Marketplace.plugin_type_titles[product.plugin_type];
+			return `<span class="nowrap"><i class="mdi mdi-${plugin_type.icon}"></i><span>${title}</span></span>`;
+		}
 		
 		var def = config.ui.data_types[product.type];
-		if (def) return `<i class="mdi mdi-${def.icon}">&nbsp;</i>` + toTitleCase(product.type);
-		else return type;
+		if (def) return `<i class="mdi mdi-${def.icon}">&nbsp;</i>` + this.getProductTypeTitle(product.type);
+		return encode_entities(product.type);
 	}
 	
 	getNiceProductAuthor(author) {
@@ -387,7 +381,7 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 	}
 	
 	getNiceProductRequires(reqs) {
-		return reqs.map( req => this.getNiceProductReq(req) ).join(', ') || '(None)';
+		return reqs.map( req => this.getNiceProductReq(req) ).join(', ') || config.ui.pages.Marketplace.no_requirements;
 	}
 	
 	doViewProduct(elem) {
@@ -418,15 +412,19 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 		var text = resp.text;
 		var type_def = config.ui.data_types[ product.type ];
 		var installed = this.installed = this.findInstalledProduct(product);
+		var ui = config.ui.pages.Marketplace;
 		var html = '';
 		
 		app.setWindowTitle( product.title );
 		app.setHeaderNav([
-			{ icon: 'cart-variant', loc: '#Marketplace?sub=search', title: 'Marketplace' },
+			'marketplace',
 			{ icon: (installed && installed.icon) ? installed.icon : type_def.icon, title: product.title }
 		]);
 		
-		var install_btn_text = installed ? `Upgrade...` : `Install ${ucfirst(product.type)}...`;
+		var type_args = { type: this.getProductTypeTitle(product.type) };
+		var install_btn_text = installed ? config.ui.buttons.upgrade : substitute(config.ui.buttons.install_product, type_args);
+		var install_tooltip = installed ? config.ui.tooltips.upgrade : substitute(config.ui.tooltips.install_product, type_args);
+		var report_tooltip = substitute(config.ui.tooltips.report_product, type_args);
 		var install_btn_icon = installed ? 'package-up' : 'package-down';
 		var install_btn_class = 'default';
 		var show_vault = false;
@@ -449,19 +447,19 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 				
 				if (installed) {
 					if (full_install_btn) {
-						html += '<div class="button right ' + install_btn_class + '" title="' + install_btn_text + '" onClick="$P().do_install_select_version()"><i class="mdi mdi-package-up">&nbsp;</i><span>' + install_btn_text + '</span></div>';
+						html += '<div class="button right ' + install_btn_class + '" title="' + encode_attrib_entities(install_tooltip) + '" onClick="$P().do_install_select_version()"><i class="mdi mdi-package-up">&nbsp;</i><span>' + install_btn_text + '</span></div>';
 					}
 					else {
-						html += '<div class="button right icon ' + install_btn_class + '" title="' + install_btn_text + '" onClick="$P().do_install_select_version()"><i class="mdi mdi-package-up"></i></div>';
+						html += '<div class="button right icon ' + install_btn_class + '" title="' + encode_attrib_entities(install_tooltip) + '" onClick="$P().do_install_select_version()"><i class="mdi mdi-package-up"></i></div>';
 					}
 					
-					if (is_plugin) html += '<div class="button right secondary icon" title="Edit Plugin..." onClick="$P().do_edit()"><i class="mdi mdi-file-edit-outline"></i></div>';
-					if (show_vault) html += '<div class="button right secondary icon" title="Secret Vault..." onClick="$P().go_vault()"><i class="mdi mdi-shield-lock-outline"></i></div>';
+					if (is_plugin) html += '<div class="button right secondary icon" title="' + encode_attrib_entities(config.ui.tooltips.edit_plugin) + '" onClick="$P().do_edit()"><i class="mdi mdi-file-edit-outline"></i></div>';
+					if (show_vault) html += '<div class="button right secondary icon" title="' + encode_attrib_entities(config.ui.tooltips.secret_vault) + '" onClick="$P().go_vault()"><i class="mdi mdi-shield-lock-outline"></i></div>';
 				}
 				else {
-					html += '<div class="button ' + install_btn_class + ' right phone_collapse" title="' + install_btn_text + '" onClick="$P().do_install_select_version()"><i class="mdi mdi-' + install_btn_icon + '">&nbsp;</i><span>' + install_btn_text + '</span></div>';
+					html += '<div class="button ' + install_btn_class + ' right phone_collapse" title="' + encode_attrib_entities(install_tooltip) + '" onClick="$P().do_install_select_version()"><i class="mdi mdi-' + install_btn_icon + '">&nbsp;</i><span>' + install_btn_text + '</span></div>';
 				}
-				html += '<div class="button right danger icon" title="Report ' + ucfirst(product.type) + '..." onClick="$P().doReport()"><i class="mdi mdi-alert-octagon-outline"></i></div>';
+				html += '<div class="button right danger icon" title="' + encode_attrib_entities(report_tooltip) + '" onClick="$P().doReport()"><i class="mdi mdi-alert-octagon-outline"></i></div>';
 				html += '<div class="clear"></div>';
 			html += '</div>'; // title
 			
@@ -470,49 +468,49 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 					
 					// author
 					html += '<div>';
-						html += '<div class="info_label">Author</div>';
+						html += '<div class="info_label">' + ui.product_labels.author + '</div>';
 						html += '<div class="info_value">' + this.getNiceProductAuthor(product.author) + '</div>';
 					html += '</div>';
 					
 					// type
 					html += '<div>';
-						html += '<div class="info_label">Type</div>';
+						html += '<div class="info_label">' + ui.product_labels.type + '</div>';
 						html += '<div class="info_value">' + this.getNiceProductType(product) + '</div>';
 					html += '</div>';
 					
 					// status (installed / not)
 					html += '<div>';
-						html += '<div class="info_label">Status</div>';
+						html += '<div class="info_label">' + ui.product_labels.status + '</div>';
 						html += '<div class="info_value">' + this.getNiceInstalledStatus(product, installed) + '</div>';
 					html += '</div>';
 					
 					// installed version
 					html += '<div>';
-						html += '<div class="info_label">Version</div>';
-						html += '<div class="info_value">' + (installed ? this.getNiceProductVersion(installed.marketplace.version) : 'n/a') + '</div>';
+						html += '<div class="info_label">' + ui.product_labels.version + '</div>';
+						html += '<div class="info_value">' + (installed ? this.getNiceProductVersion(installed.marketplace.version) : config.ui.labels.not_available) + '</div>';
 					html += '</div>';
 					
 					// license
 					html += '<div>';
-						html += '<div class="info_label">License</div>';
+						html += '<div class="info_label">' + ui.product_labels.license + '</div>';
 						html += '<div class="info_value">' + this.getNiceProductLicense(product.license) + '</div>';
 					html += '</div>';
 					
 					// requires
 					html += '<div>';
-						html += '<div class="info_label">Requirements</div>';
+						html += '<div class="info_label">' + ui.product_labels.requirements + '</div>';
 						html += '<div class="info_value">' + this.getNiceProductRequires(product.requires) + '</div>';
 					html += '</div>';
 					
 					// created
 					html += '<div>';
-						html += '<div class="info_label">Created</div>';
+						html += '<div class="info_label">' + ui.product_labels.created + '</div>';
 						html += '<div class="info_value">' + this.getNiceProductDate(product.created) + '</div>';
 					html += '</div>';
 					
 					// modified
 					html += '<div>';
-						html += '<div class="info_label">Modified</div>';
+						html += '<div class="info_label">' + ui.product_labels.modified + '</div>';
 						html += '<div class="info_value">' + this.getNiceProductDate(product.modified) + '</div>';
 					html += '</div>';
 					
@@ -528,9 +526,9 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 			if (!secret) {
 				html += '<div class="box message inline info" onClick="$P().go_vault()">';
 					html += '<div class="message_inner" style="cursor:pointer">';
-						html += `<div style="float:right"><i class="mdi mdi-play">&nbsp;</i>Setup Vault...</div>`;
+						html += `<div style="float:right"><i class="mdi mdi-play">&nbsp;</i>${config.ui.buttons.setup_vault}</div>`;
 						html += '<i class="mdi mdi-shield-lock-outline">&nbsp;&nbsp;&nbsp;</i>';
-						html += encode_entities( `Click here to create a secret vault for the Plugin.` );
+						html += ui.setup_vault;
 					html += '</div>';
 				html += '</div>';
 			}
@@ -540,7 +538,7 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 		html += '<div class="box">';
 		
 		html += '<div class="box_content">';
-		html += '<div class="button secondary right mobile_hide tablet_hide" onClick="$P().doVisitRepo()"><i class="mdi mdi-open-in-new">&nbsp;</i>Visit Repo...</div>';
+		html += '<div class="button secondary right mobile_hide tablet_hide" onClick="$P().doVisitRepo()"><i class="mdi mdi-open-in-new">&nbsp;</i>' + config.ui.buttons.visit_repo + '</div>';
 		html += '<div class="markdown-body doc-body" style="margin-top:0px; margin-bottom:15px;">';
 		
 		html += marked.parse(text, config.ui.marked_config);
@@ -551,15 +549,15 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 		if (installed) {
 			// buttons at bottom
 			html += '<div class="box_buttons">';
-				html += `<div class="box_buttons_badge_left mobile_hide" style="color:var(--green)"><i class="mdi mdi-check-circle-outline"></i>Installed</div>`;
+				html += `<div class="box_buttons_badge_left mobile_hide" style="color:var(--green)"><i class="mdi mdi-check-circle-outline"></i>${ui.status.installed}</div>`;
 				if (is_ext) {
-					html += `<div class="button secondary mobile_collapse" data-id="${installed.id}" onClick="$P().configureExtension(this)"><i class="mdi mdi-code-json">&nbsp;</i><span>Configure...</span></div>`;
+					html += `<div class="button secondary mobile_collapse" data-id="${installed.id}" onClick="$P().configureExtension(this)"><i class="mdi mdi-code-json">&nbsp;</i><span>${config.ui.buttons.configure}</span></div>`;
 				}
-				html += '<div class="button danger mobile_collapse" onClick="$P().do_delete_product()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>Uninstall...</span></div>';
+				html += '<div class="button danger mobile_collapse" onClick="$P().do_delete_product()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>' + config.ui.buttons.uninstall + '</span></div>';
 				if (is_plugin) {
-					html += '<div class="button secondary mobile_collapse" onClick="$P().do_clone_plugin()"><i class="mdi mdi-content-copy">&nbsp;</i><span>Clone...</span></div>';
-					html += '<div class="button secondary mobile_collapse" onClick="$P().do_test_plugin()"><i class="mdi mdi-test-tube">&nbsp;</i><span>Test...</span></div>';
-					html += '<div class="button secondary mobile_collapse" onClick="$P().go_plugin_history()"><i class="mdi mdi-history">&nbsp;</i><span>History...</span></div>';
+					html += '<div class="button secondary mobile_collapse" onClick="$P().do_clone_plugin()"><i class="mdi mdi-content-copy">&nbsp;</i><span>' + config.ui.buttons.clone + '</span></div>';
+					html += '<div class="button secondary mobile_collapse" onClick="$P().do_test_plugin()"><i class="mdi mdi-test-tube">&nbsp;</i><span>' + config.ui.buttons.test + '</span></div>';
+					html += '<div class="button secondary mobile_collapse" onClick="$P().go_plugin_history()"><i class="mdi mdi-history">&nbsp;</i><span>' + config.ui.buttons.history + '</span></div>';
 				}
 			html += '</div>'; // box_buttons
 		}
@@ -592,14 +590,16 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 		var product = this.product;
 		var installed = this.installed;
 		
-		Dialog.confirmDanger( 'Remove Extension', "Are you sure you want to <b>permanently remove</b> the extension &ldquo;" + product.title + "&rdquo;?  Note that the xyOps service on the primary conductor will be <b>restarted</b> after the removal is complete.", ['trash-can', 'Remove'], function(result) {
+		var title_args = { title: encode_entities(product.title) };
+		var message = substitute(config.ui.pages.Marketplace.remove_extension, title_args);
+		Dialog.confirmDanger( 'remove_extension', message, ['trash-can', config.ui.buttons.remove], function(result) {
 			if (!result) return;
-			Dialog.showProgress( 1.0, "Removing Extension..." );
+			Dialog.showProgress( 1.0, 'remove_extension' );
 			
 			app.api.post( 'app/delete_extension', { id: product.id, restart: true }, function(resp) {
 				app.cacheBust = hires_time_now();
 				Dialog.hideProgress();
-				app.showMessage('success', "The extension &ldquo;" + product.title + "&rdquo; is being removed in the background.");
+				app.showMessage('success', substitute(config.ui.messages.marketplace_extension_removed, title_args));
 			}); // api.post
 		} ); // Dialog.confirmDanger
 	}
@@ -631,7 +631,7 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 			// create new vault draft
 			var env = installed.env || product.env;
 			$P('Secrets').draft = {
-				title: installed.title + ' Credentials',
+				title: substitute(config.ui.titles.plugin_credentials, { title: installed.title }),
 				fields: Object.keys(env).map( function(key) { return { name: key, value: '' + env[key] }; } ),
 				names: Object.keys(env),
 				plugins: [ installed.id ]
@@ -695,13 +695,11 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 		// future-proofing, default to github for v1
 		var repo_base_url = this.product.repo_url || `https://github.com/${this.product.id}`;
 		
+		var report = config.ui.pages.Marketplace.report;
+		var args = { title: this.product.title, id: this.product.id, url: repo_base_url };
 		var url = "https://github.com/pixlcore/xyops-marketplace/issues/new" + compose_query_string({
-			title: `Report Product: ${this.product.title} (${this.product.id})`,
-			body: `I'd like to report the following marketplace product:\n\n` + 
-				`- **Name**: ${this.product.title}\n` + 
-				`- **ID**: \`${this.product.id}\`\n` + 
-				`- **Repo**: ${repo_base_url}\n\n` + 
-				`### Reason for Reporting:\n\n`
+			title: substitute(report.title, args),
+			body: substitute(report.body, args)
 		});
 		
 		window.open(url);
@@ -721,23 +719,20 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 	}
 	
 	getNiceInstalledStatusText(product, installed) {
-		// up to date, outdated, not installed
-		if (installed) {
-			// check version
-			if (installed.marketplace.version == product.versions[0]) return 'Up to Date';
-			else return 'Outdated';
-		}
-		else return 'Not Installed';
+		// Text for sorting and display share the same status labels.
+		var status = config.ui.pages.Marketplace.status;
+		if (!installed) return status.not_installed;
+		return (installed.marketplace.version == product.versions[0]) ? status.up_to_date : status.outdated;
 	}
 	
 	getNiceInstalledStatus(product, installed) {
 		// up to date, outdated, not installed
+		var text = this.getNiceInstalledStatusText(product, installed);
 		if (installed) {
-			// check version
-			if (installed.marketplace.version == product.versions[0]) return '<span style="color:var(--green); font-weight:bold;"><i class="mdi mdi-check-circle-outline">&nbsp;</i>Up to Date</span>';
-			else return '<span style="color:var(--red); font-weight:bold;"><i class="mdi mdi-alert-rhombus">&nbsp;</i>Outdated</span>';
+			if (installed.marketplace.version == product.versions[0]) return '<span style="color:var(--green); font-weight:bold;"><i class="mdi mdi-check-circle-outline">&nbsp;</i>' + text + '</span>';
+			else return '<span style="color:var(--red); font-weight:bold;"><i class="mdi mdi-alert-rhombus">&nbsp;</i>' + text + '</span>';
 		}
-		else return '<span style="color:var(--gray)"><i class="mdi mdi-cancel">&nbsp;</i>Not Installed</span>';
+		else return '<span style="color:var(--gray)"><i class="mdi mdi-cancel">&nbsp;</i>' + text + '</span>';
 	}
 	
 	do_clone_plugin() {
@@ -762,10 +757,10 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 		}
 		
 		var item = find_object( items, { id: installed.id } );
-		if (!item) return app.doError(`Cannot find ${type_def.name} to clone: ${installed.id}`);
+		if (!item) return app.doError('marketplace_clone_not_found', { type: type_def.name, id: encode_entities(installed.id) });
 		
 		var clone = deep_copy_object(item);
-		clone.title = "Copy of " + clone.title;
+		clone.title = substitute(config.ui.titles.copy_of, { title: clone.title });
 		delete clone.id;
 		delete clone.created;
 		delete clone.modified;
@@ -791,7 +786,8 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 	getProductReleaseNotes(version, releases) {
 		// Plugins without GitHub Releases get one simple placeholder, without
 		// version headings, dividers or an incomplete-history notice.
-		if (!releases.length) return '(No release notes provided.)';
+		var ui = config.ui.pages.Marketplace;
+		if (!releases.length) return ui.no_release_notes;
 		
 		// Use the catalog's newest-first order, as tags need not follow semver
 		// and GitHub's release order may differ from the Marketplace listing.
@@ -820,7 +816,7 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 			// Markdown cannot swallow the heading or content of another release.
 			html += '<section class="mkt_release"><h3>' + encode_entities(heading) + '</h3>';
 			html += '<div class="markdown-body">';
-			html += (release && release.body && release.body.trim()) ? renderMarkdownText(release.body) : '(No release notes provided.)';
+			html += (release && release.body && release.body.trim()) ? renderMarkdownText(release.body) : ui.no_release_notes;
 			html += '</div></section>';
 		} );
 		
@@ -828,10 +824,9 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 		// have had a GitHub Release.  Don't imply that this history is complete.
 		if (incomplete) {
 			var url = 'https://github.com/' + this.product.id + '/releases';
-			var notice = ((current_idx < 0) && this.installed) ?
-				'The installed version is not in the Marketplace version list. Only the selected release is shown.' :
-				'Some release notes are unavailable in the fetched history.';
-			html = '<p>' + notice + ' <a href="' + escape_text_field_value(url) + '" target="_blank" rel="noopener">View release history on GitHub</a>.</p>' + html;
+			var notice = ((current_idx < 0) && this.installed) ? ui.release_installed_version_missing : ui.release_history_incomplete;
+			var link = '<a href="' + escape_text_field_value(url) + '" target="_blank" rel="noopener">' + config.ui.links.view_release_history + '</a>';
+			html = '<p>' + substitute(notice, { link }) + '</p>' + html;
 		}
 		
 		return html;
@@ -843,28 +838,28 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 		var html = '';
 		var product = this.product;
 		var installed = this.installed;
-		var thing = ucfirst(product.type);
+		var ui = config.ui.pages.Marketplace;
 		
 		var type_def = config.ui.data_types[ product.type ];
 		if (!type_def) return null;
 		
-		var title = installed ? `Upgrade ${product.title}` : `Install ${product.title}`;
-		var btn = installed ? ['package-up', 'Upgrade...'] : ['package-down', 'Install...'];
+		var title = substitute(config.ui.titles[installed ? 'upgrade_product' : 'install_product'], { title: encode_entities(product.title) });
+		var btn = installed ? ['package-up', config.ui.buttons.upgrade] : ['package-down', config.ui.buttons.install];
 		
 		html += '<div class="dialog_box_content maximize scroll">';
 		
 		// current
 		html += this.getFormRow({
-			label: 'Current Version:',
-			content: (installed ? this.getNiceProductVersion(installed.marketplace.version) : '<i class="mdi mdi-cancel">&nbsp;</i>Not Installed')
+			id: 'd_mkt_current',
+			content: (installed ? this.getNiceProductVersion(installed.marketplace.version) : '<i class="mdi mdi-cancel">&nbsp;</i>' + ui.status.not_installed)
 		});
 		
 		// version select
 		html += this.getFormRow({
-			label: 'Version to Install:',
+			id: 'd_mkt_version',
 			content: this.getFormMenuSingle({
 				id: 'fe_mkt_version',
-				options: [{ id: '', title: `Latest Stable (${product.versions[0]})`, icon: 'tag-text' }].concat( 
+				options: [{ id: '', title: substitute(config.ui.menu_bits.latest_stable_version, { version: product.versions[0] }), icon: 'tag-text' }].concat( 
 					product.versions.map( function(ver) { return { id: ver, title: ver, icon: 'tag-text-outline' }; } ) 
 				),
 				value: '',
@@ -874,7 +869,7 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 		
 		// release notes
 		html += this.getFormRow({
-			label: 'Release Notes:',
+			id: 'd_mkt_notes',
 			content: '<div id="d_mkt_rel_notes" class="markdown-body">...</div>'
 		});
 		
@@ -885,7 +880,7 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 			
 			var ver = $('#fe_mkt_version').val() || product.versions[0];
 			
-			Dialog.showProgress( 1.0, "Preparing installation..." );
+			Dialog.showProgress( 1.0, 'prepare_installation' );
 			
 			// fetch version data and switch to second dialog
 			app.api.get( 'app/marketplace', { id: product.id, version: ver, data: 1 }, function(resp) {
@@ -931,26 +926,26 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 		var self = this;
 		var product = this.product;
 		var installed = this.installed;
-		var thing = ucfirst(product.type);
+		var ui = config.ui.pages.Marketplace;
 		var ver = resp.version;
 		var json = resp.data;
 		
 		if (!json.version || (json.version !== '1.0') || !json.type || (json.type !== 'xypdf') || !json.items || !json.items[0]) {
-			return app.doError("Unknown Format: Marketplace file is not an xyOps Portable Data Object.");
+			return app.doError('marketplace_unknown_format');
 		}
 		if (json.xyops && (get_int_version(json.xyops) > get_int_version(app.version))) {
-			return app.doError(`Unsupported Version: This marketplace product requires xyOps v${json.xyops} or higher.`);
+			return app.doError('marketplace_unsupported_version', { version: encode_entities(json.xyops) });
 		}
 		
 		// prompt user to confirm importing a single item
 		var item = json.items[0];
 		
 		var opts = config.ui.data_types[ item.type ];
-		if (!opts) return app.doError("Unknown Data Type: " + item.type);
+		if (!opts) return app.doError('marketplace_unknown_type', { type: encode_entities(item.type) });
 		
 		// security note: this check is only for client-side UX -- API access is checked on the server as well
 		// but it's better to bail out here vs. get into a "partial success" situation.
-		if (!app.hasPrivilege( 'create_' + opts.list )) return app.doError(`You do not have the necessary privileges required to install this ${product.type}.`);
+		if (!app.hasPrivilege( 'create_' + opts.list )) return app.doError('marketplace_install_privilege', { type: opts.name });
 		
 		var all_objs = app[ opts.list ];
 		
@@ -971,24 +966,25 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 		var pruned_new_obj = { ...obj };
 		if (product.type == 'plugin') delete pruned_new_obj.script;
 		
-		var title = `Confirm ${thing} Installation`;
+		var type_args = { type: this.getProductTypeTitle(product.type) };
+		var product_args = { title: encode_entities(product.title), version: encode_entities(ver) };
+		var title = substitute(config.ui.titles.confirm_product_installation, type_args);
 		var do_replace = false;
-		var prefix = opts.name.match(/^[aeiou]/i) ? 'an' : 'a';
 		
 		var md = '';
-		md += `You are about to install **${product.title} ${ver}** from the xyOps Marketplace.  Please confirm the data is what you expect:` + "\n";
+		md += substitute(config.ui.intros.install_marketplace_product, product_args) + "\n";
 		
 		var old_obj = find_object(all_objs, { id: obj.id });
 		if (old_obj) {
 			do_replace = true;
-			md += "\n" + `> [!WARNING]\n> This ${opts.name} already exists in your xyOps database.  If you proceed, it will be **replaced** with the selected version.` + "\n";
+			md += "\n> [!WARNING]\n> " + substitute(ui.install.replace_warning, { type: opts.name }) + "\n";
 			
 			if (product.type == 'plugin') {
 				var deps = this.get_plugin_dependants(old_obj);
 				if (deps) {
-					md += `\nPlease be advised that the following resources depend on this plugin:\n`;
+					md += "\n" + ui.install.dependants_intro + "\n";
 					md += this.get_plugin_deps_markdown(deps);
-					md += `\nIf you proceed, these items may require updating, particularly if any of the Plugin parameters changed.\n`;
+					md += "\n" + ui.install.dependants_warning + "\n";
 				}
 			}
 			
@@ -999,31 +995,32 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 			delete pruned_old_obj.sort_order;
 			if (product.type == 'plugin') delete pruned_old_obj.script;
 			
-			var diff_html = this.getDiffHTML( pruned_old_obj, pruned_new_obj ) || '(No changes)';
-			md += `\n### ${thing} JSON Diff:\n\n`;
+			var diff_html = this.getDiffHTML( pruned_old_obj, pruned_new_obj ) || ui.install.no_changes;
+			md += "\n### " + substitute(ui.install.json_diff, type_args) + "\n\n";
 			md += '<div class="diff_content">' + diff_html + '</div>' + "\n";
 			
 			if ((product.type == 'plugin') && old_obj.script && obj.script) {
-				var diff_html = this.getDiffHTML( old_obj.script, obj.script ) || '(No changes)';
-				md += `\n### ${thing} Script Diff:\n\n`;
+				var diff_html = this.getDiffHTML( old_obj.script, obj.script ) || ui.install.no_changes;
+				md += "\n### " + substitute(ui.install.script_diff, type_args) + "\n\n";
 				md += '<div class="diff_content">' + diff_html + '</div>' + "\n";
 			}
 		} // do_replace
 		
-		md += `\n### ${thing} JSON:\n`;
+		md += "\n### " + substitute(ui.install.json, type_args) + "\n";
 		md += "\n```json\n" + JSON.stringify(pruned_new_obj, null, "\t") + "\n```\n";
 		
 		if ((product.type == 'plugin') && obj.command && obj.script) {
-			md += `\n### ${thing} Script:\n`;
+			md += "\n### " + substitute(ui.install.script, type_args) + "\n";
 			var lang = app.getLangFromBinary(obj.command) || '';
 			md += "\n```" + lang + "\n" + obj.script.trim() + "\n```\n";
 		}
 		else if (product.type == 'extension') {
 			var repo_base_url = this.product.repo_url || `https://github.com/${this.product.id}`;
-			md += `\n### Extension Warning\n`;
-			md += `\nSystem extensions run inside the xyOps service and have access to all of your data.`;
-			md += `  Make sure you trust the author (**${product.author}**), and inspect the [extension's source code](${repo_base_url}) thoroughly before installing.\n`;
-			md += `\n*Also note that the xyOps primary conductor will be restarted after installation completes.*\n`;
+			md += "\n### " + ui.install.extension_warning_title + "\n";
+			md += "\n" + substitute(ui.install.extension_warning, {
+				author: encode_entities(product.author),
+				url: repo_base_url
+			}) + "\n";
 			obj.restart = true;
 		}
 		
@@ -1037,8 +1034,8 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 		html += '</div>'; // code_viewer
 		
 		var buttons_html = "";
-		buttons_html += '<div class="button mobile_collapse" onClick="Dialog.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
-		buttons_html += '<div class="button delete" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-cloud-download-outline">&nbsp;</i>Confirm Install</div>';
+		buttons_html += '<div class="button mobile_collapse" onClick="Dialog.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>' + config.ui.buttons.cancel + '</span></div>';
+		buttons_html += '<div class="button delete" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-cloud-download-outline">&nbsp;</i>' + config.ui.buttons.confirm_install + '</div>';
 		
 		Dialog.showSimpleDialog('<span class="danger">' + title + '</span>', html, buttons_html);
 		
@@ -1051,17 +1048,17 @@ Page.Marketplace = class Marketplace extends Page.PageUtils {
 			var api_name = do_replace ? 'app/update' : 'app/create';
 			api_name += '_' + item.type;
 			
-			Dialog.showProgress( 1.0, "Installing " + opts.name + "..." );
+			Dialog.showProgress( 1.0, substitute(config.ui.progress.install_product, { type: opts.name }) );
 			
 			app.api.post( api_name, obj, function(resp) {
 				Dialog.hideProgress();
 				app.cacheBust = hires_time_now();
 				
 				if (product.type == 'extension') {
-					app.showMessage('success', `${product.title} ${ver} is being installed in the background.`);
+					app.showMessage('success', substitute(config.ui.messages.marketplace_install_started, product_args));
 				}
 				else {
-					app.showMessage('success', `${product.title} ${ver} was installed successfully.`);
+					app.showMessage('success', substitute(config.ui.messages.marketplace_installed, product_args));
 					self.confettiParty();
 					
 					// create/update entry in app[list] due to race condition with ws broadcast

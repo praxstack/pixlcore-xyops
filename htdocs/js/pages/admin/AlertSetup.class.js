@@ -31,8 +31,9 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 	
 	gosub_list(args) {
 		// show alert list
-		app.setWindowTitle( "Alert Setup" );
-		app.setHeaderTitle( '<i class="mdi mdi-bell-ring-outline">&nbsp;</i>Alert Setup' );
+		var nav = config.ui.nav.alert_setup;
+		app.setWindowTitle( nav.title );
+		app.setHeaderTitle( `<i class="mdi mdi-${nav.icon}">&nbsp;</i>${nav.title}` );
 		
 		// this.loading();
 		// app.api.post( 'app/get_alerts', copy_object(args), this.receive_alerts.bind(this) );
@@ -53,26 +54,24 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 		if (!resp.rows) resp.rows = [];
 		this.alerts = resp.rows;
 		
-		// NOTE: Don't change these columns without also changing the responsive css column collapse rules in style.css
-		var cols = ['<i class="mdi mdi-checkbox-marked-outline"></i>', 'Alert Title', 'Alert ID', 'Groups', 'Author', 'Created', 'Actions'];
-		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'Alert Definitions';
+			html += config.ui.titles.alert_definitions;
 		html += '</div>';
 		html += '<div class="box_content table">';
 		
+		// Column order must match the collapse rules for .alert_grid in responsive.css.
 		var grid_opts = {
+			id: 't_ea_alerts',
 			rows: this.alerts,
-			cols: cols,
-			data_type: 'alert',
-			grid_template_columns: 'min-content' + ' auto'.repeat( cols.length - 1 )
+			class: 'data_grid alert_grid',
+			grid_template_columns: 'min-content auto auto auto auto auto auto'
 		};
 		
 		html += this.getBasicGrid( grid_opts, function(item, idx) {
 			var actions = [];
-			if (app.hasPrivilege('edit_alerts')) actions.push( '<button class="link" onClick="$P().edit_alert('+idx+')"><b>Edit</b></button>' );
-			if (app.hasPrivilege('delete_alerts')) actions.push( '<button class="link danger" onClick="$P().delete_alert('+idx+')"><b>Delete</b></button>' );
+			if (app.hasPrivilege('edit_alerts')) actions.push( `<button class="link" onClick="$P().edit_alert(${idx})"><b>${config.ui.links.edit}</b></button>` );
+			if (app.hasPrivilege('delete_alerts')) actions.push( `<button class="link danger" onClick="$P().delete_alert(${idx})"><b>${config.ui.links.delete}</b></button>` );
 			
 			var tds = [
 				'<div class="td_drag_handle" style="cursor:default">' + self.getFormCheckbox({
@@ -81,7 +80,7 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 				}) + '</div>',
 				'<b>' + self.getNiceAlert(item, app.hasPrivilege('edit_alerts')) + '</b>',
 				'<span class="mono">' + item.id + '</span>',
-				self.getNiceGroupList(item.groups, '(All)'),
+				self.getNiceGroupList(item.groups, config.ui.menu_bits.generic_all),
 				self.getNiceUser(item.username, app.isAdmin()),
 				'<span title="'+self.getNiceDateTimeText(item.created)+'">'+self.getNiceDate(item.created)+'</span>',
 				actions.join(' | ')
@@ -94,9 +93,9 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 		html += '</div>'; // box_content
 		
 		html += '<div class="box_buttons">';
-			if (app.hasAnyPrivilege('create_alerts', 'edit_alerts')) html += '<div class="button phone_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>Import File...</span></div>';
-			html += '<div class="button secondary phone_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>Revision History...</span></div>';
-			if (app.hasPrivilege('create_alerts')) html += '<div class="button default" id="btn_new" onClick="$P().do_new_from_list()"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>New Alert...</span></div>';
+			if (app.hasAnyPrivilege('create_alerts', 'edit_alerts')) html += `<div class="button phone_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>${config.ui.buttons.import_file}</span></div>`;
+			html += `<div class="button secondary phone_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>${config.ui.buttons.revision_history}</span></div>`;
+			if (app.hasPrivilege('create_alerts')) html += `<div class="button default" id="btn_new" onClick="$P().do_new_from_list()"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>${config.ui.buttons.new_alert}</span></div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -113,7 +112,7 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 		
 		if (config.alt_to_toggle && !app.lastClick.altKey) {
 			$(elem).prop('checked', !$(elem).is(':checked'));
-			return app.showMessage('warning', "Accidental Click Protection: Please hold the Alt/Opt key to toggle this checkbox.", 8);
+			return app.showMessage('warning', config.ui.messages.alt_to_toggle, 8);
 		}
 		
 		item.enabled = !!$(elem).is(':checked');
@@ -149,20 +148,17 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 	
 	gosub_history(args) {
 		// show revision history sub-page
-		app.setHeaderNav([
-			{ icon: 'bell-ring-outline', loc: '#AlertSetup?sub=list', title: 'Alert Setup' },
-			{ icon: 'history', title: "Revision History" }
-		]);
-		app.setWindowTitle( "Alert Revision History" );
+		app.setHeaderNav([ 'alert_setup', 'alert_revision_history' ]);
+		app.setWindowTitle( config.ui.titles.alert_revision_history );
 		
 		this.goRevisionHistory({
 			activityType: 'alerts',
 			itemKey: 'alert',
 			editPageID: 'AlertSetup',
 			itemMenu: {
-				label: '<i class="icon mdi mdi-bell-ring-outline">&nbsp;</i>Alert:',
-				title: 'Select Alert',
-				options: [['', 'Any Alert']].concat( app.alerts ),
+				label: '<i class="icon mdi mdi-bell-ring-outline">&nbsp;</i>' + config.ui.labels.alert_filter,
+				title: config.ui.menu_bits.select_alert,
+				options: [['', config.ui.menu_bits.any_alert]].concat( app.alerts ),
 				default_icon: 'bell-ring-outline'
 			}
 		});
@@ -171,24 +167,22 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 	gosub_new(args) {
 		// create new alert
 		var html = '';
-		app.setWindowTitle( "New Alert Definition" );
+		var title = config.ui.nav.new_alert_definition.title;
+		app.setWindowTitle( title );
 		
-		app.setHeaderNav([
-			{ icon: 'bell-ring-outline', loc: '#AlertSetup?sub=list', title: 'Alert Setup' },
-			{ icon: 'bell-plus-outline', title: "New Alert Definition" }
-		]);
+		app.setHeaderNav([ 'alert_setup', 'new_alert_definition' ]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'New Alert Definition';
-			html += '<div class="box_subtitle"><a href="#AlertSetup?sub=list">&laquo; Back to Alert List</a></div>';
+			html += title;
+			html += `<div class="box_subtitle"><a href="#AlertSetup?sub=list">${config.ui.links.back_to_alert_list}</a></div>`;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
 		if (this.clone) {
 			this.alert = this.clone;
 			delete this.clone;
-			app.showMessage('info', "The alert has been cloned as an unsaved draft.", 8);
+			app.showMessage('info', config.ui.messages.alert_clone_draft, 8);
 		}
 		else {
 			this.alert = {
@@ -210,10 +204,10 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button phone_collapse" onClick="$P().cancel_alert_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
-			html += '<div class="button secondary phone_collapse" onClick="$P().do_test_alert()"><i class="mdi mdi-test-tube">&nbsp;</i><span>Test...</span></div>';
-			html += '<div class="button secondary phone_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
-			html += '<div class="button save" id="btn_save" onClick="$P().do_new_alert()"><i class="mdi mdi-floppy">&nbsp;</i><span>Create Alert</span></div>';
+			html += `<div class="button phone_collapse" onClick="$P().cancel_alert_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>${config.ui.buttons.cancel}</span></div>`;
+			html += `<div class="button secondary phone_collapse" onClick="$P().do_test_alert()"><i class="mdi mdi-test-tube">&nbsp;</i><span>${config.ui.buttons.test}</span></div>`;
+			html += `<div class="button secondary phone_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>${config.ui.buttons.export}</span></div>`;
+			html += `<div class="button save" id="btn_save" onClick="$P().do_new_alert()"><i class="mdi mdi-floppy">&nbsp;</i><span>${config.ui.buttons.create_alert}</span></div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -243,7 +237,7 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 		
 		this.alert = alert;
 		
-		Dialog.showProgress( 1.0, "Creating Alert..." );
+		Dialog.showProgress( 1.0, config.ui.progress.create_alert );
 		app.api.post( 'app/create_alert', alert, this.new_alert_finish.bind(this) );
 	}
 	
@@ -255,7 +249,7 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 		
 		$('.button.save').removeClass('primary');
 		Nav.go('#AlertSetup?sub=list');
-		app.showMessage('success', "The new alert was created successfully.");
+		app.showMessage('success', config.ui.messages.alert_created);
 	}
 	
 	gosub_edit(args) {
@@ -272,26 +266,25 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 		if (this.args.rollback && this.rollbackData) {
 			resp.alert = this.rollbackData;
 			delete this.rollbackData;
-			app.showMessage('info', `Revision ${resp.alert.revision} has been loaded as a draft edit.  Click 'Save Changes' to complete the rollback.  Note that a new revision number will be assigned.`);
+			app.showMessage('info', substitute(config.ui.messages.rollback_draft, { revision: resp.alert.revision }) );
 		}
 		
 		this.alert = resp.alert;
 		this.actions = this.alert.actions; // for action editor
 		
-		app.setWindowTitle( "Editing Alert \"" + (this.alert.title) + "\"" );
+		app.setWindowTitle( substitute(config.ui.titles.edit_alert, { title: this.alert.title }) );
 		
 		app.setHeaderNav([
-			{ icon: 'bell-ring-outline', loc: '#AlertSetup?sub=list', title: 'Alert Setup' },
-			{ icon: this.alert.icon || 'bell-outline', title: this.alert.title },
-			// { icon: 'file-edit-outline', title: "Edit Alert" }
+			'alert_setup',
+			{ icon: this.alert.icon || 'bell-outline', title: this.alert.title }
 		]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += '<div class="button icon right secondary" title="Revision History..." onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>';
-			html += '<div class="button icon right secondary sm_hide" title="Alert Invocations..." onClick="$P().go_alert_history()"><i class="mdi mdi-cloud-search-outline"></i></div>';
-			html += 'Edit Alert Details';
-			html += '<div class="box_subtitle"><a href="#AlertSetup?sub=list">&laquo; Back to Alert List</a></div>';
+			html += `<div class="button icon right secondary" title="${encode_attrib_entities(config.ui.tooltips.revision_history)}" onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>`;
+			html += `<div class="button icon right secondary sm_hide" title="${encode_attrib_entities(config.ui.tooltips.alert_invocations)}" onClick="$P().go_alert_history()"><i class="mdi mdi-cloud-search-outline"></i></div>`;
+			html += config.ui.titles.edit_alert_details;
+			html += `<div class="box_subtitle"><a href="#AlertSetup?sub=list">${config.ui.links.back_to_alert_list}</a></div>`;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
@@ -301,13 +294,12 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button cancel mobile_collapse" onClick="$P().cancel_alert_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Close</span></div>';
-			html += '<div class="button danger mobile_collapse" onClick="$P().show_delete_alert_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>Delete...</span></div>';
-			html += '<div class="button secondary mobile_collapse" onClick="$P().do_clone()"><i class="mdi mdi-content-copy">&nbsp;</i><span>Clone...</span></div>';
-			html += '<div class="button secondary mobile_collapse" onClick="$P().do_test_alert()"><i class="mdi mdi-test-tube">&nbsp;</i><span>Test...</span></div>';
-			html += '<div class="button secondary mobile_hide" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
-			// html += '<div class="button secondary mobile_hide" onClick="$P().go_edit_history()"><i class="mdi mdi-history">&nbsp;</i><span>History...</span></div>';
-			html += '<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_alert()"><i class="mdi mdi-floppy">&nbsp;</i><span>Save Changes</span></div>';
+			html += `<div class="button cancel mobile_collapse" onClick="$P().cancel_alert_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>${config.ui.buttons.close}</span></div>`;
+			html += `<div class="button danger mobile_collapse" onClick="$P().show_delete_alert_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>${config.ui.buttons.delete}</span></div>`;
+			html += `<div class="button secondary mobile_collapse" onClick="$P().do_clone()"><i class="mdi mdi-content-copy">&nbsp;</i><span>${config.ui.buttons.clone}</span></div>`;
+			html += `<div class="button secondary mobile_collapse" onClick="$P().do_test_alert()"><i class="mdi mdi-test-tube">&nbsp;</i><span>${config.ui.buttons.test}</span></div>`;
+			html += `<div class="button secondary mobile_hide" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>${config.ui.buttons.export}</span></div>`;
+			html += `<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_alert()"><i class="mdi mdi-floppy">&nbsp;</i><span>${config.ui.buttons.save_changes}</span></div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -335,7 +327,7 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 		if (!alert) return; // error
 		
 		var clone = deep_copy_object(alert);
-		clone.title = "Copy of " + clone.title;
+		clone.title = substitute( config.ui.titles.copy_of, { title: clone.title } );
 		delete clone.id;
 		delete clone.created;
 		delete clone.modified;
@@ -354,7 +346,7 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 		if (!alert) return; // error
 		
 		this.showExportOptions({
-			name: 'alert',
+			name: config.ui.data_types.alert.name,
 			dataType: 'alert',
 			api: this.args.id ? 'update_alert' : 'create_alert',
 			data: alert
@@ -373,7 +365,7 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 		
 		this.alert = alert;
 		
-		Dialog.showProgress( 1.0, "Saving Alert..." );
+		Dialog.showProgress( 1.0, config.ui.progress.save_alert );
 		app.api.post( 'app/update_alert', alert, this.save_alert_finish.bind(this) );
 	}
 	
@@ -385,16 +377,17 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 		
 		// Nav.go( '#AlertSetup?sub=list' );
 		this.triggerSaveComplete();
-		app.showMessage('success', "The alert was saved successfully.");
+		app.showMessage('success', config.ui.messages.alert_saved);
 	}
 	
 	show_delete_alert_dialog() {
 		// show dialog confirming alert delete action
 		var self = this;
+		var message = substitute( config.ui.messages.alert_delete_confirm, { title: encode_entities(this.alert.title) } );
 		
-		Dialog.confirmDanger( 'Delete Alert', "Are you sure you want to <b>permanently delete</b> the alert &ldquo;" + this.alert.title + "&rdquo;?  There is no way to undo this action.", ['trash-can', 'Delete'], function(result) {
+		Dialog.confirmDanger( config.ui.titles.delete_alert, message, ['trash-can', config.ui.buttons.delete_confirm], function(result) {
 			if (result) {
-				Dialog.showProgress( 1.0, "Deleting Alert..." );
+				Dialog.showProgress( 1.0, config.ui.progress.delete_alert );
 				app.api.post( 'app/delete_alert', self.alert, self.delete_alert_finish.bind(self) );
 			}
 		} );
@@ -408,7 +401,7 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 		
 		$('.button.save').removeClass('primary');
 		Nav.go('#AlertSetup?sub=list', 'force');
-		app.showMessage('success', "The alert &ldquo;" + this.alert.title + "&rdquo; was deleted successfully.");
+		app.showMessage('success', substitute(config.ui.messages.alert_deleted, { title: encode_entities(this.alert.title) }) );
 	}
 	
 	get_alert_edit_html() {
@@ -419,7 +412,7 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 		if (alert.id) {
 			// alert id
 			html += this.getFormRow({
-				label: 'Alert ID:',
+				id: 'd_ea_id',
 				content: this.getFormText({
 					id: 'fe_ea_id',
 					class: 'monospace',
@@ -427,67 +420,57 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 					disabled: 'disabled',
 					value: alert.id
 				}),
-				suffix: this.getFormIDCopier(),
-				caption: 'This is a unique ID for the alert, used by the xyOps API.  It cannot be changed.'
+				suffix: this.getFormIDCopier()
 			});
 		}
 		
 		// title
 		html += this.getFormRow({
-			label: 'Alert Title:',
+			id: 'd_ea_title',
 			content: this.getFormText({
 				id: 'fe_ea_title',
 				spellcheck: 'false',
 				autocomplete: 'off',
 				value: alert.title
-			}),
-			caption: 'Enter the title of the alert, for display purposes.'
+			})
 		});
 		
 		// enabled
 		html += this.getFormRow({
-			label: 'Status:',
+			id: 'd_ea_enabled',
 			content: this.getFormCheckbox({
 				id: 'fe_ea_enabled',
-				label: 'Alert Enabled',
 				checked: alert.enabled
-			}),
-			caption: 'Use this checkbox to enable or disable the alert.'
+			})
 		});
 		
 		// icon
 		html += this.getFormRow({
-			label: 'Custom Icon:',
+			id: 'd_ea_icon',
 			content: this.getFormMenuSingle({
 				id: 'fe_ea_icon',
-				title: 'Select icon for alert',
-				placeholder: 'Select icon for alert...',
-				options: [['', '(None)']].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
+				options: [['', config.ui.menu_bits.generic_none]].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
 				value: alert.icon || '',
 				// 'data-shrinkwrap': 1
-			}),
-			caption: 'Optionally choose an icon for the alert.'
+			})
 		});
 		
 		// groups
 		html += this.getFormRow({
-			label: 'Server Groups:',
+			id: 'd_ea_groups',
 			content: this.getFormMenuMulti({
 				id: 'fe_ea_groups',
-				title: 'Select Groups',
-				placeholder: '(All Groups)',
 				options: app.groups,
 				values: alert.groups,
 				default_icon: 'server-network',
 				'data-hold': 1
 				// 'data-shrinkwrap': 1
-			}),
-			caption: 'Select which server group(s) the alert should apply to.'
+			})
 		});
 		
 		// expression
 		html += this.getFormRow({
-			label: 'Expression:',
+			id: 'd_ea_expression',
 			content: this.getFormText({
 				id: 'fe_ea_expression',
 				spellcheck: 'false',
@@ -495,101 +478,87 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 				class: 'monospace',
 				value: alert.expression
 			}),
-			suffix: `<div class="form_suffix_icon mdi mdi-database-search-outline" title="${config.ui.tooltips.server_data_explorer}" onClick="$P().openServerDataExplorer(this)"></div>`,
-			caption: 'Enter an expression to evaluate the alert condition, e.g. `monitors.load_avg >= 5.0`.  For help, click the search icon to the right to open the Server Data Explorer, or [view the documentation](#Docs/alerts/alert-expressions).'			
+			suffix: `<div class="form_suffix_icon mdi mdi-database-search-outline" title="${config.ui.tooltips.server_data_explorer}" onClick="$P().openServerDataExplorer(this)"></div>`
 		});
 		
 		// message
 		html += this.getFormRow({
 			id: 'd_editor',
-			label: 'Message:',
 			content: '<div onClick="$P().editor.focus()">' + this.getFormTextarea({
 				id: 'fe_editor',
 				rows: 5,
 				class: 'monospace',
 				value: alert.message
 			}) + '</div>',
-			suffix: `<div class="form_suffix_icon mdi mdi-database-search-outline" title="${config.ui.tooltips.server_data_explorer}" onClick="$P().openServerDataExplorer(this,true)"></div>`,
-			caption: 'Enter the message text to be delivered with the alert notifications.  You can use `{{macros}}` to insert dynamic content from the server data.  Click the search icon to the right to open the Server Data Explorer.  [Learn More](#Docs/alerts/alert-messages).'
+			suffix: `<div class="form_suffix_icon mdi mdi-database-search-outline" title="${config.ui.tooltips.server_data_explorer}" onClick="$P().openServerDataExplorer(this,true)"></div>`
 		});
 		
 		// samples
 		html += this.getFormRow({
-			label: 'Samples:',
+			id: 'd_ea_samples',
 			content: this.getFormText({
 				id: 'fe_ea_samples',
 				type: 'number',
 				min: '1',
 				max: '59',
 				placeholder: '1',
-				value: alert.samples,
-			}),
-			caption: 'Enter the number of consecutive samples (minutes) the expression must evaluate to true for the alert to actually trigger.  A value of <code>1</code> triggers immediately, which is the detault.  This also applies to the alert cooldown (number of false evaluations before the alert clears).'
+				value: alert.samples
+			})
 		});
 		
 		// monitor overlay
 		html += this.getFormRow({
-			label: 'Overlay:',
+			id: 'd_ea_monitor',
 			content: this.getFormMenuSingle({
 				id: 'fe_ea_monitor',
-				title: 'Select Monitor',
-				options: [ ['', "(None)"] ].concat(app.monitors),
+				options: [['', config.ui.menu_bits.generic_none]].concat(app.monitors),
 				value: alert.monitor_id || '',
 				default_icon: 'chart-line'
-			}),
-			caption: 'Optionally select a monitor to overlay alert annotations on.'
+			})
 		});
 		
 		// limit jobs
 		html += this.getFormRow({
-			label: 'Job Limit:',
+			id: 'd_ea_limit_jobs',
 			content: this.getFormCheckbox({
 				id: 'fe_ea_limit_jobs',
-				label: 'Limit Jobs',
 				checked: alert.limit_jobs
-			}),
-			caption: 'Prevent additional jobs from starting on the server while the alert remains active.'
+			})
 		});
 		
 		// abort jobs
 		html += this.getFormRow({
-			label: 'Job Abort:',
+			id: 'd_ea_abort_jobs',
 			content: this.getFormCheckbox({
 				id: 'fe_ea_abort_jobs',
-				label: 'Abort Jobs',
 				checked: alert.abort_jobs
-			}),
-			caption: 'Abort all running jobs on the server when the alert fires.'
+			})
 		});
 		
 		// exclusive actions
 		html += this.getFormRow({
-			label: 'Actions:',
+			id: 'd_ea_exclusive_actions',
 			content: this.getFormCheckbox({
 				id: 'fe_ea_exclusive_actions',
-				label: 'Exclusive Actions',
 				checked: alert.exclusive_actions
-			}),
-			caption: 'Only run the actions defined below, i.e. do not inherit from groups or universal.'
+			})
 		});
 		
 		// actions
 		// (requires this.actions to be populated)
 		html += this.getFormRow({
-			label: 'Alert Actions:',
-			content: '<div id="d_ea_jobact_table">' + this.getJobActionTable() + '</div>',
-			caption: 'Optionally select custom actions to perform when the alert fires and/or clears.'
+			id: 'd_ea_job_actions',
+			content: '<div id="d_ea_jobact_table">' + this.getJobActionTable() + '</div>'
 		});
 		
 		// notes
 		html += this.getFormRow({
-			label: 'Notes:',
+			id: 'd_ea_notes',
 			content: this.getFormTextarea({
 				id: 'fe_ea_notes',
 				rows: 5,
 				value: alert.notes
-			}),
-			caption: 'Optionally enter notes for the alert, which will be included in all e-mail notifications.'
+			})
 		});
 		
 		return html;
@@ -613,10 +582,10 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 		alert.notes = $('#fe_ea_notes').val();
 		
 		if (!alert.title.length) {
-			return app.badField('#fe_ea_title', "Please enter a title for the alert.");
+			return app.badField('#fe_ea_title');
 		}
 		if (!alert.expression.length) {
-			return app.badField('#fe_ea_source', "Please enter an expression for the alert.");
+			return app.badField('#fe_ea_expression');
 		}
 		
 		return alert;
@@ -627,15 +596,15 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 		// action: { condition, type, email?, url? }
 		var self = this;
 		var action = (idx > -1) ? this.actions[idx] : { condition: 'alert_new', type: 'email', email: '', enabled: true };
-		var title = (idx > -1) ? "Editing Alert Action" : "New Alert Action";
-		var btn = (idx > -1) ? ['check-circle', "Accept"] : ['plus-circle', "Add Action"];
+		var title = (idx > -1) ? config.ui.titles.edit_alert_action : config.ui.titles.new_alert_action;
+		var btn = (idx > -1) ? ['check-circle', config.ui.buttons.accept] : ['plus-circle', config.ui.buttons.add_action];
 		
 		this.showEditJobActionDialog({
 			action: action,
 			title: title,
 			btn: btn,
 			show_condition: true,
-			conditions: config.ui.alert_action_condition_menu,
+			conditions: config.ui.menus.alert_action_condition_menu,
 			alert: true,
 			
 			action_type_filter: function(item) { 
@@ -662,7 +631,7 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 	do_test_alert() {
 		// open dialog for testing alert on select server
 		var self = this;
-		var title = "Test Alert";
+		var title = config.ui.titles.test_alert;
 		var html = '';
 		
 		app.clearError();
@@ -670,9 +639,9 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 		if (!alert) return; // error
 		
 		var servers = this.getCategorizedServers(true);
-		if (!servers.length) return app.doError(config.ui.errors.sde_no_servers);
+		if (!servers.length) return app.doError('sde_no_servers');
 		
-		html += `<div class="dialog_intro">Test your alert expression against live server data, to see if it will trigger on the current values.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.test_alert}</div>`;
 		html += '<div class="dialog_box_content scroll maximize">';
 		
 		// server picker
@@ -689,17 +658,13 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 		// result
 		html += this.getFormRow({
 			id: 'd_ead_result',
-			label: 'Test Result:',
-			content: `<div id="d_ead_form_result" class="form_result">...</div>`,
-			caption: 'Your alert trigger result will appear above.'
+			content: `<div id="d_ead_form_result" class="form_result">...</div>`
 		});
 		
 		// message
 		html += this.getFormRow({
 			id: 'd_ead_message',
-			label: 'Alert Message:',
-			content: `<div id="d_ead_form_message" class="form_result">...</div>`,
-			caption: 'Preview the computed alert message text above.'
+			content: `<div id="d_ead_form_message" class="form_result">...</div>`
 		});
 		
 		html += '</div>'; // dialog_box_content
@@ -724,7 +689,7 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 			// now test alert
 			app.api.post( 'app/test_alert', { ...alert, server: id }, function(resp) {
 				if (resp.result) {
-					var value = '<i class="mdi mdi-bell-ring-outline"></i><b>Alert triggered!</b>';
+					var value = `<i class="mdi mdi-bell-ring-outline"></i><b>${config.ui.messages.alert_test_triggered}</b>`;
 					$('#d_ead_form_result').addClass('triggered').html(value);
 					
 					// apply flash effect
@@ -734,7 +699,7 @@ Page.AlertSetup = class AlertSetup extends Page.PageUtils {
 					}
 				}
 				else {
-					$('#d_ead_form_result').addClass('fail').html( `<i class="mdi mdi-bell-off-outline"></i>Alert did not trigger.` );
+					$('#d_ead_form_result').addClass('fail').html( `<i class="mdi mdi-bell-off-outline"></i>${config.ui.messages.alert_test_not_triggered}` );
 					
 					// apply flash effect
 					if (!$('#d_ead_form_result').hasClass('iflash')) {

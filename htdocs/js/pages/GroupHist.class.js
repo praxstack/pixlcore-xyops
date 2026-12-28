@@ -45,26 +45,26 @@ Page.GroupHist = class GroupHist extends Page.ServerUtils {
 		// return true;
 		
 		// validate args
-		if (!args.mode || !args.year) return this.doFullPageError("Missing required arguments.");
+		if (!args.mode || !args.year) return this.doFullPageError(config.ui.errors.missing_required_arguments);
 		
 		this.charts = {};
 		this.jobHistArgs = {};
 		
 		var sys = this.sys = find_object( config.systems, { id: args.mode } );
-		if (!sys) return this.doFullPageError("Unknown system: " + args.mode);
+		if (!sys) return this.doFullPageError(substitute(config.ui.errors.unknown_history_system, { mode: encode_entities(String(args.mode)) }));
 		
 		var group = this.group = find_object( app.groups, { id: args.id } );
-		if (!group) return this.doFullPageError("Unknown group: " + args.id);
+		if (!group) return this.doFullPageError(substitute(config.ui.errors.group_not_found, { id: encode_entities(String(args.id)) }));
 		
 		this.histPrep();
 		
 		app.setHeaderNav([
-			{ icon: 'lan', loc: '#Groups?sub=list', title: 'Server Groups' },
-			{ icon: group.icon || 'server-network', loc: '#Groups?sub=view&id=' + group.id, title: group.title },
-			{ icon: this.histIcon, title: ucfirst(args.mode) + " View" }
+			'group_list',
+			{ icon: group.icon || 'server-network', loc: '#Groups?sub=view&id=' + group.id, title: encode_entities(group.title) },
+			{ icon: this.histIcon, title: config.ui.titles.historical_view_modes[args.mode] }
 		]);
 		
-		app.setWindowTitle( "Historical Group View: " + (group.title) + "" );
+		app.setWindowTitle( substitute(config.ui.titles.historical_group_view, { title: group.title }) );
 		
 		// start building server list using online servers first (easy)
 		this.servers = Object.values(app.servers).filter( function(server) {
@@ -114,26 +114,32 @@ Page.GroupHist = class GroupHist extends Page.ServerUtils {
 		} );
 		
 		var nice_match = '';
-		if (group.hostname_match == '(?!)') nice_match = '(None)';
+		if (group.hostname_match == '(?!)') nice_match = config.ui.labels.no_hostname_match;
 		else nice_match = '<span class="regexp">/' + group.hostname_match + '/</span>';
+		
+		var titles = config.ui.titles;
+		var labels = config.ui.labels;
+		var range_buttons = config.ui.buttons.historical_range;
+		var mode_title = find_object(config.ui.dom.fe_esh_mode.options, { id: args.mode }).title;
+		var range = this.histTitle;
 		
 		// give hint for behavior in components (like the server table)
 		this.groupMode = 'history';
 		
 		html += '<div class="box" style="border:none;">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_left" style="color:var(--green)">' + ucfirst(args.mode) + ' &mdash; ' + this.histTitle + '</div>';
-				html += '<div class="box_title_left"><div class="button secondary mobile_collapse" onClick="$P().chooseHistoricalView(true)"><i class="mdi mdi-calendar-cursor">&nbsp;</i><span>Select Range...</span></div></div>';
+				html += '<div class="box_title_left" style="color:var(--green)">' + substitute(titles.historical_range, { title: mode_title, range }) + '</div>';
+				html += `<div class="box_title_left"><div class="button secondary mobile_collapse" onClick="$P().chooseHistoricalView(true)"><i class="mdi mdi-calendar-cursor">&nbsp;</i><span>${range_buttons.select}</span></div></div>`;
 				
-				html += '<div class="box_title_right"><div class="button mobile_collapse tablet_hide" onClick="$P().histNavNext()"><span>Next ' + ucfirst(this.histUnit) + '&nbsp;</span><i class="mdi mdi-chevron-right"></i></div></div>';
-				html += '<div class="box_title_right"><div class="button mobile_collapse tablet_hide" onClick="$P().histNavPrev()"><i class="mdi mdi-chevron-left">&nbsp;</i><span>Prev ' + ucfirst(this.histUnit) + '</span></div></div>';
+				html += `<div class="box_title_right"><div class="button mobile_collapse tablet_hide" onClick="$P().histNavNext()"><span>${range_buttons.next[this.histUnit]}&nbsp;</span><i class="mdi mdi-chevron-right"></i></div></div>`;
+				html += `<div class="box_title_right"><div class="button mobile_collapse tablet_hide" onClick="$P().histNavPrev()"><i class="mdi mdi-chevron-left">&nbsp;</i><span>${range_buttons.prev[this.histUnit]}</span></div></div>`;
 				
 			html += '</div>';
 		html += '</div>';
 		
 		html += '<div class="box">';
 			html += '<div class="box_title">';
-				html += 'Group Summary &mdash; ' + this.histTitle;
+				html += substitute(titles.historical_range, { title: titles.group_summary, range });
 				
 				// if (!online) html += '<div class="box_title_note">As of ' + this.getShortDateTimeText(snapshot.date) + '</div>';
 				// html += '<div class="button right danger" onClick="$P().showDeleteSnapshotDialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i>Delete...</div>';
@@ -147,64 +153,64 @@ Page.GroupHist = class GroupHist extends Page.ServerUtils {
 				
 					// row 1
 					html += '<div>';
-						html += '<div class="info_label">Group ID</div>';
+						html += `<div class="info_label">${labels.group_id}</div>`;
 						html += '<div class="info_value monospace">' + this.getNiceCopyableID(group.id) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Group Title</div>';
+						html += `<div class="info_label">${labels.group_title}</div>`;
 						html += '<div class="info_value">' + this.getNiceGroup(group) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Created</div>';
+						html += `<div class="info_label">${labels.created}</div>`;
 						html += '<div class="info_value">' + this.getRelativeDateTime(group.created) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Modified</div>';
+						html += `<div class="info_label">${labels.modified}</div>`;
 						html += '<div class="info_value">' + this.getRelativeDateTime(group.modified) + '</div>';
 					html += '</div>';
 					
 					// row 2
 					html += '<div>';
-						html += '<div class="info_label">Hostname Match</div>';
+						html += `<div class="info_label">${labels.hostname_match}</div>`;
 						html += '<div class="info_value regexp">' + nice_match + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Servers</div>';
+						html += `<div class="info_label">${labels.servers}</div>`;
 						html += '<div class="info_value" id="d_vg_stat_servers">' + commify(this.servers.length) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Alert Actions</div>';
+						html += `<div class="info_label">${labels.alert_actions}</div>`;
 						html += '<div class="info_value">' + commify(group.alert_actions.length) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Author</div>';
+						html += `<div class="info_label">${labels.author}</div>`;
 						html += '<div class="info_value">' + this.getNiceUser(group.username) + '</div>';
 					html += '</div>';
 					
 					// row 3
 					html += '<div>';
-						html += '<div class="info_label">Architectures</div>';
+						html += `<div class="info_label">${labels.architectures}</div>`;
 						html += '<div class="info_value" id="d_vg_stat_arches">' + this.getNiceArches(this.servers) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Operating Systems</div>';
+						html += `<div class="info_label">${labels.operating_systems}</div>`;
 						html += '<div class="info_value" id="d_vg_stat_oses">' + this.getNiceOSes(this.servers) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">CPU Types</div>';
+						html += `<div class="info_label">${labels.cpu_types}</div>`;
 						html += '<div class="info_value" id="d_vg_stat_cputypes">' + this.getNiceCPUTypes(this.servers) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Virtualization</div>';
+						html += `<div class="info_label">${labels.virtualization}</div>`;
 						html += '<div class="info_value" id="d_vg_stat_virts">' + this.getNiceVirts(this.servers) + '</div>';
 					html += '</div>';
 					
@@ -218,9 +224,9 @@ Page.GroupHist = class GroupHist extends Page.ServerUtils {
 		// monitors
 		html += '<div class="box charts" id="d_vg_monitors">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" onInput="$P().applyMonitorFilter(this)"></div>';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(labels.filter)}" value="" onInput="$P().applyMonitorFilter(this)"></div>`;
 				html += this.getChartSizeSelector();
-				html += 'Group Monitors &mdash; ' + this.histTitle + ' <span class="s_grp_filtered"></span>';
+				html += substitute(titles.historical_range, { title: titles.group_monitors, range }) + ' <span class="s_grp_filtered"></span>';
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -230,7 +236,7 @@ Page.GroupHist = class GroupHist extends Page.ServerUtils {
 		// alerts
 		html += '<div class="box" id="d_vs_alerts" style="">';
 			html += '<div class="box_title">';
-				html += 'Group Alerts &mdash; ' + this.histTitle;
+				html += substitute(titles.historical_range, { title: titles.group_alerts, range });
 				// html += '<div class="button right secondary" onClick="$P().goAlertHistory()"><i class="mdi mdi-magnify">&nbsp;</i>Alert History...</div>';
 				// html += '<div class="clear"></div>';
 			html += '</div>';
@@ -245,14 +251,13 @@ Page.GroupHist = class GroupHist extends Page.ServerUtils {
 				
 				html += '<div class="box_title_widget" style="overflow:visible; min-width:120px; max-width:200px; font-size:13px;">' + this.getFormMenuSingle({
 					id: 'fe_vs_job_filter',
-					title: 'Filter job list',
 					options: this.buildJobFilterOpts(),
 					value: this.jobHistArgs.filter || '',
 					onChange: '$P().applyJobHistoryFilters()',
 					'data-shrinkwrap': 1
 				}) + '</div>';
 				
-				html += 'Group Jobs &mdash; ' + this.histTitle;
+				html += substitute(titles.historical_range, { title: titles.group_jobs, range });
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -299,7 +304,7 @@ Page.GroupHist = class GroupHist extends Page.ServerUtils {
 			return;
 		}
 		if (!this.servers.length) {
-			this.div.find('#d_vg_monitors > div.box_content').html( '<div class="inline_page_message">No data found in the selected range.</div>' );
+			this.div.find('#d_vg_monitors > div.box_content').html( `<div class="inline_page_message">${config.ui.messages.no_data_in_range}</div>` );
 			return;
 		}
 		

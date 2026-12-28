@@ -31,8 +31,8 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 	
 	gosub_list(args) {
 		// show secret list
-		app.setWindowTitle( "Secret Management" );
-		app.setHeaderTitle( '<i class="mdi mdi-shield-lock">&nbsp;</i>Secret Management' );
+		app.setWindowTitle('secret_management');
+		app.setHeaderTitle('secret_management');
 		
 		// this.loading();
 		// app.api.post( 'app/get_secrets', copy_object(args), this.receive_secrets.bind(this) );
@@ -57,25 +57,32 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" data-id="t_secrets" onInput="$P().applyTableFilter(this)"></div>';
-			html += 'Secret Vaults';
+			html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;">';
+				html += '<i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i>';
+				html += this.getFormText({
+					id: 'fe_sl_filter',
+					value: '',
+					'data-id': 't_secrets',
+					onInput: '$P().applyTableFilter(this)'
+				});
+			html += '</div>';
+			html += config.ui.titles.secret_vaults;
 		html += '</div>';
 		html += '<div class="box_content table">';
 		
+		// Column order must match the collapse rules for .vault_grid in responsive.css.
 		var table_opts = {
 			id: 't_secrets',
-			item_name: 'vault',
+			class: 'data_grid vault_grid',
 			sort_by: 'title',
 			sort_dir: 1,
-			filter: '',
-			column_ids: ['title', 'id', 'names_sort', 'username', 'created', '' ],
-			column_labels: ['Vault Title', 'Vault ID', 'Variable Names', 'Author', 'Created', 'Actions']
+			filter: ''
 		};
 		
 		html += this.getSortableTable( this.secrets, table_opts, function(item) {
 			var actions = [];
-			actions.push( `<button class="link" data-secret="${item.id}" onClick="$P().edit_secret_from_list(this)"><b>Edit</b></button>` );
-			actions.push( `<button class="link danger" data-secret="${item.id}" onClick="$P().delete_secret_from_list(this)"><b>Delete</b></button>` );
+			actions.push( `<button class="link" data-secret="${item.id}" onClick="$P().edit_secret_from_list(this)"><b>${config.ui.links.edit}</b></button>` );
+			actions.push( `<button class="link danger" data-secret="${item.id}" onClick="$P().delete_secret_from_list(this)"><b>${config.ui.links.delete}</b></button>` );
 			
 			var tds = [
 				'<b>' + self.getNiceSecret(item, true) + '</b>',
@@ -94,8 +101,8 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 		
 		html += '<div class="box_buttons">';
 			// html += '<div class="button phone_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>Import File...</span></div>';
-			html += '<div class="button secondary phone_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>Revision History...</span></div>';
-			html += '<div class="button default" id="btn_new" onClick="$P().edit_secret(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>New Vault...</span></div>';
+			html += '<div class="button secondary phone_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>' + config.ui.buttons.revision_history + '</span></div>';
+			html += '<div class="button default" id="btn_new" onClick="$P().edit_secret(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>' + config.ui.buttons.new_secret + '</span></div>';
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -137,19 +144,18 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 	gosub_history(args) {
 		// show revision history sub-page
 		app.setHeaderNav([
-			{ icon: 'shield-lock', loc: '#Secrets?sub=list', title: 'Secrets' },
-			{ icon: 'history', title: "Revision History" }
+			'secret_list',
+			'secret_revision_history'
 		]);
-		app.setWindowTitle( "Secret Revision History" );
+		app.setWindowTitle( config.ui.titles.secret_revision_history );
 		
 		this.goRevisionHistory({
 			activityType: 'secrets',
 			itemKey: 'secret',
 			editPageID: 'Secrets',
 			itemMenu: {
-				label: '<i class="icon mdi mdi-shield-lock-outline">&nbsp;</i>Secret:',
-				title: 'Select Secret',
-				options: [['', 'Any Secret']].concat( app.secrets ),
+				label: '<i class="icon mdi mdi-shield-lock-outline">&nbsp;</i>' + config.ui.labels.secret_filter,
+				options: [['', config.ui.menu_bits.any_secret]].concat( app.secrets ),
 				default_icon: 'shield-lock-outline'
 			}
 		});
@@ -158,17 +164,17 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 	gosub_new(args) {
 		// create new secret
 		var html = '';
-		app.setWindowTitle( "New Secret Vault" );
+		app.setWindowTitle('new_secret');
 		
 		app.setHeaderNav([
-			{ icon: 'shield-lock', loc: '#Secrets?sub=list', title: 'Secrets' },
-			{ icon: 'shield-lock-outline', title: "New Secret Vault" }
+			'secret_list',
+			'new_secret'
 		]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'New Secret Vault';
-			html += '<div class="box_subtitle"><a href="#Secrets?sub=list">&laquo; Back to Secret List</a></div>';
+			html += config.ui.titles.new_secret_vault;
+			html += `<div class="box_subtitle"><a href="#Secrets?sub=list">${config.ui.links.back_to_secret_list}</a></div>`;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
@@ -199,7 +205,7 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 			sort_by(this.fields, 'name');
 			
 			// let user know what is going on
-			app.showMessage('info', "A new secret vault has been started as an unsaved draft.", 8);
+			app.showMessage('info', 'secret_started_draft', 8);
 		}
 		
 		html += this.get_secret_edit_html();
@@ -208,9 +214,9 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button phone_collapse" onClick="$P().cancel_secret_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
+			html += '<div class="button phone_collapse" onClick="$P().cancel_secret_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>' + config.ui.buttons.cancel + '</span></div>';
 			// html += '<div class="button secondary phone_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
-			html += '<div class="button save" id="btn_save" onClick="$P().do_new_secret()"><i class="mdi mdi-floppy">&nbsp;</i><span>Create Vault</span></div>';
+			html += '<div class="button save" id="btn_save" onClick="$P().do_new_secret()"><i class="mdi mdi-floppy">&nbsp;</i><span>' + config.ui.buttons.create_secret + '</span></div>';
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -239,7 +245,7 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 		
 		this.secret = secret;
 		
-		Dialog.showProgress( 1.0, "Creating Secret Vault..." );
+		Dialog.showProgress( 1.0, 'create_secret' );
 		app.api.post( 'app/create_secret', { ...secret }, this.new_secret_finish.bind(this) );
 	}
 	
@@ -251,7 +257,7 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 		
 		$('.button.save').removeClass('primary');
 		Nav.go('Secrets?sub=list');
-		app.showMessage('success', "The new secret vault was created successfully.");
+		app.showMessage('success', 'secret_created');
 	}
 	
 	gosub_edit(args) {
@@ -270,18 +276,18 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 		
 		if (!this.active) return; // sanity
 		
-		app.setWindowTitle( "Editing Secret Vault \"" + (this.secret.title) + "\"" );
+		app.setWindowTitle( substitute(config.ui.titles.edit_secret, { title: this.secret.title }) );
 		
 		app.setHeaderNav([
-			{ icon: 'shield-lock', loc: '#Secrets?sub=list', title: 'Secrets' },
-			{ icon: this.secret.icon || 'shield-lock-outline', title: this.secret.title }
+			'secret_list',
+			{ icon: this.secret.icon || 'shield-lock-outline', title: encode_entities(this.secret.title) }
 		]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += '<div class="button icon right secondary" title="Revision History..." onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>';
-			html += 'Edit Secret Vault';
-			html += '<div class="box_subtitle"><a href="#Secrets?sub=list">&laquo; Back to Secret List</a></div>';
+			html += `<div class="button icon right secondary" title="${encode_attrib_entities(config.ui.tooltips.revision_history)}" onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>`;
+			html += config.ui.titles.edit_secret_vault;
+			html += `<div class="box_subtitle"><a href="#Secrets?sub=list">${config.ui.links.back_to_secret_list}</a></div>`;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
@@ -291,11 +297,11 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button cancel mobile_collapse" onClick="$P().cancel_secret_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Close</span></div>';
-			html += '<div class="button danger mobile_collapse" onClick="$P().show_delete_secret_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>Delete...</span></div>';
+			html += '<div class="button cancel mobile_collapse" onClick="$P().cancel_secret_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>' + config.ui.buttons.close + '</span></div>';
+			html += '<div class="button danger mobile_collapse" onClick="$P().show_delete_secret_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>' + config.ui.buttons.delete + '</span></div>';
 			// html += '<div class="button secondary mobile_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
 			// html += '<div class="button secondary mobile_collapse" onClick="$P().go_edit_history()"><i class="mdi mdi-history">&nbsp;</i><span>History...</span></div>';
-			html += '<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_secret()"><i class="mdi mdi-floppy">&nbsp;</i><span>Save Changes</span></div>';
+			html += '<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_secret()"><i class="mdi mdi-floppy">&nbsp;</i><span>' + config.ui.buttons.save_changes + '</span></div>';
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -323,7 +329,7 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 		
 		this.secret = secret;
 		
-		Dialog.showProgress( 1.0, "Saving Secret Vault..." );
+		Dialog.showProgress( 1.0, 'save_secret' );
 		app.api.post( 'app/update_secret', { ...secret }, this.save_secret_finish.bind(this) );
 	}
 	
@@ -343,16 +349,17 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 		
 		// Nav.go( 'Secrets?sub=list' );
 		this.triggerSaveComplete();
-		app.showMessage('success', "The secret vault was saved successfully.");
+		app.showMessage('success', 'secret_saved');
 	}
 	
 	show_delete_secret_dialog() {
 		// show dialog confirming secret delete action
 		var self = this;
 		
-		Dialog.confirmDanger( 'Delete Secret Vault', "Are you sure you want to <b>permanently delete</b> the secret vault &ldquo;" + this.secret.title + "&rdquo;?  There is no way to undo this action.", ['trash-can', 'Delete'], function(result) {
+		var message = substitute(config.ui.messages.secret_delete_confirm, { title: encode_entities(this.secret.title) });
+		Dialog.confirmDanger( 'delete_secret', message, ['trash-can', config.ui.buttons.delete_confirm], function(result) {
 			if (result) {
-				Dialog.showProgress( 1.0, "Deleting Secret Vault..." );
+				Dialog.showProgress( 1.0, 'delete_secret' );
 				app.api.post( 'app/delete_secret', self.secret, self.delete_secret_finish.bind(self) );
 			}
 		} );
@@ -366,7 +373,7 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 		
 		$('.button.save').removeClass('primary');
 		Nav.go('Secrets?sub=list', 'force');
-		app.showMessage('success', "The secret vault &ldquo;" + this.secret.title + "&rdquo; was deleted successfully.");
+		app.showMessage('success', substitute(config.ui.messages.secret_deleted, { title: encode_entities(this.secret.title) }));
 	}
 	
 	get_secret_edit_html() {
@@ -377,7 +384,7 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 		if (secret.id) {
 			// secret id
 			html += this.getFormRow({
-				label: 'Secret Vault ID:',
+				id: 'd_se_id',
 				content: this.getFormText({
 					id: 'fe_se_id',
 					class: 'monospace',
@@ -385,127 +392,106 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 					disabled: 'disabled',
 					value: secret.id
 				}),
-				suffix: this.getFormIDCopier(),
-				caption: 'This is a unique ID for the secret vault, used by the API.  It cannot be changed.'
+				suffix: this.getFormIDCopier()
 			});
 		}
 		
 		// title
 		html += this.getFormRow({
-			label: 'Secret Vault Title:',
+			id: 'd_se_title',
 			content: this.getFormText({
 				id: 'fe_se_title',
 				spellcheck: 'false',
 				value: secret.title
-			}),
-			caption: 'Enter the title of the secret vault, for display purposes.'
+			})
 		});
 		
 		// enabled
 		html += this.getFormRow({
-			label: 'Status:',
+			id: 'd_se_enabled',
 			content: this.getFormCheckbox({
 				id: 'fe_se_enabled',
-				label: 'Secret Enabled',
 				checked: secret.enabled
-			}),
-			caption: 'Check this box to enable access to the secret vault.'
+			})
 		});
 		
 		// icon
 		html += this.getFormRow({
-			label: 'Custom Icon:',
+			id: 'd_se_icon',
 			content: this.getFormMenuSingle({
 				id: 'fe_se_icon',
-				title: 'Select icon for secret',
-				placeholder: 'Select icon for secret...',
-				options: [['', '(None)']].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
+				options: [['', config.ui.menu_bits.generic_none]].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
 				value: secret.icon || '',
 				// 'data-shrinkwrap': 1
-			}),
-			caption: 'Optionally choose an icon for the secret vault.'
+			})
 		});
 		
 		// events
 		html += this.getFormRow({
-			label: 'Event Access:',
+			id: 'd_se_events',
 			content: this.getFormMenuMulti({
 				id: 'fe_se_events',
-				title: 'Allow access to events',
-				placeholder: '(None)',
 				options: this.getCategorizedEvents(),
 				values: secret.events || [],
 				default_icon: 'file-clock-outline',
 				'data-hold': 1,
 				'data-select-all': 1
-			}),
-			caption: 'Allow one or more events access to the secret vault.  Each event job will automatically receive the secret as environment variables when launched.'
+			})
 		});
 		
 		// categories
 		html += this.getFormRow({
-			label: 'Category Access:',
+			id: 'd_se_cats',
 			content: this.getFormMenuMulti({
 				id: 'fe_se_cats',
-				title: 'Allow access to categories',
-				placeholder: '(None)',
 				options: app.categories,
 				values: secret.categories || [],
 				default_icon: 'folder-open-outline',
 				'data-hold': 1,
 				'data-select-all': 1
-			}),
-			caption: 'Allow one or more categories access to the secret vault.  All events assigned to the selected categories will receive the secret when launched.'
+			})
 		});
 		
 		// plugins
 		html += this.getFormRow({
-			label: 'Plugin Access:',
+			id: 'd_se_plugins',
 			content: this.getFormMenuMulti({
 				id: 'fe_se_plugins',
-				title: 'Allow access to plugins',
-				placeholder: '(None)',
 				options: app.plugins,
 				values: secret.plugins || [],
 				default_icon: 'power-plug-outline',
 				'data-hold': 1,
 				'data-select-all': 1
-			}),
-			caption: 'Allow one or more plugins access to the secret vault.  Plugins will automatically receive the secret as environment variables when launched.'
+			})
 		});
 		
 		// web hooks
 		html += this.getFormRow({
-			label: 'Web Hook Access:',
+			id: 'd_se_web_hooks',
 			content: this.getFormMenuMulti({
 				id: 'fe_se_web_hooks',
-				title: 'Allow access to web hooks',
-				placeholder: '(None)',
 				options: app.web_hooks,
 				values: secret.web_hooks || [],
 				default_icon: 'webhook',
 				'data-hold': 1,
 				'data-select-all': 1
-			}),
-			caption: 'Allow one or more web hooks access to the secret vault.  Web hooks can expand secrets using the `{{ secrets.VAR_NAME }}` syntax.'
+			})
 		});
 		
 		// data
 		html += this.getFormRow({
-			label: 'Secret Variables:',
-			content: '<div id="d_se_data_table">' + this.getSecretTable() + '</div>',
-			caption: 'Add, edit or delete individual secret variables here.  They will be encrypted on save.'
+			id: 'd_se_variables',
+			content: '<div id="d_se_data_table">' + this.getSecretTable() + '</div>'
 		});
 		
 		// notes
 		html += this.getFormRow({
-			label: 'Notes:',
+			id: 'd_se_notes',
 			content: this.getFormTextarea({
 				id: 'fe_se_notes',
 				rows: 5,
 				value: secret.notes
-			}),
-			caption: 'Optionally enter notes for the secret vault, for your own internal use.'
+			})
 		});
 		
 		return html;
@@ -522,27 +508,25 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 		var self = this;
 		var html = '';
 		var rows = [];
-		var cols = ['Variable Name', 'Variable Value', 'Actions'];
 		var add_link = '';
 		
 		if (this.fields) {
 			// edit mode
 			rows = this.fields;
-			add_link = '<div class="button small secondary" onClick="$P().editVariable(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i>New Variable...</div>';
+			add_link = '<div class="button small secondary" onClick="$P().editVariable(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i>' + config.ui.buttons.new_variable + '</div>';
 		}
 		else {
 			// keys only mode
 			rows = this.secret.names.map( function(name) { return { name, value: '********' }; } );
-			add_link = '<div class="button small danger" onClick="$P().decryptSecret()"><i class="mdi mdi-shield-key-outline">&nbsp;</i>Decrypt for Editing...</div>';
+			add_link = '<div class="button small danger" onClick="$P().decryptSecret()"><i class="mdi mdi-shield-key-outline">&nbsp;</i>' + config.ui.buttons.decrypt_for_editing + '</div>';
 		}
 		
 		// sort by name
 		sort_by( rows, 'name' );
 		
 		var targs = {
+			id: 't_se_variables',
 			rows: rows,
-			cols: cols,
-			data_type: 'variable',
 			class: 'data_grid',
 			empty_msg: add_link,
 			always_append_empty_msg: true
@@ -554,8 +538,8 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 			
 			if (self.fields) {
 				link = '<a class="link" onClick="$P().editVariable('+idx+')">' + encode_entities(item.name) + '</a>';
-				links.push( '<button class="link" onClick="$P().editVariable('+idx+')"><b>Edit</b></button>' );
-				links.push( '<button class="link danger" onClick="$P().deleteVariable('+idx+')"><b>Delete</b></button>' );
+				links.push( '<button class="link" onClick="$P().editVariable('+idx+')"><b>' + config.ui.links.edit + '</b></button>' );
+				links.push( '<button class="link danger" onClick="$P().deleteVariable('+idx+')"><b>' + config.ui.links.delete + '</b></button>' );
 			}
 			else {
 				link = '<span>' + encode_entities(item.name) + '</span>';
@@ -579,10 +563,10 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 		var self = this;
 		if (!this.secret.id) return; // sanity
 		
-		Dialog.confirmDanger( 'Decrypt Secret Vault', "Are you sure you want to decrypt the secret vault for editing?  This will log a secret access event in the system activity log, tagged with your username.", ['shield-key-outline', 'Decrypt'], function(result) {
+		Dialog.confirmDanger( 'decrypt_secret', config.ui.messages.secret_decrypt_confirm, ['shield-key-outline', config.ui.buttons.decrypt], function(result) {
 			if (!result) return;
 			app.clearError();
-			Dialog.showProgress( 1.0, "Decrypting Secret Vault..." );
+			Dialog.showProgress( 1.0, 'decrypt_secret' );
 			
 			app.api.post( 'app/decrypt_secret', { id: self.secret.id }, function(resp) {
 				Dialog.hideProgress();
@@ -590,7 +574,7 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 				self.fields = resp.fields;
 				self.renderSecretEditor();
 				
-				app.showMessage('success', config.ui.messages.secret_decrypted);
+				app.showMessage('success', 'secret_decrypted');
 			} ); // api.post
 		} ); // confirm
 	}
@@ -600,14 +584,13 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 		// data: { name, value }
 		var self = this;
 		var variable = (idx > -1) ? this.fields[idx] : { name: '', value: '' };
-		var title = (idx > -1) ? "Editing Variable" : "New Variable";
-		var btn = (idx > -1) ? ['check-circle', "Accept"] : ['plus-circle', "Add Variable"];
+		var title = (idx > -1) ? 'edit_variable' : 'new_variable';
+		var btn = (idx > -1) ? ['check-circle', config.ui.buttons.accept] : ['plus-circle', config.ui.buttons.add_variable];
 		
 		var html = '<div class="dialog_box_content scroll maximize">';
 		
 		html += this.getFormRow({
 			id: 'd_es_name',
-			label: 'Variable Name:',
 			content: this.getFormText({
 				id: 'fe_sev_name',
 				spellcheck: 'false',
@@ -616,13 +599,11 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 				maxlength: 8192,
 				placeholder: '',
 				value: variable.name || ''
-			}),
-			caption: 'Enter the name of the secret variable, which must follow POSIX environment variable naming rules.'
+			})
 		});
 		
 		html += this.getFormRow({
 			id: 'd_es_value',
-			label: 'Variable Value:',
 			content: this.getFormTextarea({
 				id: 'fe_sev_value',
 				rows: 5,
@@ -632,8 +613,7 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 				placeholder: '',
 				value: variable.value,
 				'data-private': 1
-			}),
-			caption: 'Enter the value for the secret variable, which can be any text-based format and up to **1 MB** in size.'
+			})
 		});
 		
 		html += '</div>';
@@ -646,10 +626,10 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 			};
 			
 			if (!variable.name.match(/^[A-Za-z_]\w*$/)) {
-				return app.badField('fe_sev_name', "Please enter a valid variable name (must follow POSIX environment variable rules).");
+				return app.badField('fe_sev_name');
 			}
 			if (variable.name.match(app.MATCH_BAD_KEY)) {
-				return app.badField('fe_sev_name', "Please enter a valid variable name (illegal key).");
+				return app.badField('fe_sev_name', config.ui.errors.secret_variable_illegal_key);
 			}
 			
 			// if user enters a new dupe name, just silently replace existing
@@ -707,7 +687,7 @@ Page.Secrets = class Secrets extends Page.PageUtils {
 		if (this.fields) secret.fields = this.fields; // edit mode
 		
 		if (!secret.title.length) {
-			return app.badField('#fe_se_title', "Please enter a title for the secret vault.");
+			return app.badField('#fe_se_title');
 		}
 		
 		return secret;

@@ -79,7 +79,7 @@ Page.Job = class Job extends Page.PageUtils {
 				icon += '-' + (job.code ? 'alert' : 'check') + '-outline';
 			}
 			// app.setHeaderTitle( '<i class="mdi mdi-timer-' + (job.code ? 'alert' : 'check') + '-outline">&nbsp;</i>Completed Job' );
-			app.setWindowTitle( "Completed Job: #" + job.id );
+			app.setWindowTitle( substitute(config.ui.titles.completed_job, { id: job.id }) );
 			
 			if (job.timelines && job.timelines.minute && job.timelines.minute.length) {
 				// completed job: default snap to first minute
@@ -92,16 +92,16 @@ Page.Job = class Job extends Page.PageUtils {
 			if (job.invisible) icon = 'selection-ellipse';
 			else icon = is_workflow ? 'clipboard-play-outline' : 'timer-play-outline';
 			// app.setHeaderTitle( '<i class="mdi mdi-timer-play-outline">&nbsp;</i>Live Job Progress' );
-			app.setWindowTitle( "Live Job Progress: #" + job.id );
+			app.setWindowTitle( substitute(config.ui.titles.live_job_progress, { id: job.id }) );
 		}
 		
 		// construct nav bar
 		var nav_items = [];
-		if (is_sub_job) nav_items.push({ icon: 'clipboard-play-outline', title: "Workflow #" + job.workflow.job, loc: '#Job?id=' + job.workflow.job });
+		if (is_sub_job) nav_items.push({ icon: 'clipboard-play-outline', title: substitute(config.ui.nav.workflow_job_id.title, { id: encode_entities(job.workflow.job) }), loc: '#Job?id=' + job.workflow.job });
 		
-		if (job.test) nav_items.push({ icon: icon, title: "Test #" + job.id });
-		else if (is_workflow) nav_items.push({ icon: icon, title: "Workflow #" + job.id });
-		else nav_items.push({ icon: icon, title: "Job #" + job.id });
+		if (job.test) nav_items.push({ icon: icon, title: substitute(config.ui.nav.test_job_id.title, { id: encode_entities(job.id) }) });
+		else if (is_workflow) nav_items.push({ icon: icon, title: substitute(config.ui.nav.workflow_job_id.title, { id: encode_entities(job.id) }) });
+		else nav_items.push({ icon: icon, title: substitute(config.ui.nav.job_id.title, { id: encode_entities(job.id) }) });
 		
 		if (job.final) {
 			// job is complete
@@ -130,51 +130,53 @@ Page.Job = class Job extends Page.PageUtils {
 		if (job.final) {
 			// show completion banner at top
 			var banner_class = 'success';
+			var banner = config.ui.labels.job_banner;
 			if (job.code) {
 				banner_class = 'error';
 				if (job.code == 'warning') banner_class = 'warning';
 				else if (job.code == 'critical') banner_class = 'critical';
 				else if (job.code == 'abort') banner_class = 'abort';
-				if (!job.description) job.description = 'Unknown Error (no description provided).';
 			}
 			else {
-				if (!job.description) job.description = 'Job completed successfully.';
 				if ((Math.abs(app.epoch - job.completed) < 5) && app.user.effects) this.confettiParty();
 			}
 			
 			// icon for banner
 			var banner_icon = '';
-			var prefix = '';
 			switch (banner_class) {
 				case 'success': banner_icon = 'check-circle'; break;
-				case 'warning': banner_icon = 'alert-rhombus'; prefix = 'Warning: '; break;
-				case 'error': banner_icon = 'alert-decagram'; prefix = 'Error (' + job.code + '): '; break;
-				case 'critical': banner_icon = 'fire-alert'; prefix = 'Critical: '; break;
-				case 'abort': banner_icon = 'cancel'; prefix = 'Job Aborted: '; break;
+				case 'warning': banner_icon = 'alert-rhombus'; break;
+				case 'error': banner_icon = 'alert-decagram'; break;
+				case 'critical': banner_icon = 'fire-alert'; break;
+				case 'abort': banner_icon = 'cancel'; break;
 			}
+			
+			var description = job.description ? encode_entities(job.description) : (job.code ? banner.unknown_error : banner.success);
+			if (job.code) description = substitute(banner[banner_class], { description, code: encode_entities(String(job.code)) });
 			
 			// render inline banner
 			html += '<div class="box message inline ' + banner_class + '">';
 				html += '<div class="message_inner">';
 					html += '<div id="d_job_banner_tags" style="float:right;"></div>';
 					html += '<i class="mdi mdi-' + banner_icon + '">&nbsp;&nbsp;&nbsp;</i>';
-					html += prefix + encode_entities( job.description );
+					html += description;
 				html += '</div>';
 			html += '</div>';
 		} // complete
 		
 		// nice retry count
-		var nice_retry_count = '(Initial)';
+		var nice_retry_count = config.ui.labels.job_initial_parens;
 		if (job.retry_count) {
-			nice_retry_count = '<i class="mdi mdi-refresh">&nbsp;</i>Retry #' + job.retry_count;
+			nice_retry_count = '<i class="mdi mdi-refresh">&nbsp;</i>' + substitute(config.ui.labels.job_retry, { count: commify(job.retry_count) });
 			if (job.retry_prev) {
-				nice_retry_count += ' (<a href="#Job?id=' + job.retry_prev + '">Previous</a>)';
+				nice_retry_count += ' (<a href="#Job?id=' + job.retry_prev + '">' + config.ui.links.previous + '</a>)';
 			}
 		}
 		
 		// check if user will be notified on job completion
 		var notify_me = !!find_object( job.actions, { condition: 'complete', type: 'email', email: app.user.email } );
 		var notify_icon = notify_me ? 'checkbox-marked-circle-outline' : 'email-outline';
+		var summary = config.ui.labels.job_summary;
 		
 		// summary
 		html += '<div id="d_job_summary" class="box">';
@@ -183,31 +185,31 @@ Page.Job = class Job extends Page.PageUtils {
 				
 				if (job.final) {
 					// job is complete
-					if (job.test) html += '<div class="btg_title">Test Summary</div>';
+					if (job.test) html += '<div class="btg_title">' + config.ui.titles.test_summary + '</div>';
 					else {
-						var summary_title = 'Job Summary';
-						if (job.label && ((job.type != 'adhoc') || ('plabel' in job))) summary_title += ': ' + job.label;
+						var summary_title = config.ui.titles.job_summary;
+						if (job.label && ((job.type != 'adhoc') || ('plabel' in job))) summary_title = substitute(config.ui.titles.job_summary_with_label, { label: encode_entities(job.label) });
 						html += '<div class="btg_title">' + summary_title + '</div>';
 					}
 					
 					html += '<div class="btg_buttons">';
 						if (job.event && find_object(app.events, { id: job.event })) {
-							html += '<div class="button icon" title="Run Again..." onClick="$P().do_confirm_run_again()"><i class="mdi mdi-run-fast"></i></div>';
-							html += '<div class="button icon secondary" title="Edit Event..." onClick="$P().do_edit_event()"><i class="mdi mdi-file-edit-outline"></i></div>';
+							html += '<div class="button icon" title="' + encode_attrib_entities(config.ui.tooltips.run_job_again) + '" onClick="$P().do_confirm_run_again()"><i class="mdi mdi-run-fast"></i></div>';
+							html += '<div class="button icon secondary" title="' + encode_attrib_entities(config.ui.tooltips.edit_event) + '" onClick="$P().do_edit_event()"><i class="mdi mdi-file-edit-outline"></i></div>';
 						}
 						if (app.hasPrivilege('create_tickets') && app.hasPrivilege('edit_tickets')) {
-							html += '<div id="d_btn_job_ticket_actions" class="button icon secondary sm_hide" title="Ticket Actions..." onClick="$P().popupTicketActions()"><i class="mdi mdi-text-box-plus-outline"></i></div>';
+							html += '<div id="d_btn_job_ticket_actions" class="button icon secondary sm_hide" title="' + encode_attrib_entities(config.ui.tooltips.ticket_actions) + '" onClick="$P().popupTicketActions()"><i class="mdi mdi-text-box-plus-outline"></i></div>';
 						}
-						html += '<div class="button icon secondary" title="Update Tags..." onClick="$P().do_update_tags(this)"><i class="mdi mdi-tag-plus-outline"></i></div>';
-						html += '<div class="button icon danger" title="Delete Job..." onClick="$P().do_delete_job()"><i class="mdi mdi-trash-can-outline"></i></div>';
+						html += '<div class="button icon secondary" title="' + encode_attrib_entities(config.ui.tooltips.update_job_tags) + '" onClick="$P().do_update_tags(this)"><i class="mdi mdi-tag-plus-outline"></i></div>';
+						html += '<div class="button icon danger" title="' + encode_attrib_entities(config.ui.tooltips.delete_job) + '" onClick="$P().do_delete_job()"><i class="mdi mdi-trash-can-outline"></i></div>';
 					html += '</div>'; // btg_buttons
 				}
 				else {
 					// job is in progress
-					html += '<div class="btg_title job_status"><i class="mdi mdi-autorenew mdi-spin">&nbsp;</i><span id="d_live_status">' + strip_html(job.status || 'Job In Progress') + '</span></div>';
+					html += '<div class="btg_title job_status"><i class="mdi mdi-autorenew mdi-spin">&nbsp;</i><span id="d_live_status">' + (job.status ? strip_html(job.status) : config.ui.titles.job_in_progress) + '</span></div>';
 					html += '<div class="btg_buttons">';
-						html += '<div class="button" id="btn_job_notify" onClick="$P().do_notify_me()"><i class="mdi mdi-' + notify_icon + '">&nbsp;</i>Notify Me</div>';
-						html += '<div class="button danger" onClick="$P().do_abort_job()"><i class="mdi mdi-cancel">&nbsp;</i>Abort Job...</div>';
+						html += '<div class="button" id="btn_job_notify" onClick="$P().do_notify_me()"><i class="mdi mdi-' + notify_icon + '">&nbsp;</i>' + config.ui.buttons.notify_me + '</div>';
+						html += '<div class="button danger" onClick="$P().do_abort_job()"><i class="mdi mdi-cancel">&nbsp;</i>' + config.ui.buttons.abort_job + '</div>';
 					html += '</div>'; // btg_buttons
 				}
 			html += '</div>';
@@ -217,91 +219,91 @@ Page.Job = class Job extends Page.PageUtils {
 				
 					// row 1
 					html += '<div>';
-						html += '<div class="info_label">Job ID</div>';
+						html += '<div class="info_label">' + summary.job_id + '</div>';
 						html += '<div class="info_value monospace">' + this.getNiceCopyableID(job.id) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Category</div>';
+						html += '<div class="info_label">' + summary.category + '</div>';
 						html += '<div class="info_value">' + this.getNiceCategory(job.category, true) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Targets</div>';
+						html += '<div class="info_label">' + summary.targets + '</div>';
 						html += '<div class="info_value">' + this.getNiceTargetList(job.targets, true) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Job State</div>';
+						html += '<div class="info_label">' + summary.state + '</div>';
 						html += '<div class="info_value" id="d_live_state">' + this.getNiceJobState(job) + '</div>';
 					html += '</div>';
 					
 					// row 2
 					html += '<div>';
-						html += '<div class="info_label">Event</div>';
+						html += '<div class="info_label">' + summary.event + '</div>';
 						html += '<div class="info_value">' + this.getNiceJobEvent(job, true) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Plugin</div>';
+						html += '<div class="info_label">' + summary.plugin + '</div>';
 						html += '<div class="info_value">' + this.getNicePlugin(job.plugin, true) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Server</div>';
+						html += '<div class="info_label">' + summary.server + '</div>';
 						html += '<div class="info_value" id="d_live_server">' + this.getNiceServer(job.server, true) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Job Started</div>';
+						html += '<div class="info_label">' + summary.started + '</div>';
 						html += '<div class="info_value">' + this.getRelativeDateTime( job.started, true ) + '</div>';
 					html += '</div>';
 					
 					// row 3
 					html += '<div>';
-						html += '<div class="info_label">Parent Workflow</div>';
+						html += '<div class="info_label">' + summary.parent_workflow + '</div>';
 						html += '<div class="info_value">' + this.getNiceWorkflowJob(job.workflow, true) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Linked Job</div>';
+						html += '<div class="info_label">' + summary.linked_job + '</div>';
 						html += '<div class="info_value">' + this.getNiceJob(job.parent ? job.parent.job : '', true) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Avg CPU</div>';
+						html += '<div class="info_label">' + summary.avg_cpu + '</div>';
 						html += '<div class="info_value" id="d_live_cpu"><i class="mdi mdi-chip">&nbsp;</i>' + this.getNiceJobAvgCPU(job) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
 						if (job.final) {
-							html += '<div class="info_label">Job Completed</div>';
+							html += '<div class="info_label">' + summary.completed + '</div>';
 							html += '<div class="info_value">' + this.getRelativeDateTime( job.completed, true ) + '</div>';
 						}
 						else {
-							html += '<div class="info_label">Remaining Time</div>';
+							html += '<div class="info_label">' + summary.remaining_time + '</div>';
 							html += '<div class="info_value"><span id="s_live_remain"></span></div>';
 						}
 					html += '</div>';
 					
 					// row 4
 					html += '<div>';
-						html += '<div class="info_label">Source</div>';
+						html += '<div class="info_label">' + summary.source + '</div>';
 						html += '<div class="info_value">' + this.getNiceJobSource(job) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Attempt</div>';
+						html += '<div class="info_label">' + summary.attempt + '</div>';
 						html += '<div class="info_value">' + nice_retry_count + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Avg Mem</div>';
+						html += '<div class="info_label">' + summary.avg_mem + '</div>';
 						html += '<div class="info_value" id="d_live_mem"><i class="mdi mdi-memory">&nbsp;</i>' + this.getNiceJobAvgMem(job) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Elapsed Time</div>';
+						html += '<div class="info_label">' + summary.elapsed_time + '</div>';
 						html += '<div class="info_value"><span id="s_live_elapsed">' + this.getNiceJobElapsedTime(job) + '</span></div>';
 					html += '</div>';
 					
@@ -316,15 +318,15 @@ Page.Job = class Job extends Page.PageUtils {
 			html += '<div class="wf_container job_preview" id="d_wf_container" style="height:50vh; min-height:400px;">';
 			
 			html += `<div class="wf_grid_header">
-				<div class="wf_title left"><i class="mdi mdi-clipboard-play-outline">&nbsp;</i>Workflow Run</div>
-				<div class="button secondary right" onClick="$P().goEditWorkflow()"><i class="mdi mdi-clipboard-edit-outline">&nbsp;</i>Edit...</div>
+				<div class="wf_title left"><i class="mdi mdi-clipboard-play-outline">&nbsp;</i>${config.ui.titles.workflow_run}</div>
+				<div class="button secondary right" onClick="$P().goEditWorkflow()"><i class="mdi mdi-clipboard-edit-outline">&nbsp;</i>${config.ui.buttons.edit_workflow_map}</div>
 				<div class="clear"></div>
 			</div>`;
 			
 			html += `<div class="wf_grid_footer">
-				<div class="button icon left" onClick="$P().wfZoomAuto()" title="Zoom to fit"><i class="mdi mdi-home"></i></div>
-				<div class="button icon left" id="d_btn_wf_zoom_out" onClick="$P().wfZoomOut()" title="Zoom out"><i class="mdi mdi-magnify-minus"></i></div>
-				<div class="button icon left" id="d_btn_wf_zoom_in" onClick="$P().wfZoomIn()" title="Zoom in"><i class="mdi mdi-magnify-plus"></i></div>
+				<div class="button icon left" onClick="$P().wfZoomAuto()" title="${encode_attrib_entities(config.ui.tooltips.wf_zoom_auto)}"><i class="mdi mdi-home"></i></div>
+				<div class="button icon left" id="d_btn_wf_zoom_out" onClick="$P().wfZoomOut()" title="${encode_attrib_entities(config.ui.tooltips.wf_zoom_out)}"><i class="mdi mdi-magnify-minus"></i></div>
+				<div class="button icon left" id="d_btn_wf_zoom_in" onClick="$P().wfZoomIn()" title="${encode_attrib_entities(config.ui.tooltips.wf_zoom_in)}"><i class="mdi mdi-magnify-plus"></i></div>
 				<div class="wf_zoom_msg left tablet_hide"></div>
 				<div class="clear"></div>
 			</div>`;
@@ -335,7 +337,7 @@ Page.Job = class Job extends Page.PageUtils {
 			
 			html += '<div class="box toggle" id="d_job_wf_jobs">';
 				html += '<div class="box_title">';
-					html += '<i></i><span>Workflow Jobs</span>';
+					html += '<i></i><span>' + config.ui.titles.workflow_jobs + '</span>';
 				html += '</div>';
 				html += '<div class="box_content table">';
 					// html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -346,7 +348,7 @@ Page.Job = class Job extends Page.PageUtils {
 		// actions (hidden unless needed)
 		html += '<div class="box toggle" id="d_job_actions" style="display:none">';
 			html += '<div class="box_title">';
-				html += '<i></i><span>Job Actions</span>';
+				html += '<i></i><span>' + config.ui.titles.job_actions + '</span>';
 			html += '</div>';
 			html += '<div class="box_content table">';
 				// html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -356,7 +358,7 @@ Page.Job = class Job extends Page.PageUtils {
 		// limits (hidden unless needed)
 		html += '<div class="box toggle" id="d_job_limits" style="display:none">';
 			html += '<div class="box_title" style="color:var(--red);">';
-				html += '<i></i><span>Job Limits Exceeded</span>';
+				html += '<i></i><span>' + config.ui.titles.job_limits_exceeded + '</span>';
 			html += '</div>';
 			html += '<div class="box_content table">';
 				// html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -366,7 +368,7 @@ Page.Job = class Job extends Page.PageUtils {
 		// alerts (hidden unless needed)
 		html += '<div class="box toggle" id="d_job_alerts" style="display:none">';
 			html += '<div class="box_title" style="color:var(--red);">';
-				html += '<i></i><span>Server Alerts</span>';
+				html += '<i></i><span>' + config.ui.titles.server_alerts + '</span>';
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -376,7 +378,7 @@ Page.Job = class Job extends Page.PageUtils {
 		// snapshots (hidden unless needed)
 		html += '<div class="box toggle" id="d_job_snapshots" style="display:none">';
 			html += '<div class="box_title">';
-				html += '<i></i><span>Server Snapshots</span>';
+				html += '<i></i><span>' + config.ui.titles.server_snapshots + '</span>';
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -386,7 +388,7 @@ Page.Job = class Job extends Page.PageUtils {
 		// tickets (hidden unless needed)
 		html += '<div class="box toggle" id="d_job_tickets" style="display:none">';
 			html += '<div class="box_title">';
-				html += '<i></i><span>Job Tickets</span>';
+				html += '<i></i><span>' + config.ui.titles.job_tickets + '</span>';
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -397,7 +399,7 @@ Page.Job = class Job extends Page.PageUtils {
 		if (job.final && job.jobs && job.jobs.length) {
 			html += '<div class="box toggle" id="d_job_add_jobs">';
 				html += '<div class="box_title">';
-					html += '<i></i><span>Additional Jobs</span>';
+					html += '<i></i><span>' + config.ui.titles.additional_jobs + '</span>';
 				html += '</div>';
 				html += '<div class="box_content table">';
 					html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -408,7 +410,7 @@ Page.Job = class Job extends Page.PageUtils {
 		// event parameters (user fields)
 		html += '<div class="box toggle" id="d_event_params" style="display:none">';
 			html += '<div class="box_title">';
-				html += '<i></i><span>User Parameters</span>';
+				html += '<i></i><span>' + config.ui.titles.user_parameters + '</span>';
 			html += '</div>';
 			html += '<div class="box_content table">';
 				// html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -435,11 +437,11 @@ Page.Job = class Job extends Page.PageUtils {
 			html += '<div class="box_content table"></div>';
 		html += '</div>'; // box
 		html += '<div class="box toggle" id="d_job_user_perf" style="display:none">';
-			html += '<div class="box_title"><i></i><span>Performance Metrics</span></div>';
+			html += '<div class="box_title"><i></i><span>' + config.ui.titles.performance_metrics + '</span></div>';
 			html += '<div class="box_content table"></div>';
 		html += '</div>'; // box
 		html += '<div class="box toggle" id="d_job_user_counters" style="display:none">';
-			html += '<div class="box_title"><i></i><span>Performance Counters</span></div>';
+			html += '<div class="box_title"><i></i><span>' + config.ui.titles.performance_counters + '</span></div>';
 			html += '<div class="box_content table"></div>';
 		html += '</div>'; // box
 		
@@ -447,7 +449,7 @@ Page.Job = class Job extends Page.PageUtils {
 		if (job.final && ((job.files && job.files.length) || (job.input && job.input.files && job.input.files.length))) {
 			html += '<div class="box toggle" id="d_job_files">';
 				html += '<div class="box_title">';
-					html += '<i></i><span>Job Files</span>';
+					html += '<i></i><span>' + config.ui.titles.job_files + '</span>';
 				html += '</div>';
 				html += '<div class="box_content table">';
 					html += this.getFileTable();
@@ -459,7 +461,7 @@ Page.Job = class Job extends Page.PageUtils {
 		if (job.final && job.files && job.files.length && this.getPreviewableMedia().length) {
 			html += '<div class="box toggle" id="d_job_media">';
 				html += '<div class="box_title">';
-					html += '<i></i><span>Media Previews</span>';
+					html += '<i></i><span>' + config.ui.titles.media_previews + '</span>';
 				html += '</div>';
 				html += '<div class="box_content table">';
 				html += '</div>'; // box_content
@@ -472,8 +474,8 @@ Page.Job = class Job extends Page.PageUtils {
 			var has_output_data = !!(job.data && first_key(job.data));
 			if (has_input_data || has_output_data) {
 				html += '<div class="box_grid double">';
-					html += '<div class="box_unit"><div class="box_title"><span>Input Data</span>' + (has_input_data ? '<div class="button icon right ghost" title="Copy input data to clipboard" onClick="$P().copyJobData(this,event)" data-path="input.data"><i class="mdi mdi-clipboard-text-outline"></i></div>' : '') + '</div>' + this.getJobDataDisplay( job.input ? job.input.data : null ) + '</div>';
-					html += '<div class="box_unit"><div class="box_title"><span>Output Data</span>' + (has_output_data ? '<div class="button icon right ghost" title="Copy output data to clipboard" onClick="$P().copyJobData(this,event)" data-path="data"><i class="mdi mdi-clipboard-text-outline"></i></div>' : '') + '</div>' + this.getJobDataDisplay( job.data || null ) + '</div>';
+					html += '<div class="box_unit"><div class="box_title"><span>' + config.ui.titles.job_input_data + '</span>' + (has_input_data ? '<div class="button icon right ghost" title="' + encode_attrib_entities(config.ui.tooltips.copy_job_input_data) + '" onClick="$P().copyJobData(this,event)" data-path="input.data"><i class="mdi mdi-clipboard-text-outline"></i></div>' : '') + '</div>' + this.getJobDataDisplay( job.input ? job.input.data : null ) + '</div>';
+					html += '<div class="box_unit"><div class="box_title"><span>' + config.ui.titles.job_output_data + '</span>' + (has_output_data ? '<div class="button icon right ghost" title="' + encode_attrib_entities(config.ui.tooltips.copy_job_output_data) + '" onClick="$P().copyJobData(this,event)" data-path="data"><i class="mdi mdi-clipboard-text-outline"></i></div>' : '') + '</div>' + this.getJobDataDisplay( job.data || null ) + '</div>';
 				html += '</div>';
 			}
 		}
@@ -482,8 +484,8 @@ Page.Job = class Job extends Page.PageUtils {
 			// multi-job output and download
 			html += '<div class="box" id="d_job_wf_log">';
 				html += '<div class="box_title">';
-					html += 'Workflow Job Outputs';
-					html += '<div class="button right" onClick="$P().do_download_wf_log()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i>Download...</div>';
+					html += config.ui.titles.workflow_job_outputs;
+					html += '<div class="button right" onClick="$P().do_download_wf_log()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i>' + config.ui.buttons.download_dialog + '</div>';
 					html += '<div class="clear"></div>';
 				html += '</div>';
 				html += '<div class="box_content table">';
@@ -496,10 +498,10 @@ Page.Job = class Job extends Page.PageUtils {
 			// job log
 			html += '<div class="box">';
 				html += '<div class="box_title">';
-					if (job.final) html += 'Job Output (' + get_text_from_bytes(job.log_file_size || 0) + ')';
-					else html += 'Live Job Output';
-					html += '<div class="button right" onClick="$P().do_view_job_log()"><i class="mdi mdi-open-in-new">&nbsp;</i>View Raw...</div>';
-					html += '<div class="button right" onClick="$P().do_download_job_log()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i>Download...</div>';
+					if (job.final) html += substitute(config.ui.titles.job_output_size, { size: get_text_from_bytes(job.log_file_size || 0) });
+					else html += config.ui.titles.live_job_output;
+					html += '<div class="button right" onClick="$P().do_view_job_log()"><i class="mdi mdi-open-in-new">&nbsp;</i>' + config.ui.buttons.view_raw + '</div>';
+					html += '<div class="button right" onClick="$P().do_download_job_log()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i>' + config.ui.buttons.download_dialog + '</div>';
 					html += '<div class="clear"></div>';
 				html += '</div>';
 				html += '<div class="box_content table">';
@@ -511,7 +513,7 @@ Page.Job = class Job extends Page.PageUtils {
 			html += '<div class="box charts" id="d_job_graphs" >';
 				html += '<div class="box_title">';
 					html += this.getChartSizeSelector('chart_size_quick');
-					html += 'Job Monitors';
+					html += config.ui.titles.job_monitors;
 				html += '</div>';
 				html += '<div class="box_content table">';
 					html += '<div class="chart_grid_horiz ' + (app.getPref('chart_size_quick') || 'medium') + '">';
@@ -529,7 +531,7 @@ Page.Job = class Job extends Page.PageUtils {
 			// process table
 			html += '<div class="box">';
 				html += '<div class="box_title">';
-					html += 'Job Processes';
+					html += config.ui.titles.job_processes;
 				html += '</div>';
 				html += '<div class="box_content table">';
 					html += '<div id="d_process_table">' + this.getProcessTable() + '</div>';
@@ -540,8 +542,8 @@ Page.Job = class Job extends Page.PageUtils {
 		// meta log
 		html += '<div class="box" id="d_job_meta">';
 			html += '<div class="box_title">';
-				html += (is_workflow ? 'Workflow Log' : 'Metadata Log');
-				html += '<div class="button right" onClick="$P().do_download_meta_log()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i>Download...</div>';
+				html += (is_workflow ? config.ui.titles.workflow_log : config.ui.titles.metadata_log);
+				html += '<div class="button right" onClick="$P().do_download_meta_log()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i>' + config.ui.buttons.download_dialog + '</div>';
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += this.getMetaLog();
@@ -630,14 +632,14 @@ Page.Job = class Job extends Page.PageUtils {
 			
 			html += '<div id="d_sus_banner" class="box message inline suspended" onClick="$P().doResumeJob()">';
 				html += '<div class="message_inner" style="cursor:pointer">';
-					html += `<div style="float:right"><i class="mdi mdi-play">&nbsp;</i>Click to resume...</div>`;
+					html += `<div style="float:right"><i class="mdi mdi-play">&nbsp;</i>${config.ui.links.click_to_resume}</div>`;
 					html += '<i class="mdi mdi-motion-pause-outline">&nbsp;&nbsp;&nbsp;</i>';
-					html += `This job has been suspended, and requires manual user intervention.`;
+					html += config.ui.labels.job_suspended;
 				html += '</div>';
 			html += '</div>';
 			
 			this.div.find('#d_job_summary').before(html);
-			app.showMessage('suspended', `This job has been suspended, and requires manual user intervention. Click to resume...`, 0, this.doResumeJob.bind(this) );
+			app.showMessage('suspended', 'job_suspended_resume', 0, this.doResumeJob.bind(this) );
 		}
 		else {
 			// job is not suspended
@@ -652,8 +654,8 @@ Page.Job = class Job extends Page.PageUtils {
 		// show dialog to resume suspended job
 		// collect user fields if necessary
 		var self = this;
-		var title = "Resume Suspended Job";
-		var btn = ['motion-play-outline', 'Resume'];
+		var title = 'resume_suspended_job';
+		var btn = ['motion-play-outline', config.ui.buttons.resume];
 		var html = '';
 		
 		if (!job) job = this.job;
@@ -685,7 +687,7 @@ Page.Job = class Job extends Page.PageUtils {
 			if (parent_job && parent_job.workflow && parent_job.workflow.nodes) {
 				node_list = parent_job.workflow.nodes.filter( node => !!node.type.match(/^(event|job)$/) ).map( function(node) {
 					if (node.type == 'event') {
-						var event = find_object( app.events, { id: node.data.event } ) || { title: `(Event #${node.data.event})` };
+						var event = find_object( app.events, { id: node.data.event } ) || { title: substitute(config.ui.menu_bits.event_id_parens, { id: node.data.event }) };
 						return {
 							id: node.id,
 							title: node.data.label || event.title,
@@ -693,36 +695,35 @@ Page.Job = class Job extends Page.PageUtils {
 						};
 					}
 					else {
-						var plugin = find_object( app.plugins, { id: node.data.plugin } ) || { title: `(Plugin #${node.data.plugin})` };
+						var plugin = find_object( app.plugins, { id: node.data.plugin } ) || { title: substitute(config.ui.menu_bits.plugin_id_parens, { id: node.data.plugin }) };
 						return {
 							id: node.id,
-							title: node.data.label || `${plugin.title} (#${node.id})`,
+							title: node.data.label || substitute(config.ui.menu_bits.job_resume_node_title, { plugin: plugin.title, node: node.id }),
 							icon: plugin.icon || 'power-plug-outline'
 						};
 					}
 				} );
-				if (node_list.length) node_list[0].group = "Jump to Workflow Node:";
+				if (node_list.length) node_list[0].group = config.ui.menu_bits.resume_jump_to_node;
 				else node_list = null; // sanity
 			}
 		} // node_list
 		
 		app.clearError();
 		
-		var thing = '';
-		if (job.id == this.job.id) thing = 'the current job';
-		else {
-			thing = 'suspended job #' + job.id;
-			if (event) thing += ` (${event.title})`;
+		var prompt = config.ui.messages.resume_current_job_confirm;
+		if (job.id != this.job.id) {
+			var template = event ? config.ui.messages.resume_event_job_confirm : config.ui.messages.resume_job_confirm;
+			prompt = substitute(template, { id: encode_entities(job.id), title: event ? encode_entities(event.title) : '' });
 		}
 		
 		if (fields.length) {
 			// event has custom fields and job is starting
-			html += `<div class="dialog_intro">Are you sure you want to resume ${thing}?  Please enter values for all the event-defined parameters below.</div>`;
+			html += `<div class="dialog_intro">${prompt}  ${config.ui.intros.run_event_params}</div>`;
 			html += '<div class="dialog_box_content scroll maximize">';
 			
 			// user form fields
 			html += this.getFormRow({
-				label: 'User Parameters:',
+				id: 'd_rj_params',
 				content: '<div class="plugin_param_editor_cont">' + this.getParamEditor(fields, job.params) + '</div>',
 				// caption: 'Enter values for all the event-defined parameters here.'
 			});
@@ -731,27 +732,24 @@ Page.Job = class Job extends Page.PageUtils {
 		}
 		else if (node_list) {
 			// completing workflow job, present list of nodes to redirect to
-			html += `<div class="dialog_intro">Are you sure you want to resume ${thing}?</div>`;
+			html += `<div class="dialog_intro">${prompt}</div>`;
 			html += '<div class="dialog_box_content scroll maximize">';
 			
 			// node list menu
 			html += this.getFormRow({
 				id: 'd_rj_redirect',
-				label: "Customize Resume Flow:",
 				content: this.getFormMenuSingle({
 					id: 'fe_rj_redirect',
-					title: "Select Resume Flow",
-					options: [ { id: '', title: "Resume Flow Normally", icon: 'clipboard-play-outline' } ].concat( node_list ),
+					options: [ { id: '', title: config.ui.menu_bits.resume_flow_normally, icon: 'clipboard-play-outline' } ].concat( node_list ),
 					value: ''
 				}),
-				caption: "Optionally select a custom workflow node to jump to after resuming.  By default the flow will resume normally by executing any nodes wired to the end of the current job node, with a matching condition."
 			});
 			
 			html += '</div>';
 		}
 		else {
 			// no user fields
-			html += `Are you sure you want to resume ${thing}?`;
+			html += prompt;
 		}
 		
 		Dialog.confirm( title, html, btn, function(result) {
@@ -769,13 +767,13 @@ Page.Job = class Job extends Page.PageUtils {
 				req.redirect = $('#fe_rj_redirect').val();
 			}
 			
-			Dialog.showProgress( 1.0, "Resuming Job..." );
+			Dialog.showProgress( 1.0, 'resume_job' );
 			
 			app.api.post( 'app/resume_job', req, function(resp) {
 				Dialog.hideProgress();
 				if (!self.active) return; // sanity
 				
-				app.showMessage('success', "The job was resumed successfully.");
+				app.showMessage('success', 'job_resumed');
 			} ); // api.post
 		}); // Dialog.confirm
 		
@@ -790,11 +788,8 @@ Page.Job = class Job extends Page.PageUtils {
 		
 		SingleSelect.popupQuickMenu({
 			elem: '#d_btn_job_ticket_actions',
-			title: "Ticket Actions",
-			items: [
-				{ id: 'doCreateTicket', title: "Create Ticket...", icon: 'text-box-plus-outline' },
-				{ id: 'doAddToTicket', title: "Add to Ticket...", icon: 'text-box-search-outline' }
-			],
+			title: config.ui.titles.ticket_actions,
+			items: config.ui.menus.popup_job_tickets,
 			value: '',
 			nocheck: true,
 			
@@ -809,18 +804,18 @@ Page.Job = class Job extends Page.PageUtils {
 		// create new ticket and attach to job
 		var self = this;
 		var job = this.job;
-		var title = "Create New Ticket";
-		var btn = ['text-box-plus-outline', "Create Ticket"];
+		var title = 'create_new_ticket';
+		var btn = ['text-box-plus-outline', config.ui.buttons.create_ticket];
 		var html = '';
 		
 		var ticket_template = app.config.new_ticket_template || {};
 		
-		var event = job.event ? find_object(app.events, { id: job.event }) : { title: "n/a" };
-		if (!event) event = { title: "n/a" };
+		var event = job.event ? find_object(app.events, { id: job.event }) : { title: config.ui.labels.not_available };
+		if (!event) event = { title: config.ui.labels.not_available };
 		
 		var new_subject = job.code ? 
-			`Job #${job.id} failed with code: ${job.code} (${event.title})` : 
-			`Job #${job.id} succeeded (${event.title})`;
+			substitute(config.ui.labels.job_ticket_failed, { id: job.id, code: job.code, event: event.title }) : 
+			substitute(config.ui.labels.job_ticket_success, { id: job.id, event: event.title });
 		
 		html += `<div class="dialog_intro">${config.ui.intros.job_create_ticket}</div>`;
 		html += '<div class="dialog_box_content scroll maximize">';
@@ -840,7 +835,7 @@ Page.Job = class Job extends Page.PageUtils {
 			id: 'd_nt_type',
 			content: this.getFormMenuSingle({
 				id: 'fe_nt_type',
-				options: config.ui.ticket_types,
+				options: config.ui.menus.ticket_types,
 				value: 'issue',
 				// 'data-shrinkwrap': 1
 			})
@@ -874,7 +869,7 @@ Page.Job = class Job extends Page.PageUtils {
 			id: 'd_nt_due_preset',
 			content: this.getFormMenuSingle({
 				id: 'fe_nt_due_preset',
-				options: config.ui.new_ticket_dues,
+				options: config.ui.menus.new_ticket_dues,
 				value: ticket_template.due || '',
 				auto_add: true,
 				// 'data-shrinkwrap': 1
@@ -901,9 +896,9 @@ Page.Job = class Job extends Page.PageUtils {
 				due: $('#fe_nt_due_preset').val(),
 				server: job.server || ''
 			};
-			if (!ticket.subject.length) return app.badField('#fe_nt_subject', "Please enter a subject line for the ticket.");
+			if (!ticket.subject.length) return app.badField('#fe_nt_subject');
 			
-			Dialog.showProgress( 1.0, "Creating Ticket..." );
+			Dialog.showProgress( 1.0, 'create_ticket' );
 			
 			app.api.post( 'app/create_ticket', ticket, function(resp) {
 				// now add new ticket id to job
@@ -915,7 +910,7 @@ Page.Job = class Job extends Page.PageUtils {
 				app.api.post( 'app/manage_job_tickets', { id: job.id, tickets: job.tickets }, function(resp) {
 					Dialog.hideProgress();
 					app.cacheBust = hires_time_now();
-					app.showMessage('success', "Ticket successfully created.");
+					app.showMessage('success', 'ticket_created');
 					
 					// Note: We MUST nav to the ticket id here, as the rest is being indexed in the background
 					Nav.go('Tickets?sub=view&id=' + ticket.id);
@@ -934,8 +929,8 @@ Page.Job = class Job extends Page.PageUtils {
 		// attach job to existing ticket
 		var self = this;
 		var job = this.job;
-		var title = "Add to Ticket";
-		var btn = ['text-box-plus-outline', "Add to Ticket"];
+		var title = 'add_to_ticket';
+		var btn = ['text-box-plus-outline', config.ui.buttons.add_to_ticket];
 		var html = '';
 		var tickets = [];
 		
@@ -945,15 +940,12 @@ Page.Job = class Job extends Page.PageUtils {
 		// ticket picker
 		html += this.getFormRow({
 			id: 'd_jd_ticket',
-			label: "Select Ticket:",
 			content: this.getFormMenuSingle({
 				id: 'fe_jd_ticket',
-				title: "Select Ticket",
 				options: [ { id: '', title: config.ui.menu_bits.generic_loading } ],
 				default_icon: 'text-box-outline',
 				value: ''
 			}),
-			caption: "Select a ticket to attach the job to."
 		});
 		
 		html += '</div>';
@@ -962,20 +954,20 @@ Page.Job = class Job extends Page.PageUtils {
 			app.clearError();
 			
 			var ticket_id = $('#fe_jd_ticket').val();
-			if (!ticket_id) return app.badField('#fe_jd_ticket', "Please select a ticket to attach the job to.");
+			if (!ticket_id) return app.badField('#fe_jd_ticket');
 			
 			if (!job.tickets) job.tickets = [];
-			if (job.tickets.includes(ticket_id)) return app.badField('#fe_jd_ticket', "The job is already attached to that ticket.");
+			if (job.tickets.includes(ticket_id)) return app.badField('#fe_jd_ticket', config.ui.errors.job_ticket_already_attached);
 			
 			job.tickets.push( ticket_id );
 			
-			Dialog.showProgress( 1.0, "Updating Ticket..." );
+			Dialog.showProgress( 1.0, 'update_ticket' );
 			
 			app.api.post( 'app/manage_job_tickets', { id: job.id, tickets: job.tickets }, function(resp) {
 				// all done
 				Dialog.hideProgress();
 				app.cacheBust = hires_time_now();
-				app.showMessage('success', "Job successfully added to ticket.");
+				app.showMessage('success', 'job_added_to_ticket');
 				
 				// Note: We MUST nav to the ticket id here, as the rest is being indexed in the background
 				Nav.go('Tickets?sub=view&id=' + ticket_id);
@@ -990,11 +982,11 @@ Page.Job = class Job extends Page.PageUtils {
 			tickets = resp.rows || [];
 			
 			var items = (resp.rows || []).map( function(ticket) {
-				return { id: ticket.id, title: `#${ticket.num}: ${ticket.subject}` };
+				return { id: ticket.id, title: substitute(config.ui.menu_bits.ticket_number_subject, { number: ticket.num, subject: ticket.subject }) };
 			} );
 			
 			if (!items.length) {
-				$('#fe_jd_ticket').html( render_menu_options( [{ id: '', title: "(No tickets found)" }], '' ) ).trigger('change');
+				$('#fe_jd_ticket').html( render_menu_options( [{ id: '', title: config.ui.menu_bits.no_tickets_found }], '' ) ).trigger('change');
 				return;
 			}
 			
@@ -1041,13 +1033,13 @@ Page.Job = class Job extends Page.PageUtils {
 			URL.revokeObjectURL(link.href);
 			
 			$(elem).find('i.mdi').removeClass().addClass([ 'mdi', 'mdi-clipboard-check-outline' ]);
-			app.showMessage('info', "The data was downloaded to your machine.");
+			app.showMessage('info', 'data_downloaded');
 		}
 		else {
 			// no key == clipboard
 			copyToClipboard( payload );
 			$(elem).find('i.mdi').removeClass().addClass([ 'mdi', 'mdi-clipboard-check-outline' ]);
-			app.showMessage('info', "The data was copied to your clipboard.");
+			app.showMessage('info', 'data_copied');
 		}
 	}
 	
@@ -1061,7 +1053,7 @@ Page.Job = class Job extends Page.PageUtils {
 			html += '</div>';
 		}
 		else {
-			html += `<div class="box_code_none">(No data to show)</div>`;
+			html += `<div class="box_code_none">${config.ui.labels.no_job_data_parens}</div>`;
 		}
 		
 		return html;
@@ -1161,18 +1153,17 @@ Page.Job = class Job extends Page.PageUtils {
 		this.wfJobRows = rows;
 		
 		var grid_args = {
+			id: 't_job_workflow_jobs',
 			rows: rows,
-			cols: ['Job/Node ID', 'Event/Plugin', 'Category', 'Server', 'State', 'Elapsed', 'Progress/Result', 'Actions'],
-			data_type: 'job',
 			class: 'data_grid wf_active_grid',
-			empty_msg: 'No workflow jobs found.'
 		};
 		
 		// sanity chop (while job is in progress)
 		if (!this.job.final && (rows.length > config.items_per_page)) {
 			var chopped = rows.length - config.items_per_page;
 			rows.splice( config.items_per_page );
-			grid_args.below = `<ul class="grid_row_more"><div style="grid-column: 1 / -1;">(${commify(chopped)} more ${pluralize('job', chopped)} hidden until workflow completion.)</div></ul>`;
+			var hidden_label = config.ui.labels[chopped == 1 ? 'workflow_job_hidden_one' : 'workflow_job_hidden_many'];
+			grid_args.below = `<ul class="grid_row_more"><div style="grid-column: 1 / -1;">${substitute(hidden_label, { count: commify(chopped) })}</div></ul>`;
 		}
 		
 		html += this.getBasicGrid( grid_args, function(job, idx) {
@@ -1191,11 +1182,11 @@ Page.Job = class Job extends Page.PageUtils {
 			else if (!job.final) {
 				// job in progress
 				if (app.hasPrivilege('abort_jobs')) {
-					actions.push('<button class="link danger" onClick="$P().doAbortJob(\'' + job.id + '\')"><b>Abort Job</b></button>');
+					actions.push('<button class="link danger" onClick="$P().doAbortWorkflowJob(\'' + job.id + '\')"><b>' + config.ui.links.abort_job + '</b></button>');
 				}
 				if (job.suspended && app.hasPrivilege('run_jobs')) {
 					actions = []; // replace abort with resume
-					actions.push('<button class="link" onClick="$P().doResumeJob(\'' + job.id + '\')"><b>Resume Job...</b></button>');
+					actions.push('<button class="link" onClick="$P().doResumeJob(\'' + job.id + '\')"><b>' + config.ui.links.resume_job + '</b></button>');
 				}
 				
 				tds = [
@@ -1209,7 +1200,7 @@ Page.Job = class Job extends Page.PageUtils {
 					'<div id="d_wf_jt_elapsed_' + job.id + '">' + self.getNiceJobElapsedTime(job, false) + '</div>',
 					'<div id="d_wf_jt_progress_' + job.id + '">' + self.getNiceJobProgressBar(job) + '</div>',
 					// '<div id="d_wf_jt_remaining_' + job.id + '">' + self.getNiceJobRemainingTime(job, false) + '</div>',
-					actions.join(' | ') || 'n/a'
+					actions.join(' | ') || config.ui.labels.not_available
 				];
 				
 				if (job.suspended) {
@@ -1227,10 +1218,10 @@ Page.Job = class Job extends Page.PageUtils {
 						self.getNiceJobEvent(job, false),
 						self.getNiceCategory(job.category, false),
 						self.getNiceServer(job.server, false),
-						'(Deleted)',
+						config.ui.labels.deleted_parens,
 						self.getNiceJobElapsedTime(job, false),
 						'(' + args.text + ')',
-						'(Deleted)'
+						config.ui.labels.deleted_parens
 					];
 					tds.className = 'disabled';
 				}
@@ -1242,7 +1233,7 @@ Page.Job = class Job extends Page.PageUtils {
 					self.getNiceJobState(job),
 					self.getNiceJobElapsedTime(job, false),
 					self.getNiceJobResult(job),
-					`<a href="#Job?id=${job.id}"><b>View Details...</b></a>`
+					`<a href="#Job?id=${job.id}"><b>${config.ui.links.view_details}</b></a>`
 				];
 			}
 			
@@ -1265,7 +1256,7 @@ Page.Job = class Job extends Page.PageUtils {
 		if (!this.lastSuspendedCount) this.lastSuspendedCount = 0;
 		if (!this.job.final && (num_sus > this.lastSuspendedCount)) {
 			this.lastSuspendedCount = num_sus;
-			if (!$('div.toast.suspended').length) app.showMessage('suspended', `One or more workflow jobs have been suspended, and require manual user intervention.`);
+			if (!$('div.toast.suspended').length) app.showMessage('suspended', 'workflow_jobs_suspended');
 		}
 	}
 	
@@ -1299,25 +1290,25 @@ Page.Job = class Job extends Page.PageUtils {
 		// get job-compatible table row for controller node
 		// 'Job/Node ID', 'Event/Plugin', 'Category', 'Server', 'State', 'Elapsed', 'Progress/Result', 'Actions'
 		var { node, state } = stub;
-		var def = find_object( config.ui.workflow_controller_type_menu, { id: node.data.controller } );
+		var def = find_object( config.ui.menus.workflow_controller_type_menu, { id: node.data.controller } );
 		
 		var nice_progress = '';
 		if (state.active) nice_progress = '<div id="d_wf_jt_progress_' + node.id + '">' + this.getNiceProgressBar(this.getControllerProgress(stub), '', true) + '</div>';
-		else if (state.error) nice_progress = '<span class="color_label red nowrap"><i class="mdi mdi-alert-decagram"></i>Error</span>';
-		else if (state.skip) nice_progress = '<span class="color_label orange nowrap"><i class="mdi mdi-clock-fast"></i>Skipped</span>';
-		else nice_progress = '<span class="color_label blue nowrap"><i class="mdi mdi-check-circle"></i>Complete</span>';
+		else if (state.error) nice_progress = '<span class="color_label red nowrap"><i class="mdi mdi-alert-decagram"></i>' + config.ui.labels.job_results.error + '</span>';
+		else if (state.skip) nice_progress = '<span class="color_label orange nowrap"><i class="mdi mdi-clock-fast"></i>' + config.ui.labels.status_skipped + '</span>';
+		else nice_progress = '<span class="color_label blue nowrap"><i class="mdi mdi-check-circle"></i>' + config.ui.labels.job_states.complete + '</span>';
 		
 		var nice_action = '-';
 		if (state.active && (node.data?.controller == 'wait')) {
-			nice_action = `<button class="link danger" onClick="$P().doSkipWaitController('${node.id}')"><b>Skip...</b></button>`;
+			nice_action = `<button class="link danger" onClick="$P().doSkipWaitController('${node.id}')"><b>${config.ui.links.skip_delay}</b></button>`;
 		}
 		
 		return [
 			`<span class="nowrap"><i class="mdi mdi-cube-outline"></i><b>${node.id}</b></span>`,
 			`<span class="nowrap"><i class="mdi mdi-${def.icon}"></i>${def.title}</span>`,
-			'(Controller)',
+			config.ui.labels.controller_parens,
 			'-',
-			state.active ? `<span class="nowrap"><i class="mdi mdi-motion-play-outline"></i>Active</span>` : `<span class="nowrap"><i class="mdi mdi-check-circle-outline"></i>Complete</span>`,
+			state.active ? `<span class="nowrap"><i class="mdi mdi-motion-play-outline"></i>${config.ui.labels.job_states.active}</span>` : `<span class="nowrap"><i class="mdi mdi-check-circle-outline"></i>${config.ui.labels.job_states.complete}</span>`,
 			'<div id="d_wf_jt_elapsed_' + node.id + '">' + this.getNiceNodeElapsedTime(state, false) + '</div>',
 			nice_progress,
 			nice_action
@@ -1335,32 +1326,32 @@ Page.Job = class Job extends Page.PageUtils {
 		if (node.type !== 'controller') return; // sanity
 		if (node.data?.controller !== 'wait') return; // sanity
 		
-		var title = "Skip Wait Controller";
-		var btn = ['clock-fast', 'Skip Delay'];
-		var html = `Are you sure you want to skip the delay for wait controller node #${node_id}?`;
+		var title = 'skip_wait_controller';
+		var btn = ['clock-fast', config.ui.buttons.skip_delay];
+		var html = substitute(config.ui.messages.skip_wait_controller_confirm, { node: encode_entities(node_id) });
 		
 		Dialog.confirmDanger( title, html, btn, function(result) {
 			if (!result) return;
 			app.clearError();
-			Dialog.showProgress( 1.0, "Skipping Wait..." );
+			Dialog.showProgress( 1.0, 'skip_job_delay' );
 			
 			app.api.post( 'app/job_skip_delay', { id: job.id, node: node_id }, function(resp) {
 				Dialog.hideProgress();
-				app.showMessage('success', "The wait controller was successfully skipped.");
+				app.showMessage('success', 'wait_controller_skipped');
 			} ); // api.post
 		} ); // confirm
 	}
 	
-	doAbortJob(id) {
-		// abort job, clicked from active or queued tables
-		Dialog.confirmDanger( 'Abort Job', "Are you sure you want to abort the workflow job &ldquo;<b>" + id + "</b>&rdquo;?", ['alert-decagram', 'Abort'], function(result) {
+	doAbortWorkflowJob(id) {
+		// Abort a sub-job from the parent workflow's jobs table.
+		Dialog.confirmDanger( 'abort_job', substitute(config.ui.messages.abort_workflow_job_confirm, { job: encode_entities(id) }), ['alert-decagram', config.ui.buttons.abort], function(result) {
 			if (!result) return;
 			app.clearError();
-			Dialog.showProgress( 1.0, "Aborting Job..." );
+			Dialog.showProgress( 1.0, 'abort_job' );
 			
 			app.api.post( 'app/abort_job', { id: id }, function(resp) {
 				Dialog.hideProgress();
-				app.showMessage('success', config.ui.messages.job_aborted);
+				app.showMessage('success', 'job_aborted');
 			} ); // api.post
 		} ); // confirm
 	}
@@ -1646,7 +1637,7 @@ Page.Job = class Job extends Page.PageUtils {
 		
 		MultiSelect.popupQuickMenu({
 			elem: elem,
-			title: 'Update Job Tags',
+			title: config.ui.titles.update_job_tags,
 			items: app.tags.map( function(tag) { return { ...tag, icon: tag.icon || 'tag-outline' }; } ),
 			values: user_tags,
 			
@@ -1654,7 +1645,7 @@ Page.Job = class Job extends Page.PageUtils {
 				app.clearError();
 				var new_tags = values.concat(system_tags);
 				
-				Dialog.showProgress( 1.0, "Saving Tags..." );
+				Dialog.showProgress( 1.0, 'save_job_tags' );
 				
 				app.api.post( 'app/manage_job_tags', { id: job.id, tags: new_tags }, function(resp) {
 					Dialog.hideProgress();
@@ -1680,25 +1671,24 @@ Page.Job = class Job extends Page.PageUtils {
 			return;
 		}
 		
-		var cols = ["Limit Type", "Source", "Description", "Date/Time", "Result", "Actions"];
 		var html = '';
 		
 		var grid_args = {
+			id: 't_job_limits',
 			rows: limits,
-			cols: cols,
-			data_type: 'limit'
+			class: 'data_grid limit_grid'
 		};
 		
 		html += this.getBasicGrid( grid_args, function(item, idx) {
 			// limit: { type, amount, duration, tags, users, email, web_hook, text, abort, code, date, elapsed_ms, msg }
-			var limit_def = find_object( config.ui.limit_type_menu, { id: item.type } );
+			var limit_def = find_object( config.ui.menus.limit_type_menu, { id: item.type } );
 			
 			var link = '';
 			if (item.loc) link = `Nav.go('${item.loc}')`;
 			else if (item.description || item.details) link = `$P().viewJobLimitDetails(${idx})`;
 			
-			var view_details = 'n/a';
-			if (link) view_details = '<button class="link" onClick="' + link + '">View Details...</button>';
+			var view_details = config.ui.labels.not_available;
+			if (link) view_details = '<button class="link" onClick="' + link + '">' + config.ui.links.view_details + '</button>';
 			
 			return [
 				'<button class="link nowrap" onClick="' + link + '"><b><i class="mdi mdi-' + limit_def.icon + '"></i>' + limit_def.title + '</b></button>',
@@ -1706,7 +1696,7 @@ Page.Job = class Job extends Page.PageUtils {
 				item.msg,
 				self.getRelativeDateTime(item.date, true),
 				// '<i class="mdi mdi-clock-check-outline">&nbsp;</i>' + get_text_from_ms_round( Math.floor(item.elapsed_ms), true),
-				item.code ? self.getNiceActionResult(item) : `<span class="nowrap"><i class="mdi mdi-check-circle-outline"></i>OK</span>`,
+				item.code ? self.getNiceActionResult(item) : `<span class="nowrap"><i class="mdi mdi-check-circle-outline"></i>${config.ui.labels.result_ok}</span>`,
 				'<b>' + view_details + '</b>'
 			];
 		}); // grid
@@ -1715,24 +1705,31 @@ Page.Job = class Job extends Page.PageUtils {
 		$('#d_job_limits').show();
 	}
 	
+	getJobDetailSource(source) {
+		// The detail dialogs show source labels without icons.
+		var labels = config.ui.labels.action_sources;
+		return Object.hasOwn(labels, source) ? labels[source] : encode_entities(ucfirst(source));
+	}
+	
 	viewJobLimitDetails(idx) {
 		// popup dialog to show limit results
 		var self = this;
 		var limit = this.limits[idx];
-		var limit_def = find_object( config.ui.limit_type_menu, { id: limit.type } );
+		var limit_def = find_object( config.ui.menus.limit_type_menu, { id: limit.type } );
 		var details = limit.details || "";
 		var nice_date = this.getRelativeDateTime(limit.date).replace(/\&nbsp;<\/i>/g, '</i>');
 		
+		var labels = config.ui.labels.job_detail_report;
 		var header = "";
-		header += `- **Limit Type:** ${limit_def.title}\n`;
-		header += `- **Source:** ${ucfirst(limit.source || 'event')}\n`;
-		header += `- **Date/Time:** ${nice_date}\n`;
-		header += `- **Result:** ${limit.description || 'OK'}\n`;
+		header += `- **${labels.limit_type}** ${limit_def.title}\n`;
+		header += `- **${labels.source}** ${this.getJobDetailSource(limit.source || 'event')}\n`;
+		header += `- **${labels.date_time}** ${nice_date}\n`;
+		header += `- **${labels.result}** ${limit.description || config.ui.labels.result_ok}\n`;
 		// header += `\n`;
 		
 		details = header + details;
 		
-		var title = "Job Limit Exceeded: " + limit_def.title;
+		var title = substitute(config.ui.titles.job_limit_details, { type: limit_def.title });
 		if (limit.code) title = '<span style="color:var(--red);">' + title + '</span>';
 		
 		this.viewMarkdownAuto( title, details.trim() );
@@ -1769,13 +1766,12 @@ Page.Job = class Job extends Page.PageUtils {
 			return;
 		}
 		
-		var cols = ["Condition", "Type", "Source", "Description", "Date/Time", "Elapsed", "Result", "Actions"];
 		var html = '';
 		
 		var grid_args = {
+			id: 't_job_actions_run',
 			rows: actions,
-			cols: cols,
-			data_type: 'action'
+			class: 'data_grid action_grid'
 		};
 		
 		html += this.getBasicGrid( grid_args, function(item, idx) {
@@ -1788,14 +1784,14 @@ Page.Job = class Job extends Page.PageUtils {
 				var condition = self.getJobActionCondition(item.condition);
 				var source = (typeof(item.source) == 'string') && item.source;
 				return [
-					condition ? encode_entities(condition.title) : 'n/a',
-					'Invalid action',
-					source ? encode_entities(ucfirst(source)) : 'n/a',
-					encode_entities(item.description || 'Invalid action'),
+					condition ? encode_entities(condition.title) : config.ui.labels.not_available,
+					config.ui.labels.invalid_job_action,
+					source ? self.getJobDetailSource(source) : config.ui.labels.not_available,
+					item.description ? encode_entities(item.description) : config.ui.labels.invalid_job_action,
 					date,
 					elapsed,
 					result,
-					'n/a'
+					config.ui.labels.not_available
 				];
 			}
 			
@@ -1805,8 +1801,8 @@ Page.Job = class Job extends Page.PageUtils {
 			if (item.loc) link = `Nav.go('${item.loc}')`;
 			else if (item.description || item.details) link = `$P().viewJobActionDetails(${idx})`;
 			
-			var view_details = 'n/a';
-			if (link) view_details = '<button class="link" onClick="' + link + '">View Details...</button>';
+			var view_details = config.ui.labels.not_available;
+			if (link) view_details = '<button class="link" onClick="' + link + '">' + config.ui.links.view_details + '</button>';
 			
 			return [
 				'<button class="link nowrap" onClick="' + link + '"><b><i class="mdi mdi-' + disp.condition.icon + '"></i>' + disp.condition.title + '</b></button>',
@@ -1834,15 +1830,16 @@ Page.Job = class Job extends Page.PageUtils {
 		var details = action.details || "";
 		var nice_date = this.getRelativeDateTime(action.date, true).replace(/\&nbsp;<\/i>/g, '</i>');
 		
+		var labels = config.ui.labels.job_detail_report;
 		var header = "";
-		header += `- **Action Type:** ${disp.type}\n`;
-		header += `- **Description:** ${disp.desc}\n`;
-		header += `- **Condition:** ${disp.condition.title}\n`;
-		header += `- **Source:** ${ucfirst(action.source || 'event')}\n`;
-		if (action.id) header += `- **Node ID:** \`${action.id}\`\n`;
-		if (action.count && (action.count > 1)) header += `- **Invocations:** \`${commify(action.count)}\`\n`;
-		header += `- **Date/Time:** ${nice_date}\n`;
-		header += `- **Result:** ${action.description || 'OK'}\n`;
+		header += `- **${labels.action_type}** ${disp.type}\n`;
+		header += `- **${labels.description}** ${disp.desc}\n`;
+		header += `- **${labels.condition}** ${disp.condition.title}\n`;
+		header += `- **${labels.source}** ${this.getJobDetailSource(action.source || 'event')}\n`;
+		if (action.id) header += `- **${labels.node_id}** \`${action.id}\`\n`;
+		if (action.count && (action.count > 1)) header += `- **${labels.invocations}** \`${commify(action.count)}\`\n`;
+		header += `- **${labels.date_time}** ${nice_date}\n`;
+		header += `- **${labels.result}** ${action.description || config.ui.labels.result_ok}\n`;
 		
 		// if details starts with its own list, join it properly to our header list
 		if (!details.match(/^\s*\-\s+/)) header += `\n`;
@@ -1850,10 +1847,10 @@ Page.Job = class Job extends Page.PageUtils {
 		details = header + details;
 		
 		if (action.count && (action.count > 1)) {
-			details = details.trim() + `\n\n**Note:** This action was invoked ${commify(action.count)} separate times, but only the latest invocation details are displayed here.  See the workflow sub-jobs for each individual action invocation details.`;
+			details = details.trim() + "\n\n" + substitute(config.ui.messages.job_latest_action_invocation, { count: commify(action.count) });
 		}
 		
-		var title = "Job Action Details: " + disp.type;
+		var title = substitute(config.ui.titles.job_action_details, { type: disp.type });
 		if (action.code) title = '<span style="color:var(--red);">' + title + '</span>';
 		
 		this.viewMarkdownAuto( title, details.trim() );
@@ -1890,13 +1887,12 @@ Page.Job = class Job extends Page.PageUtils {
 		}
 		
 		var alerts = this.alerts;
-		var cols = ["Alert ID", "Title", "Message", "Server", "Status", "Started", "Duration"];
 		var html = '';
 		
 		var grid_args = {
+			id: 't_job_alerts',
 			rows: alerts,
-			cols: cols,
-			data_type: 'alert'
+			class: 'data_grid alert_grid'
 		};
 		
 		html += this.getBasicGrid( grid_args, function(item, idx) {
@@ -1930,26 +1926,31 @@ Page.Job = class Job extends Page.PageUtils {
 			if (!self.active) return; // sanity
 			
 			var jobs = resp.jobs || [];
-			var cols = ["Job ID", "Reason", "Event/Plugin", "Category", "Plugin", "Server", "Result"];
+			var labels = config.ui.labels;
 			var html = '';
 			
 			// set flag if all jobs are settled, to prevent additional API requests
 			self.gotAdditionalJobs = jobs.every( item => !!item.final );
 			
 			var grid_args = {
+				id: 't_job_additional',
 				rows: jobs,
-				cols: cols,
-				data_type: 'job',
 				class: 'data_grid job_additional'
 			};
 			
 			html += self.getBasicGrid( grid_args, function(item, idx) {
-				if (item.err) return [ '(Job deleted)', 'n/a', 'n/a', 'n/a', 'n/a', 'n/a', 'n/a' ];
+				if (item.err) return [
+					labels.job_deleted,
+					labels.not_available, labels.not_available, labels.not_available,
+					labels.not_available, labels.not_available, labels.not_available
+				];
 				
 				var reason = job.jobs[idx].reason;
+				var reasons = labels.job_additional_reasons;
+				var nice_reason = Object.hasOwn(reasons, reason) ? reasons[reason] : encode_entities(ucfirst(reason));
 				var tds = [
 					'<b>' + self.getNiceJob(item, true) + '</b>',
-					ucfirst(reason),
+					nice_reason,
 					self.getNiceJobEvent(item, true),
 					self.getNiceCategory(item.category, true),
 					self.getNicePlugin(item.plugin, true),
@@ -2003,13 +2004,12 @@ Page.Job = class Job extends Page.PageUtils {
 		}
 		
 		var snapshots = this.snapshots;
-		var cols = ["Snapshot ID", "Source", "Server", "Uptime", "Load Avg", "Mem Avail", "Date/Time"];
 		var html = '';
 		
 		var grid_args = {
+			id: 't_job_snapshots',
 			rows: snapshots,
-			cols: cols,
-			data_type: 'snapshot'
+			class: 'data_grid snapshot_grid'
 		};
 		
 		html += this.getBasicGrid( grid_args, function(item, idx) {
@@ -2041,17 +2041,18 @@ Page.Job = class Job extends Page.PageUtils {
 		this.redraw = job.redraw;
 		
 		// custom job status
-		if (!job.final) this.div.find('#d_live_status').html( strip_html( job.status || 'Job In Progress' ) );
+		if (!job.final) this.div.find('#d_live_status').html( job.status ? strip_html(job.status) : config.ui.titles.job_in_progress );
 		
 		// simple 2D data table
 		if (job.table && job.table.header && job.table.rows && Array.isArray(job.table.rows)) {
 			var $box = this.div.find('#d_job_user_table');
 			$box.show();
 			
-			$box.find('div.box_title > span').html( encode_entities(job.table.title || 'Custom Table') );
+			$box.find('div.box_title > span').html( job.table.title ? encode_entities(job.table.title) : config.ui.titles.custom_table );
 			
 			var html = '';
 			html += this.getBasicTable({
+				id: 't_job_custom_output',
 				attribs: { class: 'data_table' },
 				compact: true,
 				cols: job.table.header.map( encode_entities ),
@@ -2072,7 +2073,7 @@ Page.Job = class Job extends Page.PageUtils {
 			var $html = this.div.find('#d_job_user_html');
 			$html.show();
 			
-			$html.find('div.box_title > span').html( encode_entities(job.html.title || 'User Content') );
+			$html.find('div.box_title > span').html( job.html.title ? encode_entities(job.html.title) : config.ui.titles.user_content );
 			
 			var html = '';
 			html += job.html.content;
@@ -2115,7 +2116,7 @@ Page.Job = class Job extends Page.PageUtils {
 				this.setupToggleBox($box);
 			}
 			
-			$box.find('> div.box_title > span').html( encode_entities(section.title || 'User Content') );
+			$box.find('> div.box_title > span').html( section.title ? encode_entities(section.title) : config.ui.titles.user_content );
 			var $content = $box.find('> div.box_content');
 			
 			var html = '';
@@ -2198,6 +2199,13 @@ Page.Job = class Job extends Page.PageUtils {
 		var color_idx = 0;
 		
 		if (perf_keys.length) {
+			var formats = get_display_unit_formats();
+			var percent_format = new Intl.NumberFormat(formats.locale, {
+				style: 'percent',
+				numberingSystem: formats.numberingSystem,
+				useGrouping: false
+			});
+			
 			html += '<div class="job_perf_container" style="grid-template-columns:repeat(' + Math.floor(perf_keys.length + 1) + ',1fr);">';
 					
 			// pie chart on left
@@ -2210,13 +2218,12 @@ Page.Job = class Job extends Page.PageUtils {
 				color_idx = (color_idx + 1) % self.colors.length;
 				
 				var nice_value = '';
-				if (value < 1.0) nice_value = short_float(value * 1000) + ' ms';
-				else if (value < 60) nice_value = short_float(value) + ' sec';
+				if (value < 1.0) nice_value = format_display_unit(short_float(value * 1000), 'millisecond', 'short', formats);
+				else if (value < 60) nice_value = format_display_unit(short_float(value), 'second', 'short', formats);
 				else nice_value = get_text_from_seconds(value, true, true);
 				
 				var pct = Math.round( (value / total_perf) * 100 );
-				var nice_pct = '';
-				if (height > 12) nice_pct = '' + pct + '%';
+				var nice_pct = (height > 12) ? percent_format.format(pct / 100) : '';
 				
 				html += '<div class="job_perf_unit">';
 					html += '<div class="job_perf_value">' + nice_value + '</div>';
@@ -2268,13 +2275,13 @@ Page.Job = class Job extends Page.PageUtils {
 		if (this.isWorkflow) return; // workflows have no job log
 		
 		if (!job.log_file_size) {
-			$cont.html('<div class="log_message">(Job output is empty.)</div>');
+			$cont.html('<div class="log_message">' + config.ui.messages.job_output_empty_parens + '</div>');
 			return;
 		}
 		
 		var max_disp_bytes = get_bytes_from_text( config.max_job_output || '5 MB' );
 		if (job.log_file_size > max_disp_bytes) {
-			$cont.html('<div class="log_message">(Job output is over ' + get_text_from_bytes(max_disp_bytes) + '.)</div>');
+			$cont.html(`<div class="log_message">${substitute(config.ui.messages.job_output_over_limit_parens, { size: get_text_from_bytes(max_disp_bytes) })}</div>`);
 			return;
 		}
 		
@@ -2309,7 +2316,7 @@ Page.Job = class Job extends Page.PageUtils {
 						self.logSpool = text.trimEnd().split(/\n/);
 						self.spoolNextLogChunk();
 					}
-					else $cont.html('<div class="log_message">(Job output is empty.)</div>');
+					else $cont.html('<div class="log_message">' + config.ui.messages.job_output_empty_parens + '</div>');
 					
 				}, 1 );
 			} )
@@ -2338,18 +2345,18 @@ Page.Job = class Job extends Page.PageUtils {
 		var html = '';
 		
 		if (this.job.suspended) {
-			return 'Job is currently in state:&nbsp;&nbsp;' + this.getNiceJobState(this.job);
+			return substitute(config.ui.messages.job_output_state, { state: this.getNiceJobState(this.job) });
 		}
 		
 		switch (this.job.state) {
 			case 'queued':
 			case 'start_delay':
 			case 'retry_delay':
-				html = 'Job is currently in state:&nbsp;&nbsp;' + this.getNiceJobState(this.job);
+				html = substitute(config.ui.messages.job_output_state, { state: this.getNiceJobState(this.job) });
 			break;
 			
 			default:
-				html = 'Waiting for job output...';
+				html = config.ui.messages.waiting_for_job_output;
 			break;
 		} // switch state
 		
@@ -2431,11 +2438,13 @@ Page.Job = class Job extends Page.PageUtils {
 			nice_server = this.getNiceUser(row.username);
 		}
 		
-		var nice_msg = encode_entities(row.msg).replace(/\#(\w+)/g, '<code>#$1</code>').replace(/\{(.+?)\}/g, '<code>$1</code>');
-		if (nice_msg.match(/^WARNING\:/)) {
-			nice_msg = nice_msg.replace(/^(WARNING\:)/, '<b>$1</b>');
-			classes.push('warning');
-		}
+		// Format each span once so expressions can contain braces and job IDs.
+		var nice_msg = encode_entities(row.msg).replace(/`(.+?)`|\{(.+?)\}|(#\w+)/g, function(match, inline, legacy, id) {
+			return '<code>' + (inline || legacy || id) + '</code>';
+		});
+		
+		if (row.class && String(row.class).match(/^[\w\s\-]+$/)) classes.push(row.class);
+		else if (nice_msg.startsWith(config.ui.messages.job_meta_warning_prefix)) classes.push('warning');
 		
 		if (this.isWorkflow) {
 			var nice_node_id = '-';
@@ -2474,9 +2483,8 @@ Page.Job = class Job extends Page.PageUtils {
 		var html = '';
 		
 		var grid_opts = {
+			id: this.isWorkflow ? 't_workflow_meta_log' : 't_job_meta_log',
 			rows: activity,
-			cols: this.isWorkflow ? ['Date/Time', 'Server', 'Node ID', 'Type', 'Message'] : ['Date/Time', 'Server', 'Message'],
-			data_type: 'row',
 			class: this.isWorkflow ? 'data_grid wf_meta_grid' : 'data_grid job_meta_grid',
 			hide_pagination: true
 		};
@@ -2500,7 +2508,8 @@ Page.Job = class Job extends Page.PageUtils {
 		
 		var $table = this.div.find('#d_job_meta div.data_grid');
 		activity.slice(this.metaRowCount).forEach( function(row) {
-			$table.append( '<ul class="grid_row"><div>' + self.formatMetaRow(row).join('</div><div>') + '</div></ul>' );
+			var tds = self.formatMetaRow(row);
+			$table.append( '<ul class="grid_row ' + (tds.className || '') + '"><div>' + tds.join('</div><div>') + '</div></ul>' );
 		} );
 		
 		this.metaRowCount = activity.length;
@@ -2518,7 +2527,8 @@ Page.Job = class Job extends Page.PageUtils {
 		this.metaRowCount = activity.length;
 		
 		var $table = this.div.find('#d_job_meta div.data_grid');
-		$table.append( '<ul class="grid_row"><div>' + this.formatMetaRow(row).join('</div><div>') + '</div></ul>' );
+		var tds = this.formatMetaRow(row);
+		$table.append( '<ul class="grid_row ' + (tds.className || '') + '"><div>' + tds.join('</div><div>') + '</div></ul>' );
 	}
 	
 	updateLiveJobProgress() {
@@ -2593,7 +2603,7 @@ Page.Job = class Job extends Page.PageUtils {
 		}
 		else {
 			// flat mode, single layer
-			var layer = { title: "Total", data: [], color: this.colors[ color_keys[pkey] ], fill: 0.5 };
+			var layer = { title: config.ui.labels.chart_layers_total, data: [], color: this.colors[ color_keys[pkey] ], fill: 0.5 };
 			
 			timeline.forEach( function(item) {
 				var x = Math.floor(item.epoch);
@@ -2672,7 +2682,7 @@ Page.Job = class Job extends Page.PageUtils {
 		
 		this.charts.cpu = this.createChart({
 			"canvas": '#c_live_cpu',
-			"title": "CPU Usage %",
+			"title": config.ui.titles.job_cpu_usage_pct,
 			"dataType": "float",
 			"dataSuffix": "%",
 			"fill": false,
@@ -2686,7 +2696,7 @@ Page.Job = class Job extends Page.PageUtils {
 		
 		this.charts.mem = this.createChart({
 			"canvas": '#c_live_mem',
-			"title": "Memory Usage",
+			"title": config.ui.titles.job_memory_usage,
 			"dataType": "bytes",
 			"dataSuffix": "",
 			"fill": false,
@@ -2700,9 +2710,9 @@ Page.Job = class Job extends Page.PageUtils {
 		
 		this.charts.disk = this.createChart({
 			"canvas": '#c_live_disk',
-			"title": "I/O Activity",
+			"title": config.ui.titles.job_io_activity,
 			"dataType": "bytes",
-			"dataSuffix": "/sec",
+			"dataSuffix": config.ui.labels.per_second_suffix,
 			"fill": false,
 			"delta": true,
 			"deltaMinValue": 0,
@@ -2717,9 +2727,9 @@ Page.Job = class Job extends Page.PageUtils {
 		
 		this.charts.net = this.createChart({
 			"canvas": '#c_live_net',
-			"title": "Network Transfer",
+			"title": config.ui.titles.job_network_transfer,
 			"dataType": "bytes",
-			"dataSuffix": "/sec",
+			"dataSuffix": config.ui.labels.per_second_suffix,
 			"fill": false,
 			"legend": !!app.getPref('job_chart_layers_net'),
 			
@@ -2730,14 +2740,14 @@ Page.Job = class Job extends Page.PageUtils {
 		this.charts.net.addLayers( this.getChartLayers(timelines[tline], 'net', this.charts.net) );
 		
 		var render_chart_overlay = function(key) {
-			var toggle_zoom_html = (timelines.minute && timelines.minute.length > 5) ? ('<div class="chart_icon ci_tz" title="Toggle Zoom" onClick="$P().chartToggleZoom(\'' + key + '\')"><i class="mdi mdi-image-search-outline"></i></div>') : '';
+			var toggle_zoom_html = (timelines.minute && timelines.minute.length > 5) ? ('<div class="chart_icon ci_tz" title="' + encode_attrib_entities(config.ui.tooltips.toggle_chart_zoom) + '" onClick="$P().chartToggleZoom(\'' + key + '\')"><i class="mdi mdi-image-search-outline"></i></div>') : '';
 			
 			$('.pxc_tt_overlay').html(
 				'<div class="chart_toolbar ct_' + key + '">' + 
-					'<div class="chart_icon ci_tl" title="Toggle Layers" onClick="$P().chartToggleLayers(\'' + key + '\')"><i class="mdi mdi-layers-outline"></i></div>' + 
+					'<div class="chart_icon ci_tl" title="' + encode_attrib_entities(config.ui.tooltips.toggle_chart_layers) + '" onClick="$P().chartToggleLayers(\'' + key + '\')"><i class="mdi mdi-layers-outline"></i></div>' + 
 					toggle_zoom_html + 
-					'<div class="chart_icon ci_di" title="Download Image" onClick="$P().chartDownload(\'' + key + '\')"><i class="mdi mdi-cloud-download-outline"></i></div>' + 
-					'<div class="chart_icon ci_cl" title="Copy Image Link" onClick="$P().chartCopyLink(\'' + key + '\',this,event)"><i class="mdi mdi-clipboard-pulse-outline"></i></div>' + 
+					'<div class="chart_icon ci_di" title="' + encode_attrib_entities(config.ui.tooltips.download_image) + '" onClick="$P().chartDownload(\'' + key + '\')"><i class="mdi mdi-cloud-download-outline"></i></div>' + 
+					'<div class="chart_icon ci_cl" title="' + encode_attrib_entities(config.ui.tooltips.copy_image_link) + '" onClick="$P().chartCopyLink(\'' + key + '\',this,event)"><i class="mdi mdi-clipboard-pulse-outline"></i></div>' + 
 				'</div>' 
 			);
 		};
@@ -2830,7 +2840,9 @@ Page.Job = class Job extends Page.PageUtils {
 			"path": "node bin"
 		} */
 		
-		var cols = ['Command', 'User', 'PID', 'Parent', 'CPU', 'Memory', 'Age', 'State'];
+		// Copy the column array before attaching the per-view heading and snapshot controls.
+		var tables = config.ui.pages.Job;
+		var cols = [...tables.t_job_processes.cols];
 		
 		if (this.snapEpoch) {
 			// viewing snapshot
@@ -2847,34 +2859,34 @@ Page.Job = class Job extends Page.PageUtils {
 				hour: 'numeric',
 				minute: '2-digit'
 			});
-			cols.headerCenter = 'Snapshot (' + nice_date_time + ')';
+			cols.headerCenter = substitute(config.ui.titles.job_process_snapshot, { time: nice_date_time });
 			
 			cols.headerRight = '<div class="proc_pagination">';
 			// cols.headerRight += '<i class="mdi mdi-chevron-triple-left" onClick="$P().jumpSnapshotDelta(-60)"></i>';
-			cols.headerRight += '<i class="mdi mdi-chevron-double-left" onClick="$P().jumpSnapshotDelta(-10)" title="Jump 10 min back">&nbsp;</i>';
-			cols.headerRight += '<i class="mdi mdi-chevron-left" onClick="$P().jumpSnapshotDelta(-1)" title="Jump 1 min back">&nbsp;</i>';
-			cols.headerRight += '&nbsp;' + Math.floor(idx + 1) + ' of ' + len + '&nbsp;';
-			cols.headerRight += '<i class="mdi mdi-chevron-right" onClick="$P().jumpSnapshotDelta(1)" title="Jump 1 min forward">&nbsp;</i>';
-			cols.headerRight += '<i class="mdi mdi-chevron-double-right" onClick="$P().jumpSnapshotDelta(10)" title="Jump 10 min forward">&nbsp;</i>';
+			cols.headerRight += '<i class="mdi mdi-chevron-double-left" onClick="$P().jumpSnapshotDelta(-10)" title="' + encode_attrib_entities(config.ui.tooltips.snapshot_back_ten) + '">&nbsp;</i>';
+			cols.headerRight += '<i class="mdi mdi-chevron-left" onClick="$P().jumpSnapshotDelta(-1)" title="' + encode_attrib_entities(config.ui.tooltips.snapshot_back_one) + '">&nbsp;</i>';
+			cols.headerRight += '&nbsp;' + substitute(config.ui.labels.position_of_total, { position: commify(idx + 1), total: commify(len) }) + '&nbsp;';
+			cols.headerRight += '<i class="mdi mdi-chevron-right" onClick="$P().jumpSnapshotDelta(1)" title="' + encode_attrib_entities(config.ui.tooltips.snapshot_forward_one) + '">&nbsp;</i>';
+			cols.headerRight += '<i class="mdi mdi-chevron-double-right" onClick="$P().jumpSnapshotDelta(10)" title="' + encode_attrib_entities(config.ui.tooltips.snapshot_forward_ten) + '">&nbsp;</i>';
 			// cols.headerRight += '<i class="mdi mdi-chevron-triple-right" onClick="$P().jumpSnapshotDelta(60)">&nbsp;</i>';
 			cols.headerRight += '</div>';
 		}
 		else if (procs) {
 			// real-time view
-			cols.headerCenter = 'Real-Time View';
+			cols.headerCenter = config.ui.titles.real_time_view;
 			
 			if (job.timelines.minute.length) {
 				// completed job: default snap to first minute
-				cols.headerRight = '<button class="link" onClick="$P().jumpSnapshotDelta(-1)"><i class="mdi mdi-chevron-double-left">&nbsp;</i>Snapshots</button>';
+				cols.headerRight = '<button class="link" onClick="$P().jumpSnapshotDelta(-1)"><i class="mdi mdi-chevron-double-left">&nbsp;</i>' + config.ui.links.snapshots + '</button>';
 			}
 		}
 		else {
-			return '<div style="margin:50px; text-align:center; font-style:italic;">No processes found for job.</div>';
+			return '<div style="margin:50px; text-align:center; font-style:italic;">' + config.ui.messages.job_no_processes + '</div>';
 		}
 		
 		// sort pids by parent/child relationship
 		var root_proc = procs[job.rpid || job.pid];
-		if (!root_proc) return '<div style="margin:50px; text-align:center; font-style:italic;">Root process not found for job.</div>';
+		if (!root_proc) return '<div style="margin:50px; text-align:center; font-style:italic;">' + config.ui.messages.job_root_process_missing + '</div>';
 		
 		rows.push( root_proc );
 		var add_children = function(parent, indent) {
@@ -2889,7 +2901,14 @@ Page.Job = class Job extends Page.PageUtils {
 		// get basis for proc age
 		var ref_time = this.snapEpoch || time_now();
 		
-		html += this.getBasicGrid( rows, cols, 'process', function(proc, idx) {
+		var grid_args = {
+			...tables.t_job_processes,
+			rows: rows,
+			cols: cols,
+			class: 'data_grid process_grid'
+		};
+		
+		html += this.getBasicGrid( grid_args, function(proc, idx) {
 			var classes = [];
 			var indent_px = Math.floor( (proc.indent || 0) * 16 );
 			
@@ -2910,7 +2929,7 @@ Page.Job = class Job extends Page.PageUtils {
 				pct( proc.cpu, 100 ),
 				get_text_from_bytes( proc.memRss ),
 				get_text_from_seconds( Math.max(0, ref_time - proc.started), true, true ),
-				ucfirst(proc.state || 'unknown')
+				self.getNiceMonitoringLabel(proc.state, config.ui.labels.process_states)
 			];
 			
 			if (classes.length) tds.className = classes.join(' ');
@@ -2919,21 +2938,21 @@ Page.Job = class Job extends Page.PageUtils {
 		
 		// include network conns just below procs
 		if (conns.length) {
-			cols = ['State', 'Protocol', 'Local Address', 'Remote Address', 'Process', 'Age', 'Transferred', 'Avg. Rate'];
-			cols.headerCenter = '&nbsp;';
-			cols.headerRight = '&nbsp;';
+			var conn_cols = [...tables.t_job_connections.cols];
+			conn_cols.headerCenter = '&nbsp;';
+			conn_cols.headerRight = '&nbsp;';
 			
 			html += '<div style="height:20px;"></div>';
 			
 			var opts = {
-				cols: cols,
+				...tables.t_job_connections,
+				cols: conn_cols,
 				rows: conns,
-				data_type: 'connection',
 				class: 'data_grid job_conn_grid'
 			};
 			
 			html += this.getBasicGrid( opts, function(item, idx) {
-				var nice_state = item.state.toString().split(/_/).map( function(word) { return ucfirst(word); } ).join(' ');
+				var nice_state = self.getNiceConnectionState(item.state);
 				var age = item.started ? Math.max(0, ref_time - item.started) : 0;
 				var proc = item.pid ? procs[item.pid] : null;
 				return [
@@ -2941,10 +2960,10 @@ Page.Job = class Job extends Page.PageUtils {
 					item.type.toUpperCase(),
 					item.local_addr,
 					item.remote_addr,
-					proc ? self.getNiceProcess(proc, true) : (item.pid || '(None)'),
+					proc ? self.getNiceProcess(proc, true) : (item.pid || config.ui.labels.none_parens),
 					get_text_from_seconds( age, true, true ),
 					get_text_from_bytes( item.bytes || 0 ),
-					get_text_from_bytes( Math.floor( (item.bytes || 0) / (age || 1) ) ) + '/sec'
+					substitute(config.ui.labels.bytes_per_second, { value: get_text_from_bytes( Math.floor( (item.bytes || 0) / (age || 1) ) ) })
 				];
 			}); // grid (conns)
 		}
@@ -2955,6 +2974,7 @@ Page.Job = class Job extends Page.PageUtils {
 	showProcessInfo(pid) {
 		// pop dialog with process details
 		var self = this;
+		var labels = config.ui.labels.process_details;
 		var job = this.job;
 		var html = '';
 		var procs = job.procs;
@@ -2967,7 +2987,7 @@ Page.Job = class Job extends Page.PageUtils {
 		}
 		
 		var proc = procs[pid];
-		if (!proc) return app.doError("Process not found: " + pid);
+		if (!proc) return app.doError('job_process_not_found', { pid: encode_entities(String(pid)) });
 		
 		var cmd = '';
 		if (proc.path) cmd += proc.path + '/';
@@ -2979,7 +2999,7 @@ Page.Job = class Job extends Page.PageUtils {
 		// command
 		html += '<div class="summary_grid single" style="margin-top:10px; margin-bottom:20px;">';
 			html += '<div>';
-				html += '<div class="info_label">Command</div>';
+				html += '<div class="info_label">' + labels.command + '</div>';
 				html += '<div class="info_value overflow" style="word-break:break-word;">' + encode_entities(cmd) + '</div>';
 			html += '</div>';
 		html += '</div>';
@@ -2989,104 +3009,104 @@ Page.Job = class Job extends Page.PageUtils {
 		
 		// pid
 		html += '<div>';
-			html += '<div class="info_label">Process ID</div>';
+			html += '<div class="info_label">' + labels.process_id + '</div>';
 			html += '<div class="info_value">' + proc.pid + '</div>';
 		html += '</div>';
 		
 		// parent pid
 		html += '<div>';
-			html += '<div class="info_label">Parent PID</div>';
+			html += '<div class="info_label">' + labels.parent_pid + '</div>';
 			html += '<div class="info_value">' + proc.parentPid + '</div>';
 		html += '</div>';
 		
 		// user
 		html += '<div>';
-			html += '<div class="info_label">User</div>';
-			html += '<div class="info_value">' + (proc.user || 'n/a') + '</div>';
+			html += '<div class="info_label">' + labels.user + '</div>';
+			html += '<div class="info_value">' + (proc.user || config.ui.labels.not_available) + '</div>';
 		html += '</div>';
 		
 		// group
 		html += '<div>';
-			html += '<div class="info_label">Group</div>';
-			html += '<div class="info_value">' + (proc.group || 'n/a') + '</div>';
+			html += '<div class="info_label">' + labels.group + '</div>';
+			html += '<div class="info_value">' + (proc.group || config.ui.labels.not_available) + '</div>';
 		html += '</div>';
 		
 		// cpu
 		html += '<div>';
-			html += '<div class="info_label">CPU</div>';
+			html += '<div class="info_label">' + labels.cpu + '</div>';
 			html += '<div class="info_value">' + short_float(proc.cpu || 0) + '%</div>';
 		html += '</div>';
 		
 		// mem (%)
 		html += '<div>';
-			html += '<div class="info_label">Memory</div>';
+			html += '<div class="info_label">' + labels.memory + '</div>';
 			html += '<div class="info_value">' + short_float(proc.mem || 0) + '%</div>';
 		html += '</div>';
 		
 		// memVsz (virtual)
 		html += '<div>';
-			html += '<div class="info_label">Virtual Memory</div>';
+			html += '<div class="info_label">' + labels.virtual_memory + '</div>';
 			html += '<div class="info_value">' + get_text_from_bytes(proc.memVsz || 0) + '</div>';
 		html += '</div>';
 		
 		// memRss (resident)
 		html += '<div>';
-			html += '<div class="info_label">Resident Memory</div>';
+			html += '<div class="info_label">' + labels.resident_memory + '</div>';
 			html += '<div class="info_value">' + get_text_from_bytes(proc.memRss || 0) + '</div>';
 		html += '</div>';
 		
 		// started (age)
 		html += '<div>';
-			html += '<div class="info_label">Age</div>';
+			html += '<div class="info_label">' + labels.age + '</div>';
 			html += '<div class="info_value">' + get_text_from_seconds( proc.age || 0, false, true ) + '</div>';
 		html += '</div>';
 		
 		// state
 		html += '<div>';
-			html += '<div class="info_label">State</div>';
-			html += '<div class="info_value">' + ucfirst(proc.state) + '</div>';
+			html += '<div class="info_label">' + labels.state + '</div>';
+			html += '<div class="info_value">' + this.getNiceMonitoringLabel(proc.state, config.ui.labels.process_states) + '</div>';
 		html += '</div>';
 		
 		// tty
 		html += '<div>';
-			html += '<div class="info_label">TTY</div>';
-			html += '<div class="info_value">' + (proc.tty || 'n/a') + '</div>';
+			html += '<div class="info_label">' + labels.tty + '</div>';
+			html += '<div class="info_value">' + (proc.tty || config.ui.labels.not_available) + '</div>';
 		html += '</div>';
 		
 		// priority
 		html += '<div>';
-			html += '<div class="info_label">Priority</div>';
-			html += '<div class="info_value">' + (proc.priority || 'n/a') + '</div>';
+			html += '<div class="info_label">' + labels.priority + '</div>';
+			html += '<div class="info_value">' + (proc.priority || config.ui.labels.not_available) + '</div>';
 		html += '</div>';
 		
 		// nice
 		html += '<div>';
-			html += '<div class="info_label">Nice</div>';
-			html += '<div class="info_value">' + (proc.nice || 'n/a') + '</div>';
+			html += '<div class="info_label">' + labels.nice + '</div>';
+			html += '<div class="info_value">' + (proc.nice || config.ui.labels.not_available) + '</div>';
 		html += '</div>';
 		
 		// threads
 		html += '<div>';
-			html += '<div class="info_label">Threads</div>';
-			html += '<div class="info_value">' + (proc.threads || 'n/a') + '</div>';
+			html += '<div class="info_label">' + labels.threads + '</div>';
+			html += '<div class="info_value">' + (proc.threads || config.ui.labels.not_available) + '</div>';
 		html += '</div>';
 		
 		// disk
 		html += '<div>';
-			html += '<div class="info_label">Total I/O</div>';
+			html += '<div class="info_label">' + labels.total_io + '</div>';
 			html += '<div class="info_value">' + get_text_from_bytes(proc.disk || 0) + '</div>';
 		html += '</div>';
 		
 		// conns
 		html += '<div>';
-			html += '<div class="info_label">Net Connections</div>';
+			html += '<div class="info_label">' + labels.net_connections + '</div>';
 			html += '<div class="info_value">' + commify(proc.conns || 0) + '</div>';
 		html += '</div>';
 		
 		// net
 		html += '<div>';
-			html += '<div class="info_label">Net Throughput</div>';
-			html += '<div class="info_value">' + get_text_from_bytes(proc.net || 0) + '/sec</div>';
+			html += '<div class="info_label">' + labels.net_throughput + '</div>';
+			html += '<div class="info_value">' + substitute(config.ui.labels.bytes_per_second, { value: get_text_from_bytes(proc.net || 0) }) + '</div>';
 		html += '</div>';
 		
 		html += '</div>'; // summary_grid
@@ -3094,9 +3114,9 @@ Page.Job = class Job extends Page.PageUtils {
 		
 		var buttons_html = "";
 		// buttons_html += '<div class="button" onClick="$P().copy_unit_results('+idx+')">Copy to Clipboard</div>';
-		buttons_html += '<div class="button primary" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-close-circle-outline">&nbsp;</i>Close</div>';
+		buttons_html += '<div class="button primary" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-close-circle-outline">&nbsp;</i>' + config.ui.buttons.close + '</div>';
 		
-		Dialog.showSimpleDialog('Process Details', html, buttons_html);
+		Dialog.showSimpleDialog('process_details', html, buttons_html);
 		
 		// special mode for key capture
 		Dialog.active = 'confirmation';
@@ -3208,26 +3228,25 @@ Page.Job = class Job extends Page.PageUtils {
 		}
 		
 		var grid_args = {
+			id: 't_job_tickets',
 			rows: tickets,
-			cols: ['#', 'Subject', 'Type', 'Status', 'Assignees', 'Tags', 'Created', 'Actions'],
-			data_type: 'ticket',
-			empty_msg: 'No tickets found.'
+			class: 'data_grid ticket_grid'
 		};
 		
 		html += this.getBasicGrid( grid_args, function(ticket, idx) {
 			var actions = [
-				'<button class="link danger" onClick="$P().doRemoveTicket(' + idx + ')"><b>Remove</b></button>'
+				'<button class="link danger" onClick="$P().doRemoveTicket(' + idx + ')"><b>' + config.ui.links.remove + '</b></button>'
 			];
 			
 			// handle deleted tickets (should be rare, as they're cleaned up in background)
 			if (ticket.err) return [
 				'<div class="monospace">#</div>',
-				'(Ticket was deleted)',
-				'n/a', // type
-				'n/a', // status
-				'n/a', // assignees
-				'n/a', // tags
-				'n/a', // created
+				config.ui.labels.ticket_was_deleted,
+				config.ui.labels.not_available, // type
+				config.ui.labels.not_available, // status
+				config.ui.labels.not_available, // assignees
+				config.ui.labels.not_available, // tags
+				config.ui.labels.not_available, // created
 				'<span class="nowrap">' + actions.join(' | ') + '</span>'
 			];
 			
@@ -3253,10 +3272,10 @@ Page.Job = class Job extends Page.PageUtils {
 		var job = this.job;
 		var ticket = this.tickets[idx];
 		
-		Dialog.confirmDanger( 'Remove Ticket', "Are you sure you want to remove the ticket &ldquo;<b>" + ticket.subject + "</b>&rdquo; from the current job?  This will not delete the ticket itself.", ['trash-can', 'Remove'], function(result) {
+		Dialog.confirmDanger( 'remove_ticket', substitute(config.ui.messages.remove_job_ticket_confirm, { subject: encode_entities(ticket.subject) }), ['trash-can', config.ui.buttons.remove], function(result) {
 			if (!result) return;
 			app.clearError();
-			Dialog.showProgress( 1.0, "Removing Ticket..." );
+			Dialog.showProgress( 1.0, 'remove_ticket' );
 			
 			// remove our ticket id from the job ticket list
 			var new_tickets = job.tickets.filter( function(ticket_id) { return ticket_id != ticket.id } );
@@ -3265,7 +3284,7 @@ Page.Job = class Job extends Page.PageUtils {
 				Dialog.hideProgress();
 				app.cacheBust = hires_time_now();
 				job.tickets = new_tickets;
-				app.showMessage('success', "Ticket successfully removed.");
+				app.showMessage('success', 'ticket_removed');
 				self.getJobTickets();
 			} ); // api.post
 		} ); // confirm
@@ -3276,7 +3295,6 @@ Page.Job = class Job extends Page.PageUtils {
 		var self = this;
 		var job = this.job;
 		var html = '';
-		var cols = ['Filename', 'Size', 'Modified', 'Source', 'Job', 'Server', 'Actions'];
 		
 		var files = [];
 		if (job.input && job.input.files) files = files.concat( job.input.files.map( function(file) { return { ...file, source: 'input' }; } ) );
@@ -3285,27 +3303,27 @@ Page.Job = class Job extends Page.PageUtils {
 		files = files.filter( function(file) { return !!file.filename; } );
 		this.files = files;
 		
-		html += this.getBasicGrid( files, cols, 'file', function(file, idx) {
+		html += this.getBasicGrid({ id: 't_job_files', rows: files, class: 'data_grid file_grid' }, function(file, idx) {
 			var url = '/' + file.path;
 			var classes = [];
 			var actions = [
-				'<a href="' + url + '" target="_blank"><b>View</b></a>',
-				'<a href="' + url + '?download=' + encodeURIComponent(file.filename) + '"><b>Download</b></a>',
+				'<a href="' + url + '" target="_blank"><b>' + config.ui.links.view + '</b></a>',
+				'<a href="' + url + '?download=' + encodeURIComponent(file.filename) + '"><b>' + config.ui.links.download + '</b></a>',
 			];
 			if ((file.source == 'output') || ((file.source == 'input') && !file.bucket && !file.ticket)) {
-				actions.push( '<button class="link danger" onClick="$P().do_delete_file(' + idx + ')"><b>Delete</b></button>' );
+				actions.push( '<button class="link danger" onClick="$P().do_delete_file(' + idx + ')"><b>' + config.ui.links.delete + '</b></button>' );
 			}
 			
 			var nice_source = '';
 			if (file.source == 'input') {
 				if (file.bucket) nice_source = self.getNiceBucket(file.bucket, true);
 				else if (file.plugin) nice_source = self.getNicePlugin(file.plugin, true);
-				else if (file.ticket) nice_source = `<span class="nowrap"><a href="#Tickets?id=${file.ticket}"><i class="mdi mdi-text-box-outline"></i>Ticket</a></span>`;
-				else if (file.magic) nice_source = '<i class="mdi mdi-link-variant">&nbsp;</i>Magic Link';
+				else if (file.ticket) nice_source = `<span class="nowrap"><a href="#Tickets?id=${file.ticket}"><i class="mdi mdi-text-box-outline"></i>${config.ui.labels.job_file_sources.ticket}</a></span>`;
+				else if (file.magic) nice_source = '<i class="mdi mdi-link-variant">&nbsp;</i>' + config.ui.labels.job_file_sources.magic_link;
 				else if (file.username) nice_source = self.getNiceUser(file.username, true);
-				else nice_source = '<i class="mdi mdi-file-download-outline">&nbsp;</i>Input';
+				else nice_source = '<i class="mdi mdi-file-download-outline">&nbsp;</i>' + config.ui.labels.job_file_sources.input;
 			}
-			else nice_source = '<i class="mdi mdi-file-upload-outline">&nbsp;</i>Output';
+			else nice_source = '<i class="mdi mdi-file-upload-outline">&nbsp;</i>' + config.ui.labels.job_file_sources.output;
 			
 			var tds = [
 				'<b>' + self.getNiceFile(file.filename, url) + '</b>',
@@ -3330,16 +3348,16 @@ Page.Job = class Job extends Page.PageUtils {
 		var self = this;
 		var job = this.job;
 		var file = this.files[idx];
-		var filename = basename(file.filename || '(Unknown)');
+		var filename = basename(file.filename || config.ui.labels.unknown_parens);
 		
-		Dialog.confirmDanger( 'Delete File', "Are you sure you want to permanently delete the job file &ldquo;<b>" + filename + "</b>&rdquo;?  There is no way to undo this operation.", ['trash-can', 'Delete'], function(result) {
+		Dialog.confirmDanger( 'delete_file', substitute(config.ui.messages.job_file_delete_confirm, { filename: encode_entities(filename) }), ['trash-can', config.ui.buttons.delete_confirm], function(result) {
 			if (!result) return;
 			app.clearError();
-			Dialog.showProgress( 1.0, "Deleting File..." );
+			Dialog.showProgress( 1.0, 'delete_file' );
 			
 			app.api.post( 'app/delete_job_file', { id: file.job || job.id, path: file.path }, function(resp) {
 				Dialog.hideProgress();
-				app.showMessage('success', "Job file &ldquo;" + filename + "&rdquo; was deleted successfully.");
+				app.showMessage('success', substitute(config.ui.messages.job_file_deleted, { filename: encode_entities(filename) }));
 				
 				if (!self.active) return; // sanity
 				
@@ -3382,9 +3400,9 @@ Page.Job = class Job extends Page.PageUtils {
 		
 		// nav controls
 		html += '<div class="data_grid_pagination">';
-			html += '<div style="text-align:left"><button class="link ' + ((len == 1) ? 'disabled' : '') + '" onClick="$P().prevSlide()"><i class="mdi mdi-chevron-left"></i>&nbsp;Prev</button></div>';
-			html += `<div style="text-align:center">Slide ${this.slideIdx + 1} of ${len}</div>`;
-			html += '<div style="text-align:right"><button class="link ' + ((len == 1) ? 'disabled' : '') + '" onClick="$P().nextSlide()">Next&nbsp;<i class="mdi mdi-chevron-right"></i></button></div>';
+			html += '<div style="text-align:left"><button class="link ' + ((len == 1) ? 'disabled' : '') + '" onClick="$P().prevSlide()"><i class="mdi mdi-chevron-left"></i>&nbsp;' + config.ui.links.prev + '</button></div>';
+			html += `<div style="text-align:center">${substitute(config.ui.labels.job_slide_position, { position: commify(this.slideIdx + 1), total: commify(len) })}</div>`;
+			html += '<div style="text-align:right"><button class="link ' + ((len == 1) ? 'disabled' : '') + '" onClick="$P().nextSlide()">' + config.ui.links.next + '&nbsp;<i class="mdi mdi-chevron-right"></i></button></div>';
 		html += '</div>';
 		
 		// main slide view
@@ -3433,11 +3451,11 @@ Page.Job = class Job extends Page.PageUtils {
 	goServerTerminal() {
 		// open server terminal
 		var server_id = this.job.server;
-		if (!server_id) return app.doError("Cannot open terminal: Job did not run on a server.");
+		if (!server_id) return app.doError('job_terminal_no_server');
 		
 		var server = find_object(app.servers, { id: server_id });
-		if (!server) return app.doError("Cannot open terminal: Server is not online.");
-		if (!server.info?.features?.terminal) return app.doError("Server does not support live terminal access.");
+		if (!server) return app.doError('terminal_server_offline');
+		if (!server.info?.features?.terminal) return app.doError('terminal_live_access_unsupported');
 		
 		window.open( app.base_api_url + '/app/term?server=' + server_id );
 	}
@@ -3448,25 +3466,25 @@ Page.Job = class Job extends Page.PageUtils {
 		var job = this.job;
 		if (!app.requirePrivilege('delete_jobs')) return;
 		
-		var title = "Delete Job";
-		var text = "Are you sure you want to permanently delete the current job, including all logs and files?  There is no way to undo this operation.";
-		var btn = ['trash-can', 'Delete'];
+		var title = 'delete_job';
+		var text = config.ui.messages.job_delete_confirm;
+		var btn = ['trash-can', config.ui.buttons.delete_confirm];
 		
 		if (job.type == 'workflow') {
-			title = "Delete Workflow Job";
-			text += "<br><br>Also, since this is a workflow, note that all sub-jobs will be deleted as well.";
-			btn = ['trash-can', 'Delete All'];
+			title = 'delete_workflow_job';
+			text += '<br><br>' + config.ui.messages.job_delete_workflow_note;
+			btn = ['trash-can', config.ui.buttons.delete_all_confirm];
 		}
 		
 		Dialog.confirmDanger( title, text, btn, function(result) {
 			if (!result) return;
 			app.clearError();
-			Dialog.showProgress( 1.0, "Deleting Job..." );
+			Dialog.showProgress( 1.0, 'delete_job' );
 			
 			app.api.post( 'app/delete_job', { id: job.id }, function(resp) {
 				Dialog.hideProgress();
 				app.cacheBust = hires_time_now();
-				app.showMessage('success', "Job ID &ldquo;" + job.id + "&rdquo; was deleted successfully.");
+				app.showMessage('success', substitute(config.ui.messages.job_deleted, { id: encode_entities(job.id) }));
 				
 				if (!self.active) return; // sanity
 				
@@ -3483,14 +3501,14 @@ Page.Job = class Job extends Page.PageUtils {
 		var job = this.job;
 		if (!app.requirePrivilege('abort_jobs')) return;
 		
-		Dialog.confirmDanger( 'Abort Job', "Are you sure you want to abort the current job?", ['alert-decagram', 'Abort'], function(result) {
+		Dialog.confirmDanger( 'abort_job', substitute(config.ui.messages.abort_job_confirm, { job: encode_entities(job.id) }), ['alert-decagram', config.ui.buttons.abort], function(result) {
 			if (!result) return;
 			app.clearError();
-			Dialog.showProgress( 1.0, "Aborting Job..." );
+			Dialog.showProgress( 1.0, 'abort_job' );
 			
 			app.api.post( 'app/abort_job', { id: job.id }, function(resp) {
 				Dialog.hideProgress();
-				app.showMessage('success', config.ui.messages.job_aborted);
+				app.showMessage('success', 'job_aborted');
 			} ); // api.post
 		} ); // confirm
 	}
@@ -3501,15 +3519,15 @@ Page.Job = class Job extends Page.PageUtils {
 		if (!app.requirePrivilege('run_jobs')) return;
 		
 		if (this.job.workflow && (this.job.type == 'adhoc')) {
-			return app.doError("Sorry, this adhoc workflow job cannot run independently.  Please rerun the parent workflow job instead.");
+			return app.doError('job_rerun_adhoc');
 		}
 		
 		if (this.isWorkflow) return this.do_confirm_run_workflow_again();
 		
-		var text = "Are you sure you want to run the current job again?";
-		if (this.job.workflow && this.job.workflow.job) text += "  Please note that this job originally ran as part of a workflow.  If you run it manually like this, it will execute in isolation, outside of the workflow context.";
+		var text = config.ui.messages.job_rerun_confirm;
+		if (this.job.workflow && this.job.workflow.job) text += '  ' + config.ui.messages.job_rerun_workflow_note;
 		
-		Dialog.confirm( 'Run Job Again', text, ['run-fast', 'Run Now'], function(result) {
+		Dialog.confirm( 'run_job_again', text, ['run-fast', config.ui.buttons.run_now], function(result) {
 			if (!result) return;
 			self.do_run_again();
 		} ); // confirm
@@ -3520,16 +3538,16 @@ Page.Job = class Job extends Page.PageUtils {
 		var self = this;
 		var job = this.job;
 		var workflow = this.workflow;
-		var title = "Run Workflow Again";
-		var btn = ['run-fast', 'Run Now'];
+		var title = 'run_workflow_again';
+		var btn = ['run-fast', config.ui.buttons.run_now];
 		var html = '';
 		
 		// sanity checks
 		if (this.live || !job.final || !workflow || !workflow.nodes) return;
 		
-		html += `<div class="dialog_intro">Run the current workflow again. Frozen nodes will replay previous completed job results without actually executing them.`;
+		html += `<div class="dialog_intro">${config.ui.intros.workflow_rerun}`;
 		if (workflow.job) {
-			html += "  Please note that this workflow originally ran as part of a parent workflow.  If you run it manually like this, it will execute in isolation, outside of the parent workflow's context.";
+			html += '  ' + config.ui.intros.workflow_rerun_parent_note;
 		}
 		html += `</div>`;
 		html += '<div class="dialog_box_content scroll maximize">';
@@ -3537,18 +3555,10 @@ Page.Job = class Job extends Page.PageUtils {
 		// replay options
 		html += this.getFormRow({
 			id: 'd_rja_replay_mode',
-			label: "Replay Mode:",
 			content: this.getFormMenuSingle({
 				id: 'fe_rja_replay_mode',
-				title: "Select Replay Mode",
-				options: [
-					{ id: '', title: "Run All Jobs", icon: 'clipboard-play-multiple-outline' },
-					{ id: 'success', title: "Freeze Successful Nodes", icon: 'format-list-checks' },
-					{ id: 'custom', title: "Freeze Custom Nodes...", icon: 'gesture-tap-button' }
-				],
 				value: ''
 			}),
-			caption: `Select the desired replay mode.  **Run All Jobs** will re-run every job with no replays.  **Freeze Successful Nodes** will reuse previous job results for successful nodes, and run new jobs for any failures.  **Freeze Custom Nodes** allows you to individually select which nodes should replay their previous jobs.`
 		});
 		
 		// custom set
@@ -3565,7 +3575,7 @@ Page.Job = class Job extends Page.PageUtils {
 		var menu_items = node_list.map( function(node) {
 			// convert each node to a suitable menu item shape
 			if (node.type == 'event') {
-				var event = find_object( app.events, { id: node.data.event } ) || { title: `(Event #${node.data.event})` };
+				var event = find_object( app.events, { id: node.data.event } ) || { title: substitute(config.ui.menu_bits.event_id_parens, { id: node.data.event }) };
 				return {
 					id: node.id,
 					title: node.data.label || event.title,
@@ -3573,7 +3583,7 @@ Page.Job = class Job extends Page.PageUtils {
 				};
 			}
 			else {
-				var plugin = find_object( app.plugins, { id: node.data.plugin } ) || { title: `(Plugin #${node.data.plugin})` };
+				var plugin = find_object( app.plugins, { id: node.data.plugin } ) || { title: substitute(config.ui.menu_bits.plugin_id_parens, { id: node.data.plugin }) };
 				return {
 					id: node.id,
 					title: node.data.label || plugin.title,
@@ -3584,17 +3594,13 @@ Page.Job = class Job extends Page.PageUtils {
 		
 		html += this.getFormRow({
 			id: 'd_rja_custom',
-			label: 'Nodes to Freeze:',
 			content: this.getFormMenuMulti({
 				id: 'fe_rja_custom',
-				title: 'Select Nodes to Freeze',
-				placeholder: 'None',
 				options: menu_items,
 				values: [],
 				'data-hold': 1
 				// 'data-shrinkwrap': 1
 			}),
-			caption: 'Selected nodes will reuse their previous job results, including failures.  Any unselected nodes will run fresh jobs when reached.'
 		});
 		
 		html += '</div>';
@@ -3678,7 +3684,7 @@ Page.Job = class Job extends Page.PageUtils {
 		
 		// locate original event
 		var event = find_object( app.events, { id: job.event } );
-		if (!event) return app.doError("The original event could not be found: " + job.event);
+		if (!event) return app.doError('job_rerun_event_missing', { id: encode_entities(String(job.event)) });
 		
 		// copy over base event plugin params in case they changed
 		if (!job.params) job.params = {};
@@ -3700,7 +3706,7 @@ Page.Job = class Job extends Page.PageUtils {
 		// FUTURE: tags that were added dynamically during the previous job run will be included in the new job
 		new_job.tags = (new_job.tags || []).filter( function(tag) { return !tag.match(/^_/); } );
 		
-		Dialog.showProgress( 1.0, "Launching Job..." );
+		Dialog.showProgress( 1.0, 'launch_job' );
 		
 		app.api.post( 'app/run_event', new_job, function(resp) {
 			Dialog.hideProgress();
@@ -3728,7 +3734,7 @@ Page.Job = class Job extends Page.PageUtils {
 		
 		app.clearError();
 		app.api.post( 'app/job_toggle_notify_me', { id: job.id }, function(resp) {
-			app.showMessage('success', resp.enabled ? 'You will be notified via email when the job completes.' : 'You will no longer be notified regarding this job.');
+			app.showMessage('success', resp.enabled ? 'job_notify_enabled' : 'job_notify_disabled');
 			
 			var notify_icon = resp.enabled ? 'checkbox-marked-circle-outline' : 'email-outline';
 			self.div.find('#btn_job_notify > i').removeClass().addClass('mdi mdi-' + notify_icon);
@@ -3760,9 +3766,9 @@ Page.Job = class Job extends Page.PageUtils {
 	do_download_meta_log() {
 		// download meta log as CSV
 		var self = this;
-		var rows = [
-			this.isWorkflow ? ['Date/Time', 'Server', 'Node ID', 'Type', 'Message'] : ['Date/Time', 'Server', 'Message']
-		].concat(
+		var tables = config.ui.pages.Job;
+		var columns = this.isWorkflow ? tables.t_workflow_meta_log.cols : tables.t_job_meta_log.cols;
+		var rows = [columns].concat(
 			this.job.activity.map( function(row) {
 				if (self.isWorkflow) {
 					var nice_node_id = '-';
@@ -3811,14 +3817,14 @@ Page.Job = class Job extends Page.PageUtils {
 	
 	do_view_job_data() {
 		// show job json in dialog
-		this.viewCodeAuto("View Job Data JSON", this.getJobJSON());
+		this.viewCodeAuto(config.ui.titles.view_job_data_json, this.getJobJSON());
 	}
 	
 	do_copy_job_data() {
 		// copy job json to clipboard
 		var code = this.getJobJSON();
 		copyToClipboard(code);
-		app.showMessage('info', "Job data JSON copied to your clipboard.");
+		app.showMessage('info', 'job_data_json_copied');
 	}
 	
 	do_download_job_data() {

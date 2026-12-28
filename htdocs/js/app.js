@@ -83,7 +83,8 @@ app.extend({
 				
 				if (html.match(/^\[\!(\w+)\]\s*/)) {
 					var type = RegExp.$1.toLowerCase();
-					var title = ucfirst(type);
+					var title = config.ui.labels.blocknote[type];
+					if (typeof(title) != 'string') title = ucfirst(type);
 					var icons = { note: 'information-outline', tip: 'lightbulb-on-outline', important: 'alert-decagram', warning: 'alert-circle', caution: 'fire-alert' };
 					var icon = icons[type];
 					
@@ -108,8 +109,8 @@ app.extend({
 			Debug.trace('system', "xyOps Client Starting Up");
 			
 			window.addEventListener('error', function(event) { 
-				const msg = event.error?.message || String(event.error || event.message || 'Unknown JavaScript Error');
-				app.showMessage( 'critical', "JavaScript Error: " + msg, 0 ); 
+				const message = event.error?.message || String(event.error || event.message || config.ui.errors.javascript_error_unknown);
+				app.showMessage( 'critical', substitute(config.ui.errors.javascript_error, { message }), 0 );
 			} );
 		}
 		
@@ -202,8 +203,11 @@ app.extend({
 		this.ipAddressStrip = new RegExp( config.ip_display_strip );
 		
 		// pop version into footer
-		$('#d_footer_copyright').html( '&copy; ' + (new Date()).getFullYear() + ' ' + (this.config.company || 'PixlCore LLC') + '.' );
-		$('#d_footer_version').html( "Version " + this.version || 0 );
+		$('#d_footer_copyright').html( substitute(config.ui.labels.footer_copyright, {
+			year: (new Date()).getFullYear(),
+			company: this.config.company || config.ui.labels.footer_company
+		}) );
+		$('#d_footer_version').html( substitute(config.ui.labels.footer_version, { version: String(this.version) }) );
 		
 		// some css munging for browser weirdness
 		var ua = navigator.userAgent;
@@ -257,6 +261,7 @@ app.extend({
 	
 	handleConfigError: function(resp) {
 		// handle config error (i.e. "master")
+		// The error screen can run before the UI catalog arrives.
 		if (resp.config) window.config = resp.config;
 		
 		if (!resp.host) {
@@ -321,7 +326,7 @@ app.extend({
 		}
 		else {
 			$('body').removeClass('sidebar');
-			$('div.header').css('background-image', 'url(' + config.logo_url + ')');
+			if (window.config) $('div.header').css('background-image', 'url(' + config.logo_url + ')');
 		}
 	},
 	
@@ -348,16 +353,19 @@ app.extend({
 	updateHeaderInfo: function(bust) {
 		// update top-right display
 		var html = '';
+		var tooltips = config.ui.tooltips;
+		var account_title = substitute( tooltips.my_account, { name: app.user.full_name ?? '' } );
+		var avatar = this.getUserAvatarURL( this.retina ? 64 : 32, bust );
 		
-		html += '<div class="header_widget icon danger" title="Logout" onClick="app.doConfirmLogout()"><i class="mdi mdi-power-standby"></i></div>';
-		html += '<div id="d_my_account" class="header_widget user" style="background-image:url(' + this.getUserAvatarURL( this.retina ? 64 : 32, bust ) + ')" onClick="app.doMyAccount()" title="My Account (' + encode_attrib_entities(app.user.full_name) + ')"></div>';
-		html += '<div id="d_my_settings" class="header_widget icon" title="My Preferences" onClick="app.doMySettings()"><i class="mdi mdi-tune-vertical-variant"></i></div>';
-		html += '<div id="d_theme_ctrl" class="header_widget icon" onClick="app.openThemeSelector()" title="Select Theme"></div>';
-		html += '<div id="d_header_clock" class="header_widget combo" onClick="app.openScheduleSelector()" title="Toggle Scheduler">...</div>';
+		html += `<div class="header_widget icon danger" title="${encode_attrib_entities(config.ui.buttons.logout)}" onClick="app.doConfirmLogout()"><i class="mdi mdi-power-standby"></i></div>`;
+		html += `<div id="d_my_account" class="header_widget user" style="background-image:url(${avatar})" onClick="app.doMyAccount()" title="${encode_attrib_entities(account_title)}"></div>`;
+		html += `<div id="d_my_settings" class="header_widget icon" title="${encode_attrib_entities(tooltips.my_preferences)}" onClick="app.doMySettings()"><i class="mdi mdi-tune-vertical-variant"></i></div>`;
+		html += `<div id="d_theme_ctrl" class="header_widget icon" onClick="app.openThemeSelector()" title="${encode_attrib_entities(config.ui.titles.select_header_theme)}"></div>`;
+		html += `<div id="d_header_clock" class="header_widget combo" onClick="app.openScheduleSelector()" title="${encode_attrib_entities(tooltips.toggle_scheduler)}">...</div>`;
 		
-		html += '<div id="d_job_counter" class="header_widget combo marquee" onClick="app.goJobs()" title="Active Jobs" style="display:none">...</div>';
-		html += '<div id="d_pending_counter" class="header_widget combo" onClick="app.goPending()" title="Pending Jobs" style="display:none">...</div>';
-		html += '<div id="d_alert_counter" class="header_widget combo red" onClick="app.goAlerts()" title="Active Alerts" style="display:none">...</div>';
+		html += `<div id="d_job_counter" class="header_widget combo marquee" onClick="app.goJobs()" title="${encode_attrib_entities(tooltips.active_jobs)}" style="display:none">...</div>`;
+		html += `<div id="d_pending_counter" class="header_widget combo" onClick="app.goPending()" title="${encode_attrib_entities(tooltips.pending_jobs)}" style="display:none">...</div>`;
+		html += `<div id="d_alert_counter" class="header_widget combo red" onClick="app.goAlerts()" title="${encode_attrib_entities(tooltips.active_alerts)}" style="display:none">...</div>`;
 		
 		$('#d_header_user_container').html( html ).buttonize('.header_widget');
 		
@@ -398,7 +406,8 @@ app.extend({
 		var num_alerts = num_keys( this.activeAlerts || {} );
 		
 		if (num_alerts) {
-			this.$alertCounter.show().html( '<i class="mdi mdi-bell-ring-outline"></i><span><b>' + commify(num_alerts) + '<span class="sm_hide">&nbsp;' + pluralize('Alert', num_alerts) + '</span></b></span>' );
+			var label = (num_alerts == 1) ? config.ui.labels.header_alert_one : config.ui.labels.header_alert_many;
+			this.$alertCounter.show().html( `<i class="mdi mdi-bell-ring-outline"></i><span><b>${commify(num_alerts)}<span class="sm_hide">&nbsp;${encode_entities(label)}</span></b></span>` );
 		}
 		else {
 			this.$alertCounter.hide();
@@ -423,7 +432,8 @@ app.extend({
 			Object.values(this.internalJobs).filter( function(job) { return job.username && (job.usernane == app.username) && !job.quiet; } ).length;
 		
 		if (num_jobs) {
-			this.$jobCounter.show().html( '<i class="mdi mdi-run-fast"></i><span><b>' + commify(num_jobs) + '<span class="sm_hide">&nbsp;' + pluralize('Job', num_jobs) + '</span></b></span>' );
+			var job_label = (num_jobs == 1) ? config.ui.labels.header_job_one : config.ui.labels.header_job_many;
+			this.$jobCounter.show().html( `<i class="mdi mdi-run-fast"></i><span><b>${commify(num_jobs)}<span class="sm_hide">&nbsp;${encode_entities(job_label)}</span></b></span>` );
 		}
 		else {
 			this.$jobCounter.hide();
@@ -431,7 +441,8 @@ app.extend({
 		
 		// show queued job count as separate widget (but only if user is not limited)
 		if (num_pending && !this.isCategoryLimited() && !this.isGroupLimited()) {
-			this.$pendingCounter.show().html( '<i class="mdi mdi-tray-full"></i><span><b>' + commify(num_pending) + '<span class="sm_hide">&nbsp;Pending</span></b></span>' );
+			var pending_label = config.ui.labels.header_pending;
+			this.$pendingCounter.show().html( `<i class="mdi mdi-tray-full"></i><span><b>${commify(num_pending)}<span class="sm_hide">&nbsp;${encode_entities(pending_label)}</span></b></span>` );
 		}
 		else {
 			this.$pendingCounter.hide();
@@ -449,7 +460,7 @@ app.extend({
 			if (this.$headerClock.hasClass('red')) this.$headerClock.removeClass('red');
 		}
 		else {
-			this.$headerClock.html( '<i class="mdi mdi-pause-circle"></i><span><b>Paused</b></span>' );
+			this.$headerClock.html( `<i class="mdi mdi-pause-circle"></i><span><b>${config.ui.labels.scheduler_paused}</b></span>` );
 			if (!this.$headerClock.hasClass('red')) this.$headerClock.addClass('red');
 		}
 	},
@@ -460,11 +471,8 @@ app.extend({
 		
 		SingleSelect.popupQuickMenu({
 			elem: '#d_header_clock',
-			title: 'Job Scheduler',
-			items: [
-				{ id: 'enabled', title: 'Active', icon: 'play-circle-outline' },
-				{ id: 'disabled', title: 'Paused', icon: 'pause-circle-outline' }
-			],
+			title: config.ui.titles.select_header_scheduler,
+			items: config.ui.menus.scheduler_menu_items,
 			value: this.state.scheduler.enabled ? 'enabled' : 'disabled',
 			
 			callback: function(value) {
@@ -474,7 +482,7 @@ app.extend({
 				app.api.post( 'app/update_global_state', { 'scheduler.enabled': enabled }, function(resp) {
 					self.state.scheduler.enabled = enabled;
 					self.updateHeaderClock();
-					self.showMessage('info', "Scheduler has been " + (enabled ? 'resumed.' : 'paused.'), 8);
+					self.showMessage('info', enabled ? config.ui.messages.scheduler_resumed : config.ui.messages.scheduler_paused, 8);
 				} ); // api.post
 			} // callback
 		}); // popupQuickMenu
@@ -482,15 +490,11 @@ app.extend({
 	
 	openThemeSelector: function() {
 		// show light/dark/auto theme selector
-		var self = this;
-		var items = [
-			{ id: 'light', title: 'Light', icon: 'white-balance-sunny' }, // weather-sunny
-			{ id: 'dark', title: 'Dark', icon: 'moon-waning-crescent' }, // weather-night
-			{ id: 'auto', title: 'Auto', icon: 'circle-half-full' }
-		];
+		var items = [...config.ui.menus.theme_menu_items];
 		
+		// Append configured scenes without changing the catalog.
 		app.scenes.forEach( function(scene, idx) {
-			if (idx == 0) items.push({ ...scene, group: "Scenes" });
+			if (idx == 0) items.push({ ...scene, group: config.ui.menu_bits.theme_scenes });
 			else items.push(scene);
 		} );
 		
@@ -501,7 +505,7 @@ app.extend({
 		
 		SingleSelect.popupQuickMenu({
 			elem: '#d_theme_ctrl',
-			title: 'Select Theme',
+			title: config.ui.titles.select_header_theme,
 			items: items,
 			value: value,
 			
@@ -594,7 +598,16 @@ app.extend({
 			var $sect = $('.sidebar .sbs_' + section.id);
 			if (user_sections.includes(section.id) && !hidden_sections.includes(section.id)) $sect.show();
 			else $sect.removeClass('enabled').hide();
+			
+			// section label
+			$('div.sidebar div.section_title.sbs_' + section.id + ' > span').html( section.title );
 		} );
+		
+		// sidebar item labels
+		for (var key in config.ui.sidebar_item_labels) {
+			var label = config.ui.sidebar_item_labels[key];
+			$('div.sidebar #tab_' + key + ' > span').html( label );
+		}
 		
 		// shortcuts
 		if (!this.hasPrivilege('create_tickets')) $('#tab_NewTicket').removeClass('enabled').hide();
@@ -807,7 +820,7 @@ app.extend({
 			}
 		} );
 		
-		$('#tab_Conductors').toggleClass( 'outdated', is_outdated ).attr( 'title', is_outdated ? `One or more conductors have outdated xyOps software.` : null );
+		$('#tab_Conductors').toggleClass( 'outdated', is_outdated ).attr( 'title', is_outdated ? config.ui.tooltips.outdated_conductors : null );
 		
 		if (is_outdated && !$('#tab_Conductors > i.section_badge').length) {
 			$('#tab_Conductors').append( `<i class="mdi mdi-alert-rhombus-outline section_badge"></i>` );
@@ -850,7 +863,7 @@ app.extend({
 			}
 		} );
 		
-		$('#tab_Servers').toggleClass( 'outdated', is_outdated ).attr( 'title', is_outdated ? `One or more servers have outdated xySat software.` : null );
+		$('#tab_Servers').toggleClass( 'outdated', is_outdated ).attr( 'title', is_outdated ? config.ui.tooltips.outdated_servers : null );
 		
 		if (is_outdated && !$('#tab_Servers > i.section_badge').length) {
 			$('#tab_Servers').append( `<i class="mdi mdi-alert-rhombus-outline section_badge"></i>` );
@@ -891,7 +904,7 @@ app.extend({
 			if (installed_int < market_latest_int) is_outdated = true;
 		} );
 		
-		$('#tab_Marketplace').toggleClass( 'outdated', is_outdated ).attr( 'title', is_outdated ? `One or more installed marketplace plugins are outdated.` : null );
+		$('#tab_Marketplace').toggleClass( 'outdated', is_outdated ).attr( 'title', is_outdated ? config.ui.tooltips.outdated_plugins : null );
 		
 		if (is_outdated && !$('#tab_Marketplace > i.section_badge').length) {
 			$('#tab_Marketplace').append( `<i class="mdi mdi-alert-rhombus-outline section_badge"></i>` );
@@ -930,9 +943,9 @@ app.extend({
 	doConfirmLogout() {
 		// ask user if they are sure
 		var self = this;
-		var msg = 'Are you sure you want to log out?';
+		var msg = config.ui.messages.logout_confirm;
 		
-		Dialog.confirmDanger( 'Log Out', msg, ['power-standby', 'Logout'], function(result) {
+		Dialog.confirmDanger( config.ui.titles.log_out, msg, ['power-standby', config.ui.buttons.logout], function(result) {
 			if (!result) return;
 			app.clearError();
 			self.doUserLogout();
@@ -945,7 +958,7 @@ app.extend({
 		
 		if (!bad_cookie) {
 			// user explicitly logging out
-			Dialog.showProgress(1.0, "Logging out...");
+			Dialog.showProgress(1.0, config.ui.progress.logout);
 			this.setPref('username', '');
 		}
 		
@@ -975,8 +988,8 @@ app.extend({
 			Nav.go('Login');
 			
 			setTimeout( function() {
-				if (bad_cookie) self.showMessage('error', "Your session has expired.  Please log in again.");
-				else self.showMessage('success', "You were logged out successfully.");
+				if (bad_cookie) self.showMessage('error', config.ui.messages.session_expired);
+				else self.showMessage('success', config.ui.messages.logout_success);
 			}, 150 );
 			
 			$('#d_sidebar_admin_group').hide();
@@ -986,7 +999,7 @@ app.extend({
 	
 	get_password_toggle_html: function() {
 		// get html for a password toggle control
-		return `<div class="form_suffix_icon mdi mdi-eye-off-outline" title="Show Password" onClick="app.toggle_password_field(this)"></div>`;
+		return `<div class="form_suffix_icon mdi mdi-eye-off-outline" title="${encode_attrib_entities(config.ui.tooltips.show_password)}" onClick="app.toggle_password_field(this)"></div>`;
 	},
 	
 	toggle_password_field: function(elem) {
@@ -995,11 +1008,11 @@ app.extend({
 		var $field = $elem.closest('.form_row').find('input');
 		if ($field.attr('type') == 'password') {
 			$field.attr('type', 'text');
-			$elem.removeClass().addClass('form_suffix_icon mdi mdi-eye-outline').attr('title', 'Hide Password');
+			$elem.removeClass().addClass('form_suffix_icon mdi mdi-eye-outline').attr('title', config.ui.tooltips.hide_password);
 		}
 		else {
 			$field.attr('type', 'password');
-			$elem.removeClass().addClass('form_suffix_icon mdi mdi-eye-off-outline').attr('title', 'Show Password');
+			$elem.removeClass().addClass('form_suffix_icon mdi mdi-eye-off-outline').attr('title', config.ui.tooltips.show_password);
 		}
 	},
 	
@@ -1077,6 +1090,12 @@ app.extend({
 		// format date and/or time according to user locale settings
 		opts = this.getDateOptions(opts);
 		return (new Date( epoch * 1000 )).toLocaleString( opts.locale, opts );
+	},
+	
+	formatDisplayNumber(value, opts = {}) {
+		// Use the same locale and numbering system as durations and byte quantities.
+		var { locale, numberingSystem } = get_display_unit_formats();
+		return (new Intl.NumberFormat(locale, { numberingSystem, ...opts })).format(value);
 	},
 	
 	formatDateRange(start, end, opts) {
@@ -1164,7 +1183,7 @@ app.extend({
 	requirePrivilege: function(priv_id) {
 		// check if user has priv, show error toast if not
 		var priv = find_object( config.ui.privilege_list, { id: priv_id } ) || { title: priv_id };
-		if (!this.hasPrivilege(priv_id)) return this.doError("Your account requires the &ldquo;" + priv.title + "&rdquo; privilege to perform this action.");
+		if (!this.hasPrivilege(priv_id)) return this.doError('privilege_required', { privilege: priv.title });
 		return true;
 	},
 	
@@ -1299,18 +1318,18 @@ app.extend({
 			
 			Notification.requestPermission().then(permission => {
 				if (permission === "granted") Debug.trace( 'system', "User granted notification permissions." );
-				else app.showMessage('warning', "Notification permissions have been denied.");
+				else app.showMessage('warning', config.ui.messages.notification_denied);
 			});
 		}
 		else {
-			app.showMessage('warning', "Notification permissions have been denied.");
+			app.showMessage('warning', config.ui.messages.notification_denied);
 		}
 	},
 	
 	showChannelMessage(args) {
 		// show special message for channel
 		// { channel, message, lifetime, loc, sound }
-		var channel = find_object( app.channels, { id: args.channel } ) || { icon: 'bullhorn-outline', title: '(Unknown Channel)' };
+		var channel = find_object( app.channels, { id: args.channel } ) || { icon: 'bullhorn-outline', title: config.ui.labels.unknown_channel };
 		var html = '<b>' + channel.title + '</b><br>' + args.message;
 		
 		Debug.trace("Displaying channel message", args);
@@ -1327,7 +1346,7 @@ app.extend({
 		
 		// optional system-level notification
 		if (this.user.notifications && (Notification.permission === "granted")) {
-			var note = new Notification( "xyOps: " + channel.title, {
+			var note = new Notification( config.name + ": " + channel.title, {
 				body: args.message.replace(/<.+?>/g, ''),
 				icon: '/images/logo-256.png',
 				tag: 'xyops-channel',
@@ -1685,7 +1704,7 @@ app.extend({
 		
 		app.api.post( 'app/run_event', job, function(resp) {
 			// jump immediately to live job details page
-			app.showMessage('success', "Job started via keyboard shortcut: " + event.title);
+			app.showMessage('success', substitute(config.ui.messages.keyboard_job_started, { title: event.title }));
 			if (trigger.watch) Nav.go('Job?id=' + resp.id);
 		} ); // api.post
 	},

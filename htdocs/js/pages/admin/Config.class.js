@@ -19,8 +19,8 @@ Page.Config = class Config extends Page.PageUtils {
 		this.args = args;
 		
 		app.showSidebar(true);
-		app.setHeaderTitle( '<i class="mdi mdi-cog">&nbsp;</i>Server Configuration' );
-		app.setWindowTitle( "Server Configuration" );
+		app.setHeaderTitle('server_configuration');
+		app.setWindowTitle('server_configuration');
 		
 		this.div.html( '' );
 		this.loading();
@@ -33,7 +33,6 @@ Page.Config = class Config extends Page.PageUtils {
 	receive_config(resp) {
 		// receive config from server
 		var self = this;
-		this.lastResp = resp;
 		var { config, overrides, sample, markdown } = resp;
 		
 		// parse markdown into sections
@@ -117,17 +116,18 @@ Page.Config = class Config extends Page.PageUtils {
 		// render config editor
 		var self = this;
 		var args = this.args;
-		var resp = this.lastResp;
-		var { config, overrides, markdown } = resp;
 		var html = '';
 		
 		html += '<div class="box">';
 		
 		html += '<div class="box_title">';
-			html += args.query ? `Settings Matching &ldquo;${args.query}&rdquo;` : 'All Configuration Settings';
-			html += '<div class="box_title_widget" style="overflow:visible"><i class="mdi mdi-magnify" onClick="$(\'#fe_cfgh_search\').focus()">&nbsp;</i><input type="text" id="fe_cfgh_search" placeholder="Filter..."/></div>';
+			html += args.query ?
+				substitute(config.ui.titles.config_matching_settings, { query: encode_entities(args.query) }) :
+				config.ui.titles.config_all_settings;
+			html += '<div class="box_title_widget" style="overflow:visible"><i class="mdi mdi-magnify" onClick="$(\'#fe_cfgh_search\').focus()">&nbsp;</i>' +
+				this.getFormText({ id: 'fe_cfgh_search' }) + '</div>';
 			html += '<div class="clear"></div>';
-			html += '<div class="box_subtitle">' + inline_marked('Use this form to customize your xyOps configuration. [Learn More](#Docs/config)') + '</div>';
+			html += '<div class="box_subtitle">' + inline_marked(config.ui.intros.server_configuration) + '</div>';
 		html += '</div>';
 		
 		html += '<div class="box_content config_editor maximize">';
@@ -140,13 +140,13 @@ Page.Config = class Config extends Page.PageUtils {
 			html += self.renderConfigRow(row, idx);
 		} );
 		
-		html += `<div class="config_editor_none" style="display:none">No configuration items matched your search filter.</div>`;
+		html += `<div class="config_editor_none" style="display:none">${config.ui.labels.config_no_matches}</div>`;
 		
 		html += '</div>'; // box_content
 		
 		html += '<div class="box_buttons">';
-			html += '<div class="button secondary phone_collapse" onClick="$P().goHistory()"><i class="mdi mdi-history">&nbsp;</i><span>Revision History...</span></div>';
-			html += '<div class="button save" id="btn_save" onClick="$P().saveChanges()"><i class="mdi mdi-floppy">&nbsp;</i><span>Save Changes</span></div>';
+			html += `<div class="button secondary phone_collapse" onClick="$P().goHistory()"><i class="mdi mdi-history">&nbsp;</i><span>${config.ui.buttons.revision_history}</span></div>`;
+			html += `<div class="button save" id="btn_save" onClick="$P().saveChanges()"><i class="mdi mdi-floppy">&nbsp;</i><span>${config.ui.buttons.save_changes}</span></div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -252,7 +252,7 @@ Page.Config = class Config extends Page.PageUtils {
 					rows: 1,
 					value: JSON.stringify(row.value, null, "\t"),
 					style: 'display:none'
-				}) + '<div class="button small secondary" onClick="$P().editRowObject(' + idx + ')"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>Edit JSON...</div>';
+				}) + `<div class="button small secondary" onClick="$P().editRowObject(${idx})"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>${config.ui.buttons.edit_json}</div>`;
 			break;
 			
 			case 'Menu':
@@ -269,7 +269,7 @@ Page.Config = class Config extends Page.PageUtils {
 			class: 'cfg_item cfg_hidden',
 			label: label,
 			content: content,
-			caption: row.lines[0] + ' [Learn More](#Docs/config/' + row.path.replace(/\W+/g, '-') + ')'
+			caption: `${row.lines[0]} [${config.ui.links.learn_more}](#Docs/config/${row.path.replace(/\W+/g, '-')})`
 		});
 	}
 	
@@ -280,7 +280,7 @@ Page.Config = class Config extends Page.PageUtils {
 		var elem_id = row.elem_id;
 		
 		this.editCodeAuto({
-			title: "Edit " + row.Title, 
+			title: substitute(config.ui.titles.edit_config_setting, { title: row.Title || row.path }),
 			code: $('#' + elem_id).val(), 
 			format: 'json',
 			callback: function(new_value) {
@@ -323,7 +323,7 @@ Page.Config = class Config extends Page.PageUtils {
 					// Allow blank values for settings explicitly marked in the config documentation.
 					if (!value.length && !row.AllowEmpty) {
 						err = true;
-						return app.badField('#' + row.elem_id, row.Title + ": Value cannot be empty.");
+						return app.badField('#' + row.elem_id, config.ui.errors.config_value_empty, { title: encode_entities(row.Title || row.path) });
 					}
 					if (row.NumberValues) value = parseFloat(value) || 0;
 					if (value != row.value) overrides[row.path] = value;
@@ -333,12 +333,12 @@ Page.Config = class Config extends Page.PageUtils {
 					var value = $('#' + row.elem_id).val();
 					if (!value.length) {
 						err = true;
-						return app.badField('#' + row.elem_id, row.Title + ": Value cannot be empty.");
+					return app.badField('#' + row.elem_id, config.ui.errors.config_value_empty, { title: encode_entities(row.Title || row.path) });
 					}
 					var value = parseFloat( value );
 					if (isNaN(value)) {
 						err = true;
-						return app.badField('#' + row.elem_id, row.Title + ": Value must be a number.");
+					return app.badField('#' + row.elem_id, config.ui.errors.config_value_number, { title: encode_entities(row.Title || row.path) });
 					}
 					if (value != row.value) overrides[row.path] = value;
 				break;
@@ -359,7 +359,7 @@ Page.Config = class Config extends Page.PageUtils {
 		
 		if (err) return;
 		
-		Dialog.showProgress( 1.0, "Saving Configuration..." );
+		Dialog.showProgress( 1.0, 'save_configuration' );
 		app.api.post( 'app/admin_update_config', overrides, function(resp) {
 			app.cacheBust = hires_time_now();
 			Dialog.hideProgress();
@@ -381,13 +381,12 @@ Page.Config = class Config extends Page.PageUtils {
 			}
 			
 			self.triggerSaveComplete();
-			app.showMessage('success', "Your changes were saved successfully.");
+			app.showMessage('success', 'changes_saved');
 		});
 	}
 	
 	onDeactivate() {
 		// called when page is deactivated
-		delete this.lastResp;
 		delete this.rows;
 		
 		this.div.html( '' );

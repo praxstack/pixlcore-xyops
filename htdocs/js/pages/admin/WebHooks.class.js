@@ -31,8 +31,8 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 	
 	gosub_list(args) {
 		// show web hook list
-		app.setWindowTitle( "Web Hooks" );
-		app.setHeaderTitle( '<i class="mdi mdi-webhook">&nbsp;</i>Web Hooks' );
+		app.setWindowTitle('web_hook_list');
+		app.setHeaderTitle('web_hook_list');
 		
 		// use web hooks in app cache
 		this.receive_web_hooks({
@@ -50,29 +50,24 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		if (!resp.rows) resp.rows = [];
 		this.web_hooks = resp.rows;
 		
-		// NOTE: Don't change these columns without also changing the responsive css column collapse rules in style.css
-		var cols = ['<i class="mdi mdi-checkbox-marked-outline"></i>', 'Hook Title', 'Hook ID', 'URL', 'Author', 'Created', 'Actions'];
-		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'Web Hooks';
+			html += config.ui.titles.web_hooks;
 		html += '</div>';
 		html += '<div class="box_content table">';
 		
 		var opts = {
+			// Keep the catalog columns aligned with the collapse rules in responsive.css.
+			id: 't_wh_hooks',
 			rows: this.web_hooks,
-			cols: cols,
-			data_type: 'web hook',
-			grid_template_columns: 'min-content' + ' auto'.repeat( cols.length - 1 ),
-			attribs: {
-				class: 'data_grid webhook_grid'
-			}
+			grid_template_columns: 'min-content auto auto auto auto auto auto',
+			class: 'data_grid webhook_grid'
 		};
 		
 		html += this.getBasicGrid( opts, function(item, idx) {
 			var actions = [];
-			if (app.hasPrivilege('edit_web_hooks')) actions.push( '<button class="link" onClick="$P().edit_web_hook('+idx+')"><b>Edit</b></button>' );
-			if (app.hasPrivilege('delete_web_hooks')) actions.push( '<button class="link danger" onClick="$P().delete_web_hook('+idx+')"><b>Delete</b></button>' );
+			if (app.hasPrivilege('edit_web_hooks')) actions.push( `<button class="link" onClick="$P().edit_web_hook(${idx})"><b>${config.ui.links.edit}</b></button>` );
+			if (app.hasPrivilege('delete_web_hooks')) actions.push( `<button class="link danger" onClick="$P().delete_web_hook(${idx})"><b>${config.ui.links.delete}</b></button>` );
 			
 			var tds = [
 				'<div class="td_drag_handle" style="cursor:default">' + self.getFormCheckbox({
@@ -94,9 +89,9 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		html += '</div>'; // box_content
 		
 		html += '<div class="box_buttons">';
-			if (app.hasAnyPrivilege('create_web_hooks', 'edit_web_hooks')) html += '<div class="button phone_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>Import File...</span></div>';
-			html += '<div class="button secondary phone_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>Revision History...</span></div>';
-			if (app.hasPrivilege('create_web_hooks')) html += '<div class="button default" id="btn_new" onClick="$P().edit_web_hook(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>New Web Hook...</span></div>';
+			if (app.hasAnyPrivilege('create_web_hooks', 'edit_web_hooks')) html += `<div class="button phone_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>${config.ui.buttons.import_file}</span></div>`;
+			html += `<div class="button secondary phone_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>${config.ui.buttons.revision_history}</span></div>`;
+			if (app.hasPrivilege('create_web_hooks')) html += `<div class="button default" id="btn_new" onClick="$P().edit_web_hook(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>${config.ui.buttons.new_web_hook}</span></div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -113,7 +108,7 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		
 		if (config.alt_to_toggle && !app.lastClick.altKey) {
 			$(elem).prop('checked', !$(elem).is(':checked'));
-			return app.showMessage('warning', "Accidental Click Protection: Please hold the Alt/Opt key to toggle this checkbox.", 8);
+			return app.showMessage('warning', 'alt_to_toggle', 8);
 		}
 		
 		item.enabled = !!$(elem).is(':checked');
@@ -137,39 +132,34 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		// show dialog with template selector
 		// Note: for admins only, as this creates a secret vault too
 		var self = this;
-		var title = 'New Web Hook';
-		var btn = ['plus-circle', "Create Web Hook"];
+		var btn = ['plus-circle', config.ui.buttons.create_web_hook];
 		var html = '';
 		
 		html += '<div class="dialog_box_content scroll maximize">';
 		
 		html += this.getFormRow({
-			label: 'Web Hook Template:',
+			id: 'd_nwh_template',
 			content: this.getFormMenuSingle({
 				id: 'fe_nwh_template',
-				title: 'Select Web Hook Template',
 				options: config.ui.new_hook_templates,
 				value: ''
-			}),
-			caption: 'Select a template to create your web hook.'
+			})
 		});
 		
 		// description
 		html += this.getFormRow({
-			label: 'Description:',
+			id: 'd_nwh_desc',
 			content: '<div id="s_nwh_desc" class="markdown-body"></div>'
 		});
 		
 		// event params
 		html += this.getFormRow({
 			id: 'd_nwh_params',
-			label: 'Secret Variables:',
-			content: '<div id="d_nwh_param_editor" class="plugin_param_editor_cont"></div>',
-			caption: 'Enter values for a new secret vault which will be created and linked to the web hook.'
+			content: '<div id="d_nwh_param_editor" class="plugin_param_editor_cont"></div>'
 		});
 		
 		html += '</div>';
-		Dialog.confirm( title, html, btn, function(result) {
+		Dialog.confirm( 'new_web_hook', html, btn, function(result) {
 			if (!result) return;
 			
 			var template_id = $('#fe_nwh_template').val();
@@ -198,7 +188,7 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 				web_hook.title += ' ' + num;
 			}
 			
-			Dialog.showProgress( 1.0, "Creating Web Hook..." );
+			Dialog.showProgress( 1.0, 'create_web_hook' );
 			
 			app.api.post( 'app/create_web_hook', web_hook, function(resp) {
 				var hook_id = resp.web_hook.id;
@@ -210,10 +200,10 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 				
 				// now create the secret vault
 				var secret = {
-					title: web_hook.title + " Credentials",
+					title: substitute(config.ui.titles.web_hook_credentials, { title: web_hook.title }),
 					enabled: true,
 					icon: '',
-					notes: "Auto-generated for the " + web_hook.title + " web hook.",
+					notes: substitute(config.ui.labels.web_hook_credentials_notes, { title: web_hook.title }),
 					events: [],
 					categories: [],
 					plugins: [],
@@ -225,7 +215,7 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 					// all done
 					app.cacheBust = hires_time_now();
 					Dialog.hideProgress();
-					app.showMessage('success', "The new web hook was created successfully.");
+					app.showMessage('success', 'web_hook_created');
 					Nav.go( '#WebHooks?sub=edit&id=' + hook_id );
 				} ); // app/create_secret
 			} ); // app/create_web_hook
@@ -267,20 +257,16 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 	
 	gosub_history(args) {
 		// show revision history sub-page
-		app.setHeaderNav([
-			{ icon: 'webhook', loc: '#WebHooks?sub=list', title: 'Web Hooks' },
-			{ icon: 'history', title: "Revision History" }
-		]);
-		app.setWindowTitle( "Web Hook History" );
+		app.setHeaderNav([ 'web_hook_list', 'web_hook_revision_history' ]);
+		app.setWindowTitle( config.ui.titles.web_hook_history );
 		
 		this.goRevisionHistory({
 			activityType: 'web_hooks',
 			itemKey: 'web_hook',
 			editPageID: 'WebHooks',
 			itemMenu: {
-				label: '<i class="icon mdi mdi-webhook">&nbsp;</i>Web Hook:',
-				title: 'Select Web Hook',
-				options: [['', 'Any Web Hook']].concat( app.web_hooks ),
+				label: '<i class="icon mdi mdi-webhook">&nbsp;</i>' + config.ui.labels.web_hook_filter,
+				options: [['', config.ui.menu_bits.any_web_hook]].concat( app.web_hooks ),
 				default_icon: 'webhook'
 			}
 		});
@@ -289,24 +275,21 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 	gosub_new(args) {
 		// create new web hook
 		var html = '';
-		app.setWindowTitle( "New Web Hook" );
+		app.setWindowTitle('new_web_hook');
 		
-		app.setHeaderNav([
-			{ icon: 'webhook', loc: '#WebHooks?sub=list', title: 'Web Hooks' },
-			{ icon: 'webhook', title: "New Web Hook" }
-		]);
+		app.setHeaderNav([ 'web_hook_list', 'new_web_hook' ]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'New Web Hook';
-			html += '<div class="box_subtitle"><a href="#WebHooks?sub=list">&laquo; Back to Web Hook List</a></div>';
+			html += config.ui.titles.new_web_hook;
+			html += `<div class="box_subtitle"><a href="#WebHooks?sub=list">${config.ui.links.back_to_web_hook_list}</a></div>`;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
 		if (this.clone) {
 			this.web_hook = this.clone;
 			delete this.clone;
-			app.showMessage('info', "The web hook has been cloned as an unsaved draft.", 8);
+			app.showMessage('info', 'web_hook_clone_draft', 8);
 		}
 		else {
 			this.web_hook = {
@@ -336,9 +319,9 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button mobile_collapse" onClick="$P().cancel_web_hook_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
-			html += '<div class="button secondary mobile_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
-			html += '<div class="button save phone_collapse" id="btn_save" onClick="$P().do_new_web_hook()"><i class="mdi mdi-floppy">&nbsp;</i><span>Create Web Hook</span></div>';
+			html += `<div class="button mobile_collapse" onClick="$P().cancel_web_hook_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>${config.ui.buttons.cancel}</span></div>`;
+			html += `<div class="button secondary mobile_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>${config.ui.buttons.export}</span></div>`;
+			html += `<div class="button save phone_collapse" id="btn_save" onClick="$P().do_new_web_hook()"><i class="mdi mdi-floppy">&nbsp;</i><span>${config.ui.buttons.create_web_hook}</span></div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -369,7 +352,7 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		
 		this.web_hook = web_hook;
 		
-		Dialog.showProgress( 1.0, "Creating Web Hook..." );
+		Dialog.showProgress( 1.0, 'create_web_hook' );
 		app.api.post( 'app/create_web_hook', web_hook, this.new_web_hook_finish.bind(this) );
 	}
 	
@@ -381,7 +364,7 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		
 		$('.button.save').removeClass('primary');
 		Nav.go('WebHooks?sub=list');
-		app.showMessage('success', "The new web hook was created successfully.");
+		app.showMessage('success', 'web_hook_created');
 	}
 	
 	gosub_edit(args) {
@@ -397,7 +380,7 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		if (this.args.rollback && this.rollbackData) {
 			resp.web_hook = this.rollbackData;
 			delete this.rollbackData;
-			app.showMessage('info', `Revision ${resp.web_hook.revision} has been loaded as a draft edit.  Click 'Save Changes' to complete the rollback.  Note that a new revision number will be assigned.`);
+			app.showMessage('info', substitute(config.ui.messages.rollback_draft, { revision: resp.web_hook.revision }));
 		}
 		
 		if (!Array.isArray(resp.web_hook.headers)) {
@@ -409,18 +392,18 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		this.headers = this.web_hook.headers;
 		if (!this.active) return; // sanity
 		
-		app.setWindowTitle( "Editing Web Hook \"" + (this.web_hook.title) + "\"" );
+		app.setWindowTitle( substitute(config.ui.titles.edit_web_hook, { title: this.web_hook.title }) );
 		
 		app.setHeaderNav([
-			{ icon: 'webhook', loc: '#WebHooks?sub=list', title: 'Web Hooks' },
-			{ icon: this.web_hook.icon || 'webhook', title: this.web_hook.title }
+			'web_hook_list',
+			{ icon: this.web_hook.icon || 'webhook', title: encode_entities(this.web_hook.title) }
 		]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += '<div class="button icon right secondary" title="Revision History..." onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>';
-			html += 'Edit Web Hook Details';
-			html += '<div class="box_subtitle"><a href="#WebHooks?sub=list">&laquo; Back to Web Hook List</a></div>';
+			html += `<div class="button icon right secondary" title="${encode_attrib_entities(config.ui.tooltips.revision_history)}" onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>`;
+			html += config.ui.titles.edit_web_hook_details;
+			html += `<div class="box_subtitle"><a href="#WebHooks?sub=list">${config.ui.links.back_to_web_hook_list}</a></div>`;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
@@ -430,13 +413,13 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button cancel mobile_collapse" onClick="$P().cancel_web_hook_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Close</span></div>';
-			html += '<div class="button danger mobile_collapse" onClick="$P().show_delete_web_hook_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>Delete...</span></div>';
-			html += '<div class="button secondary mobile_collapse" onClick="$P().do_clone()"><i class="mdi mdi-content-copy">&nbsp;</i><span>Clone...</span></div>';
-			html += '<div class="button secondary mobile_collapse" onClick="$P().do_test_web_hook()"><i class="mdi mdi-test-tube">&nbsp;</i><span>Test...</span></div>';
-			html += '<div class="button secondary mobile_collapse sm_hide" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
+			html += `<div class="button cancel mobile_collapse" onClick="$P().cancel_web_hook_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>${config.ui.buttons.close}</span></div>`;
+			html += `<div class="button danger mobile_collapse" onClick="$P().show_delete_web_hook_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>${config.ui.buttons.delete}</span></div>`;
+			html += `<div class="button secondary mobile_collapse" onClick="$P().do_clone()"><i class="mdi mdi-content-copy">&nbsp;</i><span>${config.ui.buttons.clone}</span></div>`;
+			html += `<div class="button secondary mobile_collapse" onClick="$P().do_test_web_hook()"><i class="mdi mdi-test-tube">&nbsp;</i><span>${config.ui.buttons.test}</span></div>`;
+			html += `<div class="button secondary mobile_collapse sm_hide" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>${config.ui.buttons.export}</span></div>`;
 			// html += '<div class="button secondary mobile_collapse sm_hide" onClick="$P().go_edit_history()"><i class="mdi mdi-history">&nbsp;</i><span>History...</span></div>';
-			html += '<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_web_hook()"><i class="mdi mdi-floppy">&nbsp;</i><span>Save Changes</span></div>';
+			html += `<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_web_hook()"><i class="mdi mdi-floppy">&nbsp;</i><span>${config.ui.buttons.save_changes}</span></div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -459,7 +442,7 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		if (!web_hook) return; // error
 		
 		var clone = deep_copy_object(web_hook);
-		clone.title = "Copy of " + clone.title;
+		clone.title = substitute(config.ui.titles.copy_of, { title: clone.title });
 		delete clone.id;
 		delete clone.created;
 		delete clone.modified;
@@ -478,7 +461,7 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		if (!web_hook) return; // error
 		
 		this.showExportOptions({
-			name: 'web hook',
+			name: config.ui.data_types.web_hook.name,
 			dataType: 'web_hook',
 			api: this.args.id ? 'update_web_hook' : 'create_web_hook',
 			data: web_hook
@@ -492,7 +475,7 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 	do_test_web_hook() {
 		// test web hook and display markdown result
 		var self = this;
-		if (this.div.find('.button.save').hasClass('primary')) return app.doError("Please save or revert your changes before testing.");
+		if (this.div.find('.button.save').hasClass('primary')) return app.doError('test_requires_saved_changes');
 		
 		app.clearError();
 		var web_hook = this.get_web_hook_form_json();
@@ -500,45 +483,36 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		
 		this.web_hook = web_hook;
 		
-		var title = "Test Web Hook";
-		var btn = ['open-in-new', 'Test Hook'];
+		var btn = ['open-in-new', config.ui.buttons.test_hook];
 		
 		// privilege check
 		if (!app.requirePrivilege('create_events')) return;
 		if (!app.requirePrivilege('run_jobs')) return;
 		
-		if (!app.categories.length) return app.doError("No categories found.  Please add a category before testing web hooks.");
+		if (!app.categories.length) return app.doError('test_no_categories');
 		var cat_def = find_object( app.categories, { id: 'general' } ) || app.categories[0];
 		
-		if (!app.groups.length) return app.doError("No server groups found.  Please add a server group before testing web hooks.");
+		if (!app.groups.length) return app.doError('test_no_groups');
 		var grp_def = find_object( app.groups, { id: 'main' } ) || app.groups[0];
 		
-		if (!find_object( app.plugins, { id: 'testplug' } )) return app.doError("Cannot test web hooks without the 'Test Plugin' event plugin.");
+		if (!find_object( app.plugins, { id: 'testplug' } )) return app.doError('test_no_plugin');
 		
 		var html = '';
-		html += `<div class="dialog_intro">Use this form to test the current web hook in a job context.  This is done by creating a temporary self-deleting event, which immediately runs an ad-hoc test job with your web hook configured to fire at completion.  The test will launch in a new browser tab in order to preserve the current context.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.test_web_hook}</div>`;
 		html += '<div class="dialog_box_content scroll maximize">';
 		
 		// result
 		html += this.getFormRow({
-			label: 'Simulate Result:',
+			id: 'd_epd_result',
 			content: this.getFormMenuSingle({
 				id: 'fe_epd_result',
-				options: [
-					{ id: 'success', title: 'Success', icon: 'check-circle-outline' },
-					{ id: 'error', title: 'Error', icon: 'alert-decagram-outline' },
-					{ id: 'warning', title: 'Warning', icon: 'alert-outline' },
-					{ id: 'critical', title: 'Critical', icon: 'fire-alert' },
-					{ id: 'abort', title: 'Abort', icon: 'cancel' }
-				],
 				value: app.getPref('tap_result') || ''
-			}),
-			caption: "Select which job result to simulate for the web hook."
+			})
 		});
 		
 		// custom text
 		html += this.getFormRow({
-			label: 'Custom Text:',
+			id: 'd_epd_text',
 			content: this.getFormTextarea({
 				id: 'fe_epd_text',
 				rows: 3,
@@ -546,24 +520,23 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 				autocomplete: 'off',
 				maxlength: 8192,
 				value: ''
-			}),
-			caption: 'Optionally enter custom text to be appended to the end of the web hook system message.'
+			})
 		});
 		
 		html += '</div>';
-		Dialog.confirm( title, html, btn, function(result) {
+		Dialog.confirm( 'test_web_hook', html, btn, function(result) {
 			if (!result) return;
 			app.clearError();
 			
 			var result = $('#fe_epd_result').val();
-			if (!result) return app.badField('#fe_epd_result', "Please select a job result to simulate.");
+			if (!result) return app.badField('#fe_epd_result');
 			app.setPref('tap_result', result);
 			
 			var text = $('#fe_epd_text').val();
 			
 			var event = {
 				enabled: true,
-				title: "Test Event",
+				title: config.ui.titles.test_event,
 				icon: 'test-tube',
 				category: cat_def.id,
 				targets: [ grp_def.id ],
@@ -583,14 +556,14 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 				limits: [],
 				fields: [],
 				tags: [],
-				notes: "For testing only."
+				notes: config.ui.labels.test_event_notes
 			};
 			
 			var job = deep_copy_object(event);
 			job.test = true;
 			job.test_actions = false;
 			job.test_limits = false;
-			job.label = "Test";
+			job.label = config.ui.labels.test_job;
 			
 			// pre-open new window/tab for job details
 			var win = window.open('', '_blank');
@@ -610,12 +583,12 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 				function(err) {
 					// capture error so we can close the window we just opened
 					win.close();
-					app.doError("API Error: " + err.description);
+					app.doError('api_error', { err: { description: encode_entities(err.description) } });
 				}); // run_event error
 			},
 			function(err) {
 				win.close();
-				app.doError("API Error: " + err.description);
+				app.doError('api_error', { err: { description: encode_entities(err.description) } });
 			} ); // create_event error
 			
 			Dialog.hide();
@@ -633,7 +606,7 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		
 		this.web_hook = web_hook;
 		
-		Dialog.showProgress( 1.0, "Saving Web Hook..." );
+		Dialog.showProgress( 1.0, 'save_web_hook' );
 		app.api.post( 'app/update_web_hook', web_hook, this.save_web_hook_finish.bind(this) );
 	}
 	
@@ -645,7 +618,7 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		
 		// Nav.go( 'WebHooks?sub=list' );
 		this.triggerSaveComplete();
-		app.showMessage('success', "The web hook was saved successfully.");
+		app.showMessage('success', 'web_hook_saved');
 	}
 	
 	get_web_hook_dependants(hook) {
@@ -705,12 +678,14 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		// show dialog confirming web_hook delete action
 		var self = this;
 		
+		var title = encode_entities(this.web_hook.title);
 		var deps = this.get_web_hook_dependants();
 		if (!deps) {
-			// no changes, show simple prompt
-			Dialog.confirmDanger( 'Delete Web Hook', "Are you sure you want to <b>permanently delete</b> the web hook &ldquo;" + this.web_hook.title + "&rdquo;?  There is no way to undo this action.", ['trash-can', 'Delete'], function(result) {
+			// No dependants, so show the simple prompt.
+			var message = substitute(config.ui.messages.web_hook_delete_confirm, { title });
+			Dialog.confirmDanger( 'delete_web_hook', message, ['trash-can', config.ui.buttons.delete_confirm], function(result) {
 				if (result) {
-					Dialog.showProgress( 1.0, "Deleting Web Hook..." );
+					Dialog.showProgress( 1.0, 'delete_web_hook' );
 					app.api.post( 'app/delete_web_hook', self.web_hook, self.delete_web_hook_finish.bind(self) );
 				}
 			} );
@@ -718,33 +693,28 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		}
 		
 		// show user a summary of hook's dependants
-		var title = 'Delete Web Hook';
-		var md = '';
+		var dependants = marked.parse(this.get_plugin_deps_markdown(deps), config.ui.marked_config);
 		var html = '';
-		
-		md += `Are you sure you want to **permanently delete** the web hook &ldquo;${this.web_hook.title}&rdquo;?\n\nPlease note the following dependants that use the hook:\n`;
-		md += this.get_plugin_deps_markdown(deps);
-		md += '\nIf you proceed, there is no way to undo this action.\n';
 		
 		html += '<div class="code_viewer scroll_shadows">';
 		html += '<div class="markdown-body">';
 		
-		html += marked.parse(md, config.ui.marked_config);
+		html += substitute(config.ui.messages.web_hook_delete_dependants, { title, dependants });
 		
 		html += '</div>'; // markdown-body
 		html += '</div>'; // code_viewer
 		
 		var buttons_html = "";
-		buttons_html += '<div class="button mobile_collapse" onClick="Dialog.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
-		buttons_html += '<div class="button delete" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-trash-can">&nbsp;</i>Confirm Delete</div>';
+		buttons_html += `<div class="button mobile_collapse" onClick="Dialog.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>${config.ui.buttons.cancel}</span></div>`;
+		buttons_html += `<div class="button delete" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-trash-can">&nbsp;</i>${config.ui.buttons.confirm_delete}</div>`;
 		
-		Dialog.showSimpleDialog('<span class="danger">' + title + '</span>', html, buttons_html);
+		Dialog.showSimpleDialog('<span class="danger">' + config.ui.titles.delete_web_hook + '</span>', html, buttons_html);
 		
 		// special mode for key capture
 		Dialog.active = 'editor';
 		Dialog.confirm_callback = function(result) { 
 			if (!result) return;
-			Dialog.showProgress( 1.0, "Deleting Web Hook..." );
+			Dialog.showProgress( 1.0, 'delete_web_hook' );
 			app.api.post( 'app/delete_web_hook', self.web_hook, self.delete_web_hook_finish.bind(self) );
 		};
 		
@@ -759,7 +729,7 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		
 		$('.button.save').removeClass('primary');
 		Nav.go('WebHooks?sub=list', 'force');
-		app.showMessage('success', "The web hook &ldquo;" + this.web_hook.title + "&rdquo; was deleted successfully.");
+		app.showMessage('success', substitute(config.ui.messages.web_hook_deleted, { title: encode_entities(this.web_hook.title) }));
 	}
 	
 	get_web_hook_edit_html() {
@@ -770,7 +740,7 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		if (web_hook.id) {
 			// web hook id
 			html += this.getFormRow({
-				label: 'Web Hook ID:',
+				id: 'd_ewh_id',
 				content: this.getFormText({
 					id: 'fe_ewh_id',
 					class: 'monospace',
@@ -778,50 +748,43 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 					disabled: 'disabled',
 					value: web_hook.id
 				}),
-				suffix: this.getFormIDCopier(),
-				caption: 'This is a unique ID for the web hook, used by the xyOps API.  It cannot be changed.'
+				suffix: this.getFormIDCopier()
 			});
 		}
 		
 		// title
 		html += this.getFormRow({
-			label: 'Web Hook Title:',
+			id: 'd_ewh_title',
 			content: this.getFormText({
 				id: 'fe_ewh_title',
 				spellcheck: 'false',
 				value: web_hook.title
-			}),
-			caption: 'Enter the title of the web hook, for display purposes.'
+			})
 		});
 		
 		// enabled
 		html += this.getFormRow({
-			label: 'Status:',
+			id: 'd_ewh_enabled',
 			content: this.getFormCheckbox({
 				id: 'fe_ewh_enabled',
-				label: 'Web Hook Enabled',
 				checked: web_hook.enabled
-			}),
-			caption: 'Check this box to allow the web hook to be fired.'
+			})
 		});
 		
 		// icon
 		html += this.getFormRow({
-			label: 'Custom Icon:',
+			id: 'd_ewh_icon',
 			content: this.getFormMenuSingle({
 				id: 'fe_ewh_icon',
-				title: 'Select icon for web hook',
-				placeholder: 'Select icon for web hook...',
-				options: [['', '(None)']].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
+				options: [{ id: '', title: config.ui.menu_bits.generic_none }].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
 				value: web_hook.icon || '',
 				// 'data-shrinkwrap': 1
-			}),
-			caption: 'Optionally choose an icon for the web hook.'
+			})
 		});
 		
 		// url
 		html += this.getFormRow({
-			label: 'URL:',
+			id: 'd_ewh_url',
 			content: this.getFormText({
 				id: 'fe_ewh_url',
 				type: 'text',
@@ -829,57 +792,50 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 				autocomplete: 'off',
 				placeholder: 'https://',
 				value: web_hook.url
-			}),
-			caption: 'Enter the fully-qualified URL or template expression for the web hook request.'
+			})
 		});
 		
 		// method
 		html += this.getFormRow({
-			label: 'Method:',
+			id: 'd_ewh_method',
 			content: this.getFormMenuSingle({
 				id: 'fe_ewh_method',
-				title: 'Select Method',
 				options: [ 'GET', 'HEAD', 'POST', 'PUT', 'DELETE' ],
 				value: web_hook.method
-			}),
-			caption: 'Select which HTTP method to use when sending the request.'
+			})
 		});
 		
 		// headers
 		// (requires this.headers to be populated)
 		html += this.getFormRow({
-			label: 'Request Headers:',
-			content: '<div id="d_ewh_header_table">' + this.getHeaderGrid() + '</div>',
-			caption: 'Optionally enter HTTP request headers to send along with the request.'
+			id: 'd_ewh_headers',
+			content: '<div id="d_ewh_header_table">' + this.getHeaderGrid() + '</div>'
 		});
 		
 		// body
 		html += this.getFormRow({
 			id: 'd_editor',
-			label: 'Request Body:',
 			content: '<div onClick="$P().editor.focus()">' + this.getFormTextarea({
 				id: 'fe_editor',
 				rows: 5,
 				class: 'monospace',
 				spellcheck: 'false',
 				value: web_hook.body
-			}) + '</div>',
-			caption: 'For endpoints that require it, compose the request body here.  You can use `{{macros}}` to insert dynamic content from the web hook data.  [Learn More](#Docs/webhooks/request-templating)'
+			}) + '</div>'
 		});
 		
 		// timeout
 		html += this.getFormRow({
-			label: 'Timeout:',
+			id: 'd_ewh_timeout',
 			content: this.getFormRelativeTime({
 				id: 'fe_ewh_timeout',
 				value: web_hook.timeout
-			}),
-			caption: 'Enter the maximum time to allow for the request to complete, or 0 for infinite.'
+			})
 		});
 		
 		// retries
 		html += this.getFormRow({
-			label: 'Retries:',
+			id: 'd_ewh_retries',
 			content: this.getFormText({
 				id: 'fe_ewh_retries',
 				type: 'number',
@@ -889,35 +845,30 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 				min: 0,
 				max: 999,
 				value: web_hook.retries
-			}),
-			caption: 'Optionally allow a number of request retries before the web hook fails.'
+			})
 		});
 		
 		// follow
 		html += this.getFormRow({
-			label: 'Redirects:',
+			id: 'd_ewh_follow',
 			content: this.getFormCheckbox({
 				id: 'fe_ewh_follow',
-				label: 'Follow Redirects',
 				checked: web_hook.follow
-			}),
-			caption: 'Check this box to automatically follow redirect responses.'
+			})
 		});
 		
 		// ssl cert bypass
 		html += this.getFormRow({
-			label: 'Security:',
+			id: 'd_ewh_ssl_cert_bypass',
 			content: this.getFormCheckbox({
 				id: 'fe_ewh_ssl_cert_bypass',
-				label: 'SSL Cert Bypass',
 				checked: web_hook.ssl_cert_bypass
-			}),
-			caption: 'Check this box to allow self-signed SSL/HTTPS certificates.'
+			})
 		});
 		
 		// max per day
 		html += this.getFormRow({
-			label: 'Max Per Day:',
+			id: 'd_ewh_max_per_day',
 			content: this.getFormText({
 				id: 'fe_ewh_max_per_day',
 				type: 'number',
@@ -927,19 +878,17 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 				min: 0,
 				max: 9999999,
 				value: web_hook.max_per_day || 0
-			}),
-			caption: 'Optionally set a maximum number of invocations per day for the web hook (antiflood).'
+			})
 		});
 		
 		// notes
 		html += this.getFormRow({
-			label: 'Notes:',
+			id: 'd_ewh_notes',
 			content: this.getFormTextarea({
 				id: 'fe_ewh_notes',
 				rows: 5,
 				value: web_hook.notes
-			}),
-			caption: 'Optionally enter notes for the web hook, for your own internal use.'
+			})
 		});
 		
 		return html;
@@ -956,14 +905,11 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		// get html for header grid
 		var self = this;
 		var html = '';
-		var rows = this.headers;
-		var cols = ['Header Name', 'Header Value', 'Actions'];
-		var add_link = '<div class="button small secondary" onClick="$P().editHeader(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i>New Header...</div>';
+		var add_link = `<div class="button small secondary" onClick="$P().editHeader(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i>${config.ui.buttons.new_header}</div>`;
 		
 		var targs = {
-			rows: rows,
-			cols: cols,
-			data_type: 'header',
+			id: 't_ewh_headers',
+			rows: this.headers,
 			class: 'data_grid',
 			empty_msg: add_link,
 			always_append_empty_msg: true
@@ -971,8 +917,8 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		
 		html += this.getCompactGrid(targs, function(item, idx) {
 			var links = [];
-			links.push( '<button class="link" onClick="$P().editHeader('+idx+')"><b>Edit</b></button>' );
-			links.push( '<button class="link danger" onClick="$P().deleteHeader('+idx+')"><b>Delete</b></button>' );
+			links.push( `<button class="link" onClick="$P().editHeader(${idx})"><b>${config.ui.links.edit}</b></button>` );
+			links.push( `<button class="link danger" onClick="$P().deleteHeader(${idx})"><b>${config.ui.links.delete}</b></button>` );
 			
 			var tds = [
 				'<div class="td_big ellip monospace"><i class="mdi mdi-form-textbox">&nbsp;</i><a class="link" onClick="$P().editHeader('+idx+')">' + encode_entities(item.name) + '</a></div>',
@@ -992,14 +938,13 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		// header: { name, value }
 		var self = this;
 		var header = (idx > -1) ? this.headers[idx] : { name: '', value: '' };
-		var title = (idx > -1) ? "Editing Header" : "New Header";
-		var btn = (idx > -1) ? ['check-circle', "Accept"] : ['plus-circle', "Add Header"];
+		var title = (idx > -1) ? 'edit_header' : 'new_header';
+		var btn = (idx > -1) ? ['check-circle', config.ui.buttons.accept] : ['plus-circle', config.ui.buttons.add_header];
 		
 		var html = '<div class="dialog_box_content scroll">';
 		
 		html += this.getFormRow({
 			id: 'd_eh_name',
-			label: 'Header Name:',
 			content: this.getFormText({
 				id: 'fe_eh_name',
 				class: 'monospace',
@@ -1008,13 +953,11 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 				maxlength: 8192,
 				placeholder: '',
 				value: header.name || ''
-			}),
-			caption: 'Enter the name of the HTTP request header.'
+			})
 		});
 		
 		html += this.getFormRow({
 			id: 'd_eh_value',
-			label: 'Header Value:',
 			content: this.getFormText({
 				id: 'fe_eh_value',
 				class: 'monospace',
@@ -1022,8 +965,7 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 				maxlength: 8192,
 				placeholder: '',
 				value: header.value || ''
-			}),
-			caption: 'Enter the value for the HTTP request header.'
+			})
 		});
 		
 		html += '</div>';
@@ -1036,10 +978,10 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 			};
 			
 			if (!header.name.match(/^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/)) {
-				return app.badField('fe_eh_name', "Please enter a valid HTTP header name.");
+				return app.badField('fe_eh_name');
 			}
 			if (!header.value.match(/^[\t\x20-\x7E\x80-\xFF]*$/)) {
-				return app.badField('fe_eh_value', "Please enter a valid HTTP header value.");
+				return app.badField('fe_eh_value');
 			}
 			
 			// see if we need to add or replace
@@ -1087,10 +1029,10 @@ Page.WebHooks = class WebHooks extends Page.PageUtils {
 		web_hook.notes = $('#fe_ewh_notes').val();
 		
 		if (!web_hook.title.length) {
-			return app.badField('#fe_ewh_title', "Please enter a title for the web hook.");
+			return app.badField('#fe_ewh_title');
 		}
 		if (!web_hook.url.match(/^(?:https?:\/\/|\{\{)/i)) {
-			return app.badField('#fe_ewh_url', "Please enter a fully-qualified URL or template expression for the web hook.");
+			return app.badField('#fe_ewh_url');
 		}
 		
 		return web_hook;

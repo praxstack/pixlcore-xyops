@@ -33,8 +33,8 @@ Page.Servers = class Servers extends Page.ServerUtils {
 	
 	gosub_list(args) {
 		// show event list
-		app.setWindowTitle( "Servers" );
-		app.setHeaderTitle( '<i class="mdi mdi-server">&nbsp;</i>Servers' );
+		app.setWindowTitle('server_list');
+		app.setHeaderTitle('server_list');
 		
 		// this.loading();
 		// app.api.post( 'app/get_events', copy_object(args), this.receive_events.bind(this) );
@@ -90,24 +90,22 @@ Page.Servers = class Servers extends Page.ServerUtils {
 			return parseInt(a.id) - parseInt(b.id);
 		} );
 		
-		var filter_opts = [
-			{ id: '', title: 'All Servers', icon: 'server' },
-			{ id: 'z_online', title: 'Online Only', icon: 'checkbox-marked-outline' },
-		].concat(
-			this.buildOptGroup( app.groups, "Server Groups:", 'server-network', 'g_' ),
-			this.buildOptGroup( opt_groups.os_platform, "OS Platform:", '', 'osp_' ),
-			this.buildOptGroup( opt_groups.os_distro, "OS Distro:", '', 'osd_' ),
-			this.buildOptGroup( opt_groups.os_release, "OS Release:", '', 'osr_' ),
-			this.buildOptGroup( opt_groups.os_arch, "OS Arch:", '', 'osa_' ),
-			this.buildOptGroup( opt_groups.cpu_type, "CPU Type:", '', 'cput_' ),
-			this.buildOptGroup( opt_groups.cpu_cores, "CPU Cores:", '', 'cpuc_' ),
-			this.buildOptGroup( opt_groups.cpu_virt, "Virtualization:", '', 'virt_' )
+		var filter_labels = config.ui.menu_bits.group_server_filter;
+		var filter_opts = config.ui.menus.group_server_filter.concat(
+			this.buildOptGroup( app.groups, filter_labels.server_groups, 'server-network', 'g_' ),
+			this.buildOptGroup( opt_groups.os_platform, filter_labels.os_platform, '', 'osp_' ),
+			this.buildOptGroup( opt_groups.os_distro, filter_labels.os_distro, '', 'osd_' ),
+			this.buildOptGroup( opt_groups.os_release, filter_labels.os_release, '', 'osr_' ),
+			this.buildOptGroup( opt_groups.os_arch, filter_labels.os_arch, '', 'osa_' ),
+			this.buildOptGroup( opt_groups.cpu_type, filter_labels.cpu_type, '', 'cput_' ),
+			this.buildOptGroup( opt_groups.cpu_cores, filter_labels.cpu_cores, '', 'cpuc_' ),
+			this.buildOptGroup( opt_groups.cpu_virt, filter_labels.cpu_virt, '', 'virt_' )
 		);
 		
 		// create our own copy with the sortable bits we need for the table
 		this.servers = resp.rows.map( function(item) {
 			if (!item.info) item.info = {};
-			if (!item.info.os) item.info.os = { distro: 'Unknown', release: '' };
+			if (!item.info.os) item.info.os = { distro: config.ui.labels.unknown, release: '' };
 			if (!item.info.cpu) item.info.cpu = {};
 			if (!item.info.memory) item.info.memory = {};
 			
@@ -143,40 +141,41 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		// NOTE: Don't change these columns without also changing the responsive css column collapse rules in style.css
 		var table_opts = {
 			id: 't_servers',
-			item_name: 'server',
+			class: 'data_grid server_grid',
 			sort_by: 'label',
 			sort_dir: 1,
-			filter: this.isRowVisible.bind(this),
-			column_ids: ['label', 'ip', 'grp_labels', 'cpu_cores', 'mem_total', 'arch_label', 'os_label', 'sat_ver', 'uptime', 'num_jobs', 'num_alerts' ],
-			column_labels: ['Label', 'IP Address', 'Groups', '# CPUs', 'RAM', 'Arch', 'OS', 'xySat', 'Uptime', '# Jobs', '# Alerts']
+			filter: this.isRowVisible.bind(this)
 		};
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
 			
-			html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(\'#fe_es_search\').focus()">&nbsp;</i><input type="text" id="fe_es_search" placeholder="Filter" value="' + encode_attrib_entities(args.search ?? '') + '" onInput="$P().applyTableFilters()"/></div>';
+			html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(\'#fe_es_search\').focus()">&nbsp;</i>' + this.getFormText({
+				id: 'fe_es_search',
+				value: args.search ?? '',
+				onInput: '$P().applyTableFilters()'
+			}) + '</div>';
 			
 			html += '<div class="box_title_widget" style="overflow:visible; min-width:120px; max-width:200px; font-size:13px;">' + this.getFormMenuSingle({
 				id: 'fe_es_filter',
-				title: 'Filter server list',
 				options: filter_opts,
 				value: args.filter || '',
 				onChange: '$P().applyTableFilters()',
 				'data-shrinkwrap': 1
 			}) + '</div>';
 			
-			html += 'Active Servers';
+			html += config.ui.titles.active_servers;
 		html += '</div>';
 		html += '<div class="box_content table">';
 		
 		html += this.getSortableTable( this.servers, table_opts, function(item) {
 			var classes = [];
 			
-			var nice_jobs = 'Idle';
+			var nice_jobs = config.ui.labels.idle;
 			var num_jobs = item.num_jobs;
 			if (num_jobs > 0) nice_jobs = '<i class="mdi mdi-autorenew mdi-spin">&nbsp;</i><b>' + num_jobs + '</b>';
 			
-			var nice_alerts = 'None';
+			var nice_alerts = config.ui.labels.none;
 			var num_alerts = item.num_alerts;
 			if (num_alerts > 0) nice_alerts = '<i class="mdi mdi-bell-outline">&nbsp;</i><b>' + num_alerts + '</b>';
 			
@@ -189,7 +188,7 @@ Page.Servers = class Servers extends Page.ServerUtils {
 				self.getNiceArch(item.info.arch),
 				self.getNiceShortOS(item.info.os),
 				'<div id="d_es_sat_ver_' + item.id + '"><i class="mdi mdi-tag-text-outline">&nbsp;</i>v' + (item.info.satellite || '0.0.0') + '</div>',
-				item.info.booted ? self.getNiceUptime( now - item.info.booted ) : 'n/a',
+				item.info.booted ? self.getNiceUptime( now - item.info.booted ) : config.ui.labels.not_available,
 				'<div id="d_es_server_jobs_' + item.id + '">' + nice_jobs + '</div>',
 				nice_alerts // no need for div here: alert change redraws entire table
 			];
@@ -203,8 +202,8 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		html += '</div>'; // box_content
 		
 		html += '<div class="box_buttons">';
-			html += '<div class="button secondary" onClick="$P().go_server_search()"><i class="mdi mdi-magnify">&nbsp;</i>Server History...</div>';
-			if (app.hasPrivilege('add_servers')) html += '<div class="button default" onClick="$P().showAddServerDialog()"><i class="mdi mdi-plus-circle-outline">&nbsp;</i>Add Server...</div>';
+			html += `<div class="button secondary" onClick="$P().go_server_search()"><i class="mdi mdi-magnify">&nbsp;</i>${config.ui.buttons.server_history}</div>`;
+			if (app.hasPrivilege('add_servers')) html += `<div class="button default" onClick="$P().showAddServerDialog()"><i class="mdi mdi-plus-circle-outline">&nbsp;</i>${config.ui.buttons.add_server}</div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -248,12 +247,12 @@ Page.Servers = class Servers extends Page.ServerUtils {
 			if (server_int < latest_int) {
 				// outdated!
 				self.div.find('#d_es_sat_ver_' + server.id).html(
-					`<button class="link outdated" data-server="${server.id}" onClick="$P().go_nav_upgrade(this)" title="A new xySat version is available (${app.latestSatVersion})."><i class="mdi mdi-alert-rhombus">&nbsp;</i>v${server.info.satellite}</span>`
+					`<button class="link outdated" data-server="${server.id}" onClick="$P().go_nav_upgrade(this)" title="${encode_attrib_entities(substitute(config.ui.tooltips.xysat_update_available, { version: app.latestSatVersion }))}"><i class="mdi mdi-alert-rhombus">&nbsp;</i>v${server.info.satellite}</button>`
 				);
 			}
 			else {
-				self.div.find('#d_es_sat_ver_' + server.id).attr('title', 'xySat is up to date.').css({ color: 'var(--green)', fontWeight: 'bold' }).html(
-					`<i class="mdi mdi-check-circle">&nbsp;</i>v${server.info.satellite}</span>`
+				self.div.find('#d_es_sat_ver_' + server.id).attr('title', config.ui.tooltips.xysat_up_to_date).css({ color: 'var(--green)', fontWeight: 'bold' }).html(
+					`<i class="mdi mdi-check-circle">&nbsp;</i>v${server.info.satellite}`
 				);
 			}
 		} );
@@ -261,7 +260,7 @@ Page.Servers = class Servers extends Page.ServerUtils {
 	
 	go_nav_upgrade(elem) {
 		// jump over to system tab and open the upgrade dialog with server pre-selected
-		if (!app.isAdmin()) return app.doError("Administrator privileges required to upgrade servers.");
+		if (!app.isAdmin()) return app.doError('upgrade_requires_admin');
 		
 		var server_id = $(elem).data('server');
 		Nav.go('System?upgrade_server=' + server_id);
@@ -354,7 +353,7 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		if (!data.jobsChanged) return;
 		
 		this.servers.forEach( function(item, idx) {
-			var nice_jobs = 'Idle';
+			var nice_jobs = config.ui.labels.idle;
 			var num_jobs = find_objects( app.activeJobs, { server: item.id } ).length;
 			if (num_jobs > 0) nice_jobs = '<i class="mdi mdi-autorenew mdi-spin">&nbsp;</i><b>' + num_jobs + '</b>';
 			
@@ -371,10 +370,10 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		if (!args.offset) args.offset = 0;
 		if (!args.limit) args.limit = config.items_per_page;
 		
-		app.setWindowTitle('Server Search');
+		app.setWindowTitle(config.ui.titles.server_search);
 		app.setHeaderNav([
-			{ icon: 'server', loc: '#Servers?sub=list', title: 'Servers' },
-			{ icon: 'cloud-search-outline', title: 'Search' }
+			'server_list',
+			'server_search'
 		]);
 		
 		this.loading();
@@ -401,7 +400,7 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		// resort cpu_cores numerically
 		field_menus.cpu_cores.sort( function(a, b) { return parseInt(a.id) - parseInt(b.id); } );
 		
-		var date_items = config.ui.date_range_menu_items;
+		var date_items = config.ui.menus.date_range_menu_items;
 		
 		var html = '';
 		html += '<div class="box" style="border:none;">';
@@ -411,7 +410,11 @@ Page.Servers = class Servers extends Page.ServerUtils {
 			html += '<div class="search_box" role="search">';
 				html += '<i class="mdi mdi-magnify" onClick="$(\'#fe_ss_query\').focus()">&nbsp;</i>';
 				// html += '<div class="search_help"><a href="https://github.com/pixlcore/xyops#search" target="_blank">Search Help<i class="mdi mdi-open-in-new"></i></a></div>';
-				html += '<input type="text" id="fe_ss_query" maxlength="128" placeholder="Search Labels, Hostnames or IPs..." value="' + escape_text_field_value(args.query || '') + '">';
+				html += this.getFormText({
+					id: 'fe_ss_query',
+					maxlength: 128,
+					value: args.query || ''
+				});
 			html += '</div>';
 			
 			// options
@@ -420,12 +423,10 @@ Page.Servers = class Servers extends Page.ServerUtils {
 				// group
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-server-network">&nbsp;</i>Group:',
+						id: 'd_ss_groups',
 						content: this.getFormMenuSingle({
 							id: 'fe_ss_groups',
-							title: 'Select Group',
-							placeholder: 'All Groups',
-							options: [['', 'Any Group']].concat( app.groups ),
+							options: [['', config.ui.menu_bits.any_group]].concat( app.groups ),
 							value: args.groups || '',
 							default_icon: 'server-network',
 							'data-shrinkwrap': 1
@@ -436,12 +437,10 @@ Page.Servers = class Servers extends Page.ServerUtils {
 				// os_platform -- laptop
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-laptop">&nbsp;</i>OS Platform:',
+						id: 'd_ss_os_platform',
 						content: this.getFormMenuSingle({
 							id: 'fe_ss_os_platform',
-							title: 'Select Platform',
-							placeholder: 'All Platforms',
-							options: [['', 'Any Platform']].concat( field_menus.os_platform ),
+							options: [['', config.ui.menu_bits.any_platform]].concat( field_menus.os_platform ),
 							value: args.os_platform || '',
 							default_icon: 'laptop',
 							'data-shrinkwrap': 1
@@ -452,12 +451,10 @@ Page.Servers = class Servers extends Page.ServerUtils {
 				// os_distro -- harddisk
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-harddisk">&nbsp;</i>OS Distribution:',
+						id: 'd_ss_os_distro',
 						content: this.getFormMenuSingle({
 							id: 'fe_ss_os_distro',
-							title: 'Select Distro',
-							placeholder: 'All Distros',
-							options: [['', 'Any Distro']].concat( field_menus.os_distro ),
+							options: [['', config.ui.menu_bits.any_distro]].concat( field_menus.os_distro ),
 							value: args.os_distro || '',
 							default_icon: 'harddisk',
 							'data-shrinkwrap': 1
@@ -468,12 +465,10 @@ Page.Servers = class Servers extends Page.ServerUtils {
 				// os_release -- pound
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-pound">&nbsp;</i>OS Release:',
+						id: 'd_ss_os_release',
 						content: this.getFormMenuSingle({
 							id: 'fe_ss_os_release',
-							title: 'Select Release',
-							placeholder: 'All Releases',
-							options: [['', 'Any Release']].concat( field_menus.os_release ),
+							options: [['', config.ui.menu_bits.any_release]].concat( field_menus.os_release ),
 							value: args.os_release || '',
 							default_icon: 'pound',
 							'data-shrinkwrap': 1
@@ -484,12 +479,10 @@ Page.Servers = class Servers extends Page.ServerUtils {
 				// os_arch -- archive
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-archive">&nbsp;</i>OS Architecture:',
+						id: 'd_ss_os_arch',
 						content: this.getFormMenuSingle({
 							id: 'fe_ss_os_arch',
-							title: 'Select Architecture',
-							placeholder: 'All Architectures',
-							options: [['', 'Any Architecture']].concat( field_menus.os_arch ),
+							options: [['', config.ui.menu_bits.any_architecture]].concat( field_menus.os_arch ),
 							value: args.os_arch || '',
 							default_icon: 'archive',
 							'data-shrinkwrap': 1
@@ -500,12 +493,10 @@ Page.Servers = class Servers extends Page.ServerUtils {
 				// cpu_brand -- chip
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-chip">&nbsp;</i>CPU Brand:',
+						id: 'd_ss_cpu_brand',
 						content: this.getFormMenuSingle({
 							id: 'fe_ss_cpu_brand',
-							title: 'Select Brand',
-							placeholder: 'All Brands',
-							options: [['', 'Any Brand']].concat( field_menus.cpu_brand ),
+							options: [['', config.ui.menu_bits.any_cpu_brand]].concat( field_menus.cpu_brand ),
 							value: args.cpu_brand || '',
 							default_icon: 'chip',
 							'data-shrinkwrap': 1
@@ -516,12 +507,10 @@ Page.Servers = class Servers extends Page.ServerUtils {
 				// cpu_cores -- cpu-64-bit
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-pound">&nbsp;</i>CPU Cores:',
+						id: 'd_ss_cpu_cores',
 						content: this.getFormMenuSingle({
 							id: 'fe_ss_cpu_cores',
-							title: 'Select Cores',
-							placeholder: 'All Core Counts',
-							options: [['', 'Any Core Count']].concat( field_menus.cpu_cores ),
+							options: [['', config.ui.menu_bits.any_core_count]].concat( field_menus.cpu_cores ),
 							value: args.cpu_cores || '',
 							default_icon: 'pound',
 							'data-shrinkwrap': 1
@@ -532,12 +521,10 @@ Page.Servers = class Servers extends Page.ServerUtils {
 				// cpu_virt -- layers-outline
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-layers-outline">&nbsp;</i>Virtualization:',
+						id: 'd_ss_cpu_virt',
 						content: this.getFormMenuSingle({
 							id: 'fe_ss_cpu_virt',
-							title: 'Select Vendor',
-							placeholder: 'All Vendors',
-							options: [['', 'Any Vendor']].concat( field_menus.cpu_virt ),
+							options: [['', config.ui.menu_bits.any_virt_vendor]].concat( field_menus.cpu_virt ),
 							value: args.cpu_virt || '',
 							default_icon: 'layers-outline',
 							'data-shrinkwrap': 1
@@ -548,10 +535,9 @@ Page.Servers = class Servers extends Page.ServerUtils {
 				// created
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-calendar-multiple">&nbsp;</i>Created:',
+						id: 'd_ss_created',
 						content: this.getFormMenuSingle({
 							id: 'fe_ss_created',
-							title: 'Date Range',
 							options: date_items.map( function(item) { 
 								return item[0] ? { id: item[0], title: item[1], icon: 'calendar-range' } : item; 
 							} ),
@@ -564,10 +550,9 @@ Page.Servers = class Servers extends Page.ServerUtils {
 				// modified
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-calendar-multiple">&nbsp;</i>Last Modified:',
+						id: 'd_ss_modified',
 						content: this.getFormMenuSingle({
 							id: 'fe_ss_modified',
-							title: 'Date Range',
 							options: date_items.map( function(item) { 
 								return item[0] ? { id: item[0], title: item[1], icon: 'calendar-range' } : item; 
 							} ),
@@ -581,9 +566,9 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons" style="padding:0">';
-			html += '<div id="btn_search_opts" class="button" onClick="$P().toggleSearchOpts()"><i>&nbsp;</i><span>Options<span></div>';
-			html += '<div id="btn_ss_reset" class="button" style="display:none" onClick="$P().resetFilters()"><i class="mdi mdi-undo-variant">&nbsp;</i>Reset</div>';
-			html += '<div class="button primary" onClick="$P().navSearch()"><i class="mdi mdi-magnify">&nbsp;</i>Search</div>';
+			html += `<div id="btn_search_opts" class="button" onClick="$P().toggleSearchOpts()"><i>&nbsp;</i><span>${config.ui.buttons.options}</span></div>`;
+			html += `<div id="btn_ss_reset" class="button" style="display:none" onClick="$P().resetFilters()"><i class="mdi mdi-undo-variant">&nbsp;</i>${config.ui.buttons.reset}</div>`;
+			html += `<div class="button primary" onClick="$P().navSearch()"><i class="mdi mdi-magnify">&nbsp;</i>${config.ui.buttons.search}</div>`;
 			// html += '<div class="clear"></div>';
 		html += '</div>'; // box_buttons
 		
@@ -708,9 +693,8 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		this.servers = resp.rows;
 		
 		var grid_args = {
+			id: 't_server_search',
 			resp: resp,
-			cols: ['Server', 'IP Address', 'Groups', '# CPUs', 'RAM', 'OS', 'Created', 'Modified'],
-			data_type: 'server',
 			offset: this.args.offset || 0,
 			limit: this.args.limit,
 			sort_by: 'hostname', // FUTURE: Add a sort menu?
@@ -723,7 +707,7 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		html += '<div class="box">';
 		
 		html += '<div class="box_title" style="' + (this.servers.length ? 'padding-bottom:10px' : '') + '">';
-			html += this.getSearchArgs() ? 'Search Results' : 'All Servers';
+			html += this.getSearchArgs() ? config.ui.titles.search_results : config.ui.titles.all_servers;
 			html += '<div class="clear"></div>';
 		html += '</div>';
 		
@@ -788,34 +772,35 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		var server_icon = server.icon || (online ? 'router-network' : 'network-outline');
 		var badge_icon = online ? 'check-circle' : 'circle-outline';
 		var badge_color = online ? 'green' : 'gray';
-		var badge_title = online ? 'Online' : 'Offline';
+		var badge_title = online ? config.ui.labels.server_online : config.ui.labels.server_offline;
 		
 		if (online && !server.enabled) {
 			badge_color = 'red';
-			badge_title = 'Disabled';
+			badge_title = config.ui.labels.disabled;
 			badge_icon = 'close-network-outline';
 		}
 		
+		var title = server.title || app.formatHostname(server.hostname);
 		app.setHeaderNav([
-			{ icon: 'server', loc: '#Servers?sub=list', title: 'Servers' },
-			{ icon: server_icon, title: server.title || app.formatHostname(server.hostname) },
+			'server_list',
+			{ icon: server_icon, title: encode_entities(title) },
 			{ type: 'badge', color: badge_color, icon: badge_icon, title: badge_title }
 		]);
 		
-		app.setWindowTitle( "Viewing Server: " + (server.title || app.formatHostname(server.hostname)) + "" );
+		app.setWindowTitle( substitute(config.ui.titles.viewing_server, { title }) );
 	}
 	
 	getWatchButton() {
 		// get dynamic watch button html based on current server watch status
 		var server = this.server;
 		var icon = 'bullseye';
-		var label = 'Watch...';
+		var label = config.ui.buttons.watch;
 		var extra_classes = '';
 		
 		if (app.state && app.state.watches && app.state.watches.servers && app.state.watches.servers[server.id] && (app.state.watches.servers[server.id] > app.epoch)) {
 			// currently watching this server
 			icon = 'bullseye-arrow';
-			label = 'Watching...';
+			label = config.ui.buttons.watching;
 			extra_classes = 'marquee';
 		}
 		
@@ -846,36 +831,42 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		
 		this.updateHeaderNav();
 		
+		var titles = config.ui.titles;
+		var labels = config.ui.labels;
+		var summary = labels.server_summary;
+		
 		html += '<div class="box" style="border:none;">';
-			html += '<div class="box_title">';
-				html += '<div class="box_title_left">' + (online ? 'Live &mdash; Real-Time View' : 'Offline &mdash; Last <span class="sm_hide">Known</span> State') + '</div>';
-				html += '<div class="box_title_left"><div class="button secondary mobile_collapse" onClick="$P().chooseHistoricalView()"><i class="mdi mdi-calendar-cursor">&nbsp;</i><span>Change...</span></div></div>';
-				if (app.hasPrivilege('update_servers')) {
-					html += '<div class="box_title_right"><div class="button default mobile_collapse" onClick="$P().showEditServerDialog()"><i class="mdi mdi-file-edit-outline">&nbsp;</i><span>Edit Server...</span></div></div>';
-				}
+			html += '<div class="box_title grid server_view">';
+				html += '<div class="btg_title">' + (online ? titles.live_view : titles.server_offline_view) + '</div>';
+				html += `<div class="button secondary mobile_collapse" onClick="$P().chooseHistoricalView()"><i class="mdi mdi-calendar-cursor">&nbsp;</i><span>${config.ui.buttons.change}</span></div>`;
 				
-				if (online && app.hasPrivilege('create_snapshots')) {
-					html += '<div class="box_title_right"><div class="button mobile_collapse sm_hide" onClick="$P().createSnapshot()"><i class="mdi mdi-monitor-eye">&nbsp;</i><span>Snapshot</span></div></div>';
-					html += '<div class="box_title_right" id="d_vs_watch_btn">' + this.getWatchButton() + '</div>';
-				}
+				html += '<div class="btg_buttons">';
+					if (online && app.hasPrivilege('create_snapshots')) {
+						html += '<div id="d_vs_watch_btn">' + this.getWatchButton() + '</div>';
+						html += `<div class="button mobile_collapse sm_hide" onClick="$P().createSnapshot()"><i class="mdi mdi-monitor-eye">&nbsp;</i><span>${config.ui.buttons.snapshot}</span></div>`;
+					}
+					if (app.hasPrivilege('update_servers')) {
+						html += `<div class="button default mobile_collapse" onClick="$P().showEditServerDialog()"><i class="mdi mdi-file-edit-outline">&nbsp;</i><span>${config.ui.buttons.edit_server}</span></div>`;
+					}
+				html += '</div>';
 			html += '</div>';
 		html += '</div>';
 		
 		html += '<div class="box">';
 			html += '<div class="box_title">';
-				html += 'Server Summary';
-				if (!online) html += '<span class="sm_hide">&nbsp;&mdash; As of ' + this.getShortDateTimeText(snapshot.date) + '</span>';
+				html += titles.server_summary;
+				if (!online) html += '<span class="sm_hide">' + substitute(summary.as_of, { date: this.getShortDateTimeText(snapshot.date) }) + '</span>';
 				
-				if (app.isAdmin()) html += '<div class="button icon right danger" title="Delete Server..." onClick="$P().goDeleteServer()"><i class="mdi mdi-trash-can-outline"></i></div>';
+				if (app.isAdmin()) html += `<div class="button icon right danger" title="${encode_attrib_entities(config.ui.tooltips.delete_server)}" onClick="$P().goDeleteServer()"><i class="mdi mdi-trash-can-outline"></i></div>`;
 				
-				html += '<div class="button icon right secondary" id="btn_server_popup_history" title="Server History..." onClick="$P().popupServerHistory()"><i class="mdi mdi-history"></i></div>';
+				html += `<div class="button icon right secondary" id="btn_server_popup_history" title="${encode_attrib_entities(config.ui.tooltips.server_history)}" onClick="$P().popupServerHistory()"><i class="mdi mdi-history"></i></div>`;
 				
 				if (app.hasPrivilege('create_events') && app.hasPrivilege('delete_events') && app.hasPrivilege('run_jobs') && this.online) {
-					html += '<div class="button icon right secondary" title="Quick Run..." onClick="$P().quickRun()"><i class="mdi mdi-run-fast"></i></div>';
+					html += `<div class="button icon right secondary" title="${encode_attrib_entities(config.ui.tooltips.quick_run)}" onClick="$P().quickRun()"><i class="mdi mdi-run-fast"></i></div>`;
 				}
 				
 				if (app.isAdmin() && this.online && this.server.info?.features?.terminal) {
-					html += '<div class="button icon right" title="Open Terminal..." onClick="$P().goServerTerminal()"><i class="mdi mdi-console"></i></div>';
+					html += `<div class="button icon right" title="${encode_attrib_entities(config.ui.tooltips.open_terminal)}" onClick="$P().goServerTerminal()"><i class="mdi mdi-console"></i></div>`;
 				}
 				
 				// if (!online) html += '<div class="box_title_note">As of ' + this.getShortDateTimeText(snapshot.date) + '</div>';
@@ -890,85 +881,88 @@ Page.Servers = class Servers extends Page.ServerUtils {
 				
 					// row 1
 					html += '<div>';
-						html += '<div class="info_label">Server ID</div>';
+						html += `<div class="info_label">${summary.server_id}</div>`;
 						html += '<div class="info_value monospace">' + this.getNiceCopyableID(server.id) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Server IP</div>';
+						html += `<div class="info_label">${summary.ip}</div>`;
 						html += '<div class="info_value">' + this.getNiceIP(server.info.ip || server.ip) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Server Hostname</div>';
-						html += '<div class="info_value"><i class="mdi mdi-' + (server.icon || 'router-network') + '">&nbsp;</i>' + server.hostname + '</div>';
+						html += `<div class="info_label">${summary.hostname}</div>`;
+						html += '<div class="info_value"><i class="mdi mdi-' + (server.icon || 'router-network') + '">&nbsp;</i>' + encode_entities(server.hostname) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">xySat Version</div>';
+						html += `<div class="info_label">${summary.xysat_version}</div>`;
 						html += '<div class="info_value" id="d_vs_sat_ver"><i class="mdi mdi-tag-text-outline">&nbsp;</i>v' + (server.info.satellite || '0.0.0') + '</div>';
 					html += '</div>';
 					
 					// row 2
 					html += '<div>';
-						html += '<div class="info_label" id="d_vs_stat_group_label">Groups (' + (server.autoGroup ? 'Auto' : 'Manual') + ')</div>';
+						html += `<div class="info_label" id="d_vs_stat_group_label">${server.autoGroup ? summary.groups_auto : summary.groups_manual}</div>`;
 						html += '<div class="info_value" id="d_vs_stat_groups">' + this.getNiceGroupList(server.groups) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Architecture</div>';
+						html += `<div class="info_label">${summary.architecture}</div>`;
 						html += '<div class="info_value">' + this.getNiceArch(server.info.arch) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Operating System</div>';
+						html += `<div class="info_label">${summary.operating_system}</div>`;
 						html += '<div class="info_value">' + this.getNiceOS(server.info.os) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Uptime</div>';
+						html += `<div class="info_label">${labels.uptime}</div>`;
 						html += '<div class="info_value" id="d_vs_stat_uptime">' + this.getNiceUptime(snapshot.data.uptime_sec) + '</div>';
 					html += '</div>';
 					
 					// row 3
 					html += '<div>';
-						html += '<div class="info_label">Total RAM</div>';
+						html += `<div class="info_label">${summary.total_ram}</div>`;
 						html += '<div class="info_value">' + this.getNiceMemory(server.info.memory.total || 0) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">CPU Cores</div>';
-						html += '<div class="info_value">' + server.info.cpu.physicalCores + ' physical, ' + server.info.cpu.cores + ' virtual</div>';
+						html += `<div class="info_label">${summary.cpu_cores}</div>`;
+						html += '<div class="info_value">' + substitute(summary.cpu_core_counts, {
+							physical: server.info.cpu.physicalCores ?? labels.not_available,
+							virtual: server.info.cpu.cores ?? labels.not_available
+						}) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">CPU Type</div>';
+						html += `<div class="info_label">${summary.cpu_type}</div>`;
 						html += '<div class="info_value">' + this.getNiceCPUType(server.info.cpu) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Virtualization</div>';
+						html += `<div class="info_label">${labels.virtualization}</div>`;
 						html += '<div class="info_value">' + this.getNiceVirtualization(server.info.virt) + '</div>';
 					html += '</div>';
 					
 					// row 4
 					html += '<div>';
-						html += '<div class="info_label">Alerts Today</div>';
+						html += `<div class="info_label">${labels.alerts_today}</div>`;
 						html += '<div class="info_value" id="d_vs_stat_at"></div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Jobs Today</div>';
+						html += `<div class="info_label">${labels.jobs_today}</div>`;
 						html += '<div class="info_value" id="d_vs_stat_jct"></div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Jobs Failed Today</div>';
+						html += `<div class="info_label">${labels.jobs_failed_today}</div>`;
 						html += '<div class="info_value" id="d_vs_stat_jft"></div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Job Success Rate</div>';
+						html += `<div class="info_label">${labels.job_success_rate}</div>`;
 						html += '<div class="info_value" id="d_vs_stat_jsr"></div>';
 					html += '</div>';
 					
@@ -979,7 +973,7 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		// alerts
 		html += '<div class="box" id="d_vs_alerts" style="display:none">';
 			html += '<div class="box_title">';
-				html += 'Server Alerts';
+				html += titles.server_alerts;
 				// html += '<div class="button right secondary" onClick="$P().goAlertHistory()"><i class="mdi mdi-magnify">&nbsp;</i>Alert History...</div>';
 				html += '<div class="clear"></div>';
 			html += '</div>';
@@ -991,7 +985,7 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		// jobs
 		html += '<div class="box" id="d_vs_jobs" style="">';
 			html += '<div class="box_title">';
-				html += 'Server Jobs';
+				html += titles.server_jobs;
 				// html += '<div class="button right secondary" onClick="$P().goJobHistory()"><i class="mdi mdi-magnify">&nbsp;</i>Job History...</div>';
 				html += '<div class="clear"></div>';
 			html += '</div>';
@@ -1003,9 +997,9 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		// quickmon charts
 		html += '<div class="box charts" id="d_vs_quickmon" style="display:none">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" onInput="$P().applyQuickMonitorFilter(this)"></div>';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(labels.filter)}" value="" onInput="$P().applyQuickMonitorFilter(this)"></div>`;
 				html += this.getChartSizeSelector('chart_size_quick');
-				html += 'Quick Look &mdash; Last Minute';
+				html += titles.quick_look_minute;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -1015,7 +1009,7 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		// mem details
 		html += '<div class="box" id="d_vs_mem">';
 			html += '<div class="box_title">';
-				html += 'Memory Details';
+				html += titles.server_memory_details;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				// html += this.getMemDetails(snapshot);
@@ -1025,7 +1019,7 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		// cpu details
 		html += '<div class="box" id="d_vs_cpus">';
 			html += '<div class="box_title">';
-				html += 'CPU Details';
+				html += titles.server_cpu_details;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				// html += this.getCPUDetails(snapshot);
@@ -1040,9 +1034,9 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		// monitors
 		html += '<div class="box charts" id="d_vs_monitors">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" onInput="$P().applyMonitorFilter(this)"></div>';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(labels.filter)}" value="" onInput="$P().applyMonitorFilter(this)"></div>`;
 				html += this.getChartSizeSelector();
-				html += 'Server Monitors &mdash; ' + (online ? 'Last Hour' : 'Last Known State');
+				html += online ? titles.server_monitors_last_hour : titles.server_monitors_last_known_state;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -1052,8 +1046,8 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		// containers
 		html += '<div class="box" id="d_vs_conts" style="display:none">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" data-id="t_snap_conts" onInput="$P().applyTableFilter(this)"></div>';
-				html += 'Server Containers';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(labels.filter)}" value="" data-id="t_snap_conts" onInput="$P().applyTableFilter(this)"></div>`;
+				html += titles.server_containers;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				// html += this.getContainerTable(snapshot);
@@ -1063,8 +1057,8 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		// processes
 		html += '<div class="box" id="d_vs_procs">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" data-id="t_snap_procs" onInput="$P().applyTableFilter(this)"></div>';
-				html += 'Server Processes';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(labels.filter)}" value="" data-id="t_snap_procs" onInput="$P().applyTableFilter(this)"></div>`;
+				html += titles.server_processes;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += this.getProcessTable(snapshot);
@@ -1074,8 +1068,8 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		// connections
 		html += '<div class="box" id="d_vs_conns">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" data-id="t_snap_conns" onInput="$P().applyTableFilter(this)"></div>';
-				html += 'Network Connections';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(labels.filter)}" value="" data-id="t_snap_conns" onInput="$P().applyTableFilter(this)"></div>`;
+				html += titles.server_network_connections;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += this.getConnectionTable(snapshot);
@@ -1085,8 +1079,8 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		// network interfaces
 		html += '<div class="box" id="d_vs_ifaces">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" data-id="t_snap_ifaces" onInput="$P().applyTableFilter(this)"></div>';
-				html += 'Network Interfaces';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(labels.filter)}" value="" data-id="t_snap_ifaces" onInput="$P().applyTableFilter(this)"></div>`;
+				html += titles.server_network_interfaces;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += this.getInterfaceTable(snapshot);
@@ -1096,8 +1090,8 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		// mounts
 		html += '<div class="box" id="d_vs_fs">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" data-id="t_snap_fs" onInput="$P().applyTableFilter(this)"></div>';
-				html += 'Filesystems';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(labels.filter)}" value="" data-id="t_snap_fs" onInput="$P().applyTableFilter(this)"></div>`;
+				html += titles.server_filesystems;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += this.getMountTable(snapshot);
@@ -1107,7 +1101,7 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		// upcoming jobs
 		html += '<div class="box" id="d_upcoming_jobs">';
 			html += '<div class="box_title">';
-				html += 'Upcoming Server Jobs';
+				html += titles.upcoming_server_jobs;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -1117,7 +1111,7 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		// alert day graph
 		html += '<div class="box" id="d_alert_day_graph" style="display:none">';
 			html += '<div class="box_title">';
-				html += '<span>Alert History Day Graph</span>';
+				html += `<span>${titles.alert_history_day_graph}</span>`;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -1160,9 +1154,7 @@ Page.Servers = class Servers extends Page.ServerUtils {
 	quickRun() {
 		// show dialog to run a quick job on the server
 		var self = this;
-		var title = "Quick Run";
-		var intro = `Use this to quickly run a custom job on the server.  Configure the job below.`;
-		var btn = ['run-fast', 'Run Now'];
+		var btn = ['run-fast', config.ui.buttons.run_now];
 		
 		app.clearError();
 		
@@ -1172,89 +1164,79 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		if (!app.requirePrivilege('run_jobs')) return;
 		
 		// find default category
-		if (!app.categories.length) return app.doError("No categories found.  Please add a category before using quick run.");
+		if (!app.categories.length) return app.doError('quick_run_no_categories');
 		var cat_def = find_object( app.categories, { id: 'general' } ) || app.categories[0];
 		
 		// find default event plugin
 		var event_plugins = app.plugins.filter( function(plugin) { return plugin.type == 'event'; } );
-		if (!event_plugins.length) return app.doError("No event plugins found.  Please add an event plugin before using quick run.");
+		if (!event_plugins.length) return app.doError('quick_run_no_plugins');
 		var plug_def = find_object( event_plugins, { id: 'shellplug' } ) || event_plugins[0];
 		
 		// start creating event
 		var event = deep_copy_object( app.config.new_event_template );
 		event.targets = [ this.server.id ];
 		event.algo = 'random';
-		event.title = "Quick Run";
+		event.title = config.ui.titles.quick_run;
 		event.icon = 'run-fast';
 		
 		// self-delete action
 		event.actions.push( { type: "delete", enabled: true, condition: "complete" } );
 		
 		var html = '';
-		html += `<div class="dialog_intro">${intro}</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.server_quick_run}</div>`;
 		html += '<div class="dialog_box_content scroll maximize">';
 		
 		// category
 		html += this.getFormRow({
-			label: "Category:",
+			id: 'd_svd_cat',
 			content: this.getFormMenuSingle({
 				id: 'fe_svd_cat',
-				title: "Select category for job",
 				options: this.getCategoriesForMenu(),
 				value: cat_def.id || '',
 				default_icon: 'folder-open-outline',
 				// 'data-shrinkwrap': 1
-			}),
-			caption: "Select a category for the job (category limits and actions will apply)."
+			})
 		});
 		
 		// tags
 		html += this.getFormRow({
-			label: "Tags:",
+			id: 'd_svd_tags',
 			content: this.getFormMenuMulti({
 				id: 'fe_svd_tags',
-				title: "Select tags for job",
-				placeholder: "Select tags for job...",
 				options: app.tags,
 				values: event.tags || [],
 				default_icon: 'tag-outline',
 				// 'data-shrinkwrap': 1
-			}),
-			caption: "Optionally select tags to apply to the job."
+			})
 		});
 		
 		// plugin
 		html += this.getFormRow({
-			label: "Plugin:",
+			id: 'd_svd_plugin',
 			content: this.getFormMenuSingle({
 				id: 'fe_svd_plugin',
-				title: "Select Plugin for job",
 				options: event_plugins,
 				value: plug_def.id || '',
 				default_icon: 'power-plug-outline'
 				// 'data-shrinkwrap': 1
-			}),
-			caption: "Select the desired Plugin for the job.  Plugin parameters will appear below."
+			})
 		});
 		
 		// params
 		html += this.getFormRow({
 			id: 'd_svd_user_params',
-			label: "Plugin Parameters:",
-			content: '<div id="d_svd_param_editor" class="plugin_param_editor_cont"></div>',
-			caption: "Enter values for all the Plugin-defined parameters here."
+			content: '<div id="d_svd_param_editor" class="plugin_param_editor_cont"></div>'
 		});
 		
 		// files
 		html += this.getFormRow({
-			label: 'User Files:',
-			content: this.getDialogFileUploader(),
-			caption: 'Optionally upload and attach files to the job.'
+			id: 'd_re_files',
+			content: this.getDialogFileUploader()
 		});
 		
 		html += '</div>';
 		
-		Dialog.confirm( title, html, btn, function(result) {
+		Dialog.confirm( 'quick_run', html, btn, function(result) {
 			if (!result) return;
 			app.clearError();
 			
@@ -1266,7 +1248,7 @@ Page.Servers = class Servers extends Page.ServerUtils {
 			if (!event.params) return; // invalid
 			
 			var job = deep_copy_object(event);
-			job.label = "Quick Run";
+			job.label = config.ui.titles.quick_run;
 			job.icon = 'run-fast';
 			
 			// add files if user uploaded
@@ -1277,7 +1259,7 @@ Page.Servers = class Servers extends Page.ServerUtils {
 			}
 			
 			Dialog.hide();
-			Dialog.showProgress( 1.0, "Preparing Quick Run..." );
+			Dialog.showProgress( 1.0, 'prepare_quick_run' );
 			
 			app.api.post( 'app/create_event', event, function(resp) {
 				// now run the job
@@ -1290,12 +1272,12 @@ Page.Servers = class Servers extends Page.ServerUtils {
 				}, 
 				function(err) {
 					Dialog.hideProgress();
-					app.doError("API Error: " + err.description);
+					app.doError('api_error', { err: { description: encode_entities(err.description) } });
 					app.api.post( 'app/delete_event', { id: event_id }, function(resp) {} );
 				}); // run_event error
 			},
 			function(err) {
-				app.doError("API Error: " + err.description);
+				app.doError('api_error', { err: { description: encode_entities(err.description) } });
 			} ); // create_event error
 		}); // Dialog.confirm
 		
@@ -1374,12 +1356,12 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		if (server_int < latest_int) {
 			// outdated!
 			this.div.find('#d_vs_sat_ver').html(
-				`<button class="link outdated" data-server="${server.id}" onClick="$P().go_nav_upgrade(this)" title="A new xySat version is available (${app.latestSatVersion})."><i class="mdi mdi-alert-rhombus">&nbsp;</i>v${server.info.satellite}</span>`
+				`<button class="link outdated" data-server="${server.id}" onClick="$P().go_nav_upgrade(this)" title="${encode_attrib_entities(substitute(config.ui.tooltips.xysat_update_available, { version: app.latestSatVersion }))}"><i class="mdi mdi-alert-rhombus">&nbsp;</i>v${server.info.satellite}</button>`
 			);
 		}
 		else {
-			this.div.find('#d_vs_sat_ver').attr('title', 'xySat is up to date.').css({ color: 'var(--green)', fontWeight: 'bold' }).html(
-				`<i class="mdi mdi-check-circle">&nbsp;</i>v${server.info.satellite}</span>`
+			this.div.find('#d_vs_sat_ver').attr('title', config.ui.tooltips.xysat_up_to_date).css({ color: 'var(--green)', fontWeight: 'bold' }).html(
+				`<i class="mdi mdi-check-circle">&nbsp;</i>v${server.info.satellite}`
 			);
 		}
 	}
@@ -1397,8 +1379,7 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		// show dialog for setting or removing server watch
 		var self = this;
 		var server = this.server;
-		var title = "Set Server Watch";
-		var btn = ['check-circle', "Accept"];
+		var btn = ['check-circle', config.ui.buttons.accept];
 		var cur_value = 300;
 		
 		if (app.state && app.state.watches && app.state.watches.servers && app.state.watches.servers[server.id] && (app.state.watches.servers[server.id] > app.epoch)) {
@@ -1410,30 +1391,29 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		}
 		
 		var html = '';
-		html += `<div class="dialog_intro">This allows you to set a "watch" on a server, which means that xyOps will take snapshots of it every minute until the watch duration elapses.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.set_server_watch}</div>`;
 		html += '<div class="dialog_box_content">';
 		
 		html += this.getFormRow({
-			label: 'Watch Duration:',
+			id: 'd_vsw_duration',
 			content: this.getFormRelativeTime({
 				id: 'fe_vsw_duration',
 				value: cur_value
-			}),
-			caption: 'Enter the desired duration for the watch.  Set to 0 to disable.'
+			})
 		});
 		
 		html += '</div>';
-		Dialog.confirm( title, html, btn, function(result) {
+		Dialog.confirm( 'set_server_watch', html, btn, function(result) {
 			if (!result) return;
 			app.clearError();
 			
 			var duration = parseInt( $('#fe_vsw_duration').val() );
 			
-			Dialog.showProgress( 1.0, duration ? "Setting Watch..." : "Removing Watch..." );
+			Dialog.showProgress( 1.0, duration ? 'set_watch' : 'remove_watch' );
 			app.api.post( 'app/watch_server', { id: server.id, duration }, function(resp) {
 				// update complete
 				Dialog.hideProgress();
-				app.showMessage('success', "The server watch was " + (duration ? 'set' : 'removed') + " successfully.");
+				app.showMessage('success', duration ? 'server_watch_set' : 'server_watch_removed');
 			}); // api.post
 		}); // Dialog.confirm
 		
@@ -1445,91 +1425,78 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		// show dialog for editing server details
 		var self = this;
 		var server = this.server;
-		var title = "Edit Server Details";
-		var btn = ['check-circle', "Save Changes"];
+		var btn = ['check-circle', config.ui.buttons.save_changes];
 		var original_user_data = JSON.stringify(server.userData ?? {}, null, "\t");
 		
 		var html = '<div class="dialog_box_content">';
 		
 		html += this.getFormRow({
-			label: 'Server Label:',
+			id: 'd_es_title',
 			content: this.getFormText({
 				id: 'fe_es_title',
 				spellcheck: 'false',
-				placeholder: '(Use Hostname)',
 				value: server.title || ''
-			}),
-			caption: 'Optionally enter a custom label for the server, for display purposes.  Omit to use the server hostname.'
+			})
 		});
 		
 		// status
 		html += this.getFormRow({
-			label: 'Status:',
+			id: 'd_es_enabled',
 			content: this.getFormCheckbox({
 				id: 'fe_es_enabled',
-				label: 'Server Enabled',
 				checked: server.enabled
-			}),
-			caption: 'Enable or disable the server using this checkbox.  Disabled servers will not be chosen for any jobs.'
+			})
 		});
 		
 		// icon
 		html += this.getFormRow({
-			label: 'Custom Icon:',
+			id: 'd_es_icon',
 			content: this.getFormMenuSingle({
 				id: 'fe_es_icon',
-				title: 'Select icon for server',
-				placeholder: 'Select icon for server...',
-				options: [['', '(None)']].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
+				options: [['', config.ui.menu_bits.generic_none]].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
 				value: server.icon || '',
 				// 'data-shrinkwrap': 1
-			}),
-			caption: 'Optionally choose an icon for the server.'
+			})
 		});
 		
 		// groups
 		html += this.getFormRow({
-			label: 'Server Groups:',
+			id: 'd_es_groups',
 			content: this.getFormMenuMulti({
 				id: 'fe_es_groups',
-				title: 'Select groups for the server',
-				placeholder: '(Automatic)',
 				options: app.groups,
 				values: server.autoGroup ? [] : server.groups,
 				default_icon: 'server-network',
 				'data-hold': 1
 				// 'data-shrinkwrap': 1
-			}),
-			caption: 'Override the server group(s) the server should belong to.  By default these are automatically assigned using the server hostname.'
+			})
 		});
 		
 		// max jobs
 		html += this.getFormRow({
-			label: 'Max Jobs:',
+			id: 'd_es_jobs',
 			content: this.getFormText({
 				id: 'fe_es_jobs',
 				type: 'number',
 				min: '0',
 				step: '1',
 				value: server.maxJobs || '0'
-			}),
-			caption: 'Optionally set a maximum number of concurrent jobs allowed to run on the server.  Set to `0` for unlimited.'
+			})
 		});
 		
 		// user data
 		html += this.getFormRow({
-			label: 'User Data:',
+			id: 'd_es_user_data',
 			content: this.getFormTextarea({
 				id: 'fe_es_user_data',
 				rows: 1,
 				value: original_user_data,
 				style: 'display:none'
-			}) + '<div class="button small secondary" onClick="$P().editUserData()"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>Edit JSON...</div>',
-			caption: 'Optionally provide custom user data for the server.  This is sent to all server jobs, and can be used for event targeting.'
+			}) + `<div class="button small secondary" onClick="$P().editUserData()"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>${config.ui.buttons.edit_json}</div>`
 		});
 		
 		html += '</div>';
-		Dialog.confirm( title, html, btn, function(result) {
+		Dialog.confirm( 'edit_server_details', html, btn, function(result) {
 			if (!result) return;
 			app.clearError();
 			
@@ -1546,22 +1513,22 @@ Page.Servers = class Servers extends Page.ServerUtils {
 			var user_data_text = $('#fe_es_user_data').val();
 			if (user_data_text !== original_user_data) {
 				try { updates.userData = JSON.parse(user_data_text); }
-				catch (err) { return app.doError("Server user data must be valid JSON."); }
+				catch (err) { return app.doError('server_user_data_invalid'); }
 				if (!updates.userData || (typeof(updates.userData) != 'object') || Array.isArray(updates.userData)) {
-					return app.doError("Server user data must be a JSON object.");
+					return app.doError('server_user_data_not_object');
 				}
 			}
 			
 			// set autoGroup based on group menu selection
 			updates.autoGroup = !updates.groups.length;
 			
-			Dialog.showProgress( 1.0, "Updating Server..." );
+			Dialog.showProgress( 1.0, 'update_server' );
 			app.api.post( 'app/update_server', updates, function(resp) {
 				// update complete
 				Dialog.hideProgress();
 				if (!self.active) return; // sanity
 				
-				app.showMessage('success', "The server was updated successfully.");
+				app.showMessage('success', 'server_updated');
 				
 				// update local copy
 				if (updates.autoGroup) delete updates.groups; // preserve groups in local copy
@@ -1570,7 +1537,6 @@ Page.Servers = class Servers extends Page.ServerUtils {
 				self.updateHeaderNav();
 				// self.div.find('#d_vs_stat_label').html( server.title || 'n/a' );
 				// self.div.find('#d_vs_stat_groups').html( self.getNiceGroupList(server.groups) );
-				// self.div.find('#d_vs_stat_group_label').html( 'Groups (' + (server.autoGroup ? 'Auto' : 'Manual') + ')' );
 			} ); // api.post
 		}); // Dialog.confirm
 		
@@ -1582,7 +1548,7 @@ Page.Servers = class Servers extends Page.ServerUtils {
 	editUserData() {
 		// popup json editor for server userData
 		this.editCodeAuto({
-			title: "Edit User Data JSON", 
+			title: config.ui.titles.edit_server_user_data, 
 			code: $('#fe_es_user_data').val(), 
 			format: 'json',
 			callback: function(new_value) {
@@ -1593,8 +1559,8 @@ Page.Servers = class Servers extends Page.ServerUtils {
 	
 	goServerTerminal() {
 		// open server terminal
-		if (!this.online) return app.doError("Cannot open terminal: server is not online.");
-		if (!this.server?.info?.features?.terminal) return app.doError("This server does not support live terminal access.");
+		if (!this.online) return app.doError('terminal_server_offline');
+		if (!this.server?.info?.features?.terminal) return app.doError('terminal_live_access_unsupported');
 		
 		window.open( app.base_api_url + '/app/term?server=' + this.server.id );
 	}
@@ -1602,15 +1568,12 @@ Page.Servers = class Servers extends Page.ServerUtils {
 	popupServerHistory() {
 		// show quick menu for server history jump
 		var self = this;
-		var items = [
-			{ id: 'goAlertHistory', title: "Alert History", icon: 'restore-alert' },
-			{ id: 'goJobHistory', title: "Job History", icon: 'cloud-search-outline' }
-		];
-		if (app.isAdmin()) items.unshift({ id: 'goServerHistory', title: "Server History", icon: 'history' });
+		var items = config.ui.menus.popup_server_history;
+		if (!app.isAdmin()) items = items.filter( function(item) { return item.id !== 'goServerHistory'; } );
 		
 		SingleSelect.popupQuickMenu({
 			elem: '#btn_server_popup_history',
-			title: "Jump To...",
+			title: config.ui.menu_bits.jump_to,
 			items: items,
 			value: '',
 			nocheck: true,
@@ -1641,44 +1604,41 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		// show delete server dialog
 		var self = this;
 		var server = this.server;
-		var title = "Delete Server";
-		var btn = ['trash-can', "Confirm Delete"];
+		var btn = ['trash-can', config.ui.buttons.confirm_delete];
 		var nice_server = this.getNiceServer(this.server, false);
 		var html = '';
 		
 		if (this.online) {
 			// server is online
-			html += `<div class="dialog_intro">Are you sure you want to permanently delete the server <b>${nice_server}</b>?  Note that this will <b>shut down</b> and <b>uninstall</b> xyOps Satellite from the server.</div>`;
+			html += `<div class="dialog_intro">${substitute(config.ui.messages.delete_online_server_confirm, { server: nice_server })}</div>`;
 			html += '<div class="dialog_box_content">';
 			
 			html += this.getFormRow({
-				label: 'Options:',
+				id: 'd_ds_history',
 				content: this.getFormCheckbox({
 					id: 'fe_ds_history',
-					label: 'Delete Server History',
 					checked: false
-				}),
-				caption: 'Check this box to also delete the server\'s history, including all monitoring data and snapshots.'
+				})
 			});
 			
 			html += '</div>';
 		}
 		else {
 			// server is offline
-			html += `Are you sure you want to permanently delete the server <b>${nice_server}</b>, including its history and monitoring data?  This operation cannot be undone.`;
+			html += substitute(config.ui.messages.delete_offline_server_confirm, { server: nice_server });
 		}
 		
-		Dialog.confirmDanger( title, html, btn, function(result) {
+		Dialog.confirmDanger( 'delete_server', html, btn, function(result) {
 			if (!result) return;
 			app.clearError();
 			
 			var del_hist = self.online ? $('#fe_ds_history').is(':checked') : true;
 			
-			Dialog.showProgress( 1.0, "Deleting Server..." );
+			Dialog.showProgress( 1.0, 'delete_server' );
 			app.api.post( 'app/delete_server', { id: server.id, history: del_hist }, function(resp) {
 				// delete started in background
 				Dialog.hideProgress();
-				app.showMessage('success', "The server is being deleted in the background.");
+				app.showMessage('success', 'server_delete_started');
 				if (del_hist) Nav.go('Servers');
 			}); // api.post
 		}); // Dialog.confirm
@@ -1687,13 +1647,13 @@ Page.Servers = class Servers extends Page.ServerUtils {
 	createSnapshot() {
 		// take snapshot of current server
 		app.clearError();
-		Dialog.showProgress( 1.0, "Creating snapshot..." );
+		Dialog.showProgress( 1.0, 'create_snapshot' );
 		
 		app.api.post( 'app/create_snapshot', { server: this.server.id }, function(resp) {
 			Dialog.hideProgress();
 			app.cacheBust = hires_time_now();
 			var loc = 'Snapshots?sub=view&id=' + resp.id;
-			app.showMessage('success', "Your snapshot was created successfully.  Click here to view it, or find it on the Snapshots page.", 8, loc);
+			app.showMessage('success', 'snapshot_created', 8, loc);
 		} ); // api.post
 	}
 	
@@ -1734,14 +1694,12 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		};
 		
 		var grid_args = {
+			id: 't_vs_active_jobs',
 			resp: resp,
-			cols: ['Job ID', 'Event', 'Category', 'Server', 'State', 'Elapsed', 'Progress', 'Remaining', 'Actions'],
-			data_type: 'job',
 			offset: this.activeOffset,
 			limit: config.alt_items_per_page,
 			class: 'data_grid dash_active_grid',
-			pagination_link: '$P().jobActiveNav',
-			empty_msg: 'No active jobs on this server.'
+			pagination_link: '$P().jobActiveNav'
 		};
 		
 		html += this.getPaginatedGrid( grid_args, function(job, idx) {
@@ -1757,7 +1715,7 @@ Page.Servers = class Servers extends Page.ServerUtils {
 				'<div id="d_vs_jt_progress_' + job.id + '">' + self.getNiceJobProgressBar(job) + '</div>',
 				'<div id="d_vs_jt_remaining_' + job.id + '">' + self.getNiceJobRemainingTime(job, true, true) + '</div>',
 				
-				'<button class="link danger" onClick="$P().doAbortJob(\'' + job.id + '\')"><b>Abort Job</b></button>'
+				'<button class="link danger" onClick="$P().doAbortJob(\'' + job.id + '\')"><b>' + config.ui.links.abort_job + '</b></button>'
 			];
 			
 			if (job.suspended) tds.className = 'suspended';
@@ -2123,7 +2081,7 @@ Page.Servers = class Servers extends Page.ServerUtils {
 			var item = { x: x, y: y || 0 };
 			
 			// check for flag (label)
-			if (flagged_monitors[def.id]) item.label = { "text": "Alert", "color": "red", "tooltip": true };
+			if (flagged_monitors[def.id]) item.label = { "text": config.ui.labels.alert, "color": "red", "tooltip": true };
 			
 			chart.addLayerSample(0, item, 60);
 		}); // foreach monitor
@@ -2143,7 +2101,7 @@ Page.Servers = class Servers extends Page.ServerUtils {
 		this.div.find('#d_vs_stat_jft').html( commify(stats.job_error || 0) );
 		
 		// job success rate
-		this.div.find('#d_vs_stat_jsr').html( stats.job_complete ? pct( stats.job_success || 0, stats.job_complete || 1 ) : 'n/a' );
+		this.div.find('#d_vs_stat_jsr').html( stats.job_complete ? pct( stats.job_success || 0, stats.job_complete || 1 ) : config.ui.labels.not_available );
 		
 		// alerts today
 		this.div.find('#d_vs_stat_at').html( commify(stats.alert_new || 0) );
@@ -2249,7 +2207,7 @@ Page.Servers = class Servers extends Page.ServerUtils {
 			// neither happened, but groups may have changed
 			server = this.server = app.servers[server.id];
 			this.div.find('#d_vs_stat_groups').html( this.getNiceGroupList(server.groups) );
-			this.div.find('#d_vs_stat_group_label').html( 'Groups (' + (server.autoGroup ? 'Auto' : 'Manual') + ')' );
+			this.div.find('#d_vs_stat_group_label').html( server.autoGroup ? config.ui.labels.server_summary.groups_auto : config.ui.labels.server_summary.groups_manual );
 		}
 	}
 	

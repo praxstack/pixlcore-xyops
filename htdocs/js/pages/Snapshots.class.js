@@ -42,8 +42,8 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		if (!args.offset) args.offset = 0;
 		if (!args.limit) args.limit = config.items_per_page;
 		
-		app.setWindowTitle('Snapshot History');
-		app.setHeaderTitle( '<i class="mdi mdi-monitor-multiple">&nbsp;</i>Snapshot History' ); // or: cloud-snapshot-outline
+		app.setWindowTitle('snapshot_history');
+		app.setHeaderTitle('snapshot_history');
 		
 		var html = '';
 		html += '<div class="box" style="border:none;">';
@@ -55,12 +55,10 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 				// source
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-palette-swatch-outline">&nbsp;</i>Snapshot Source:',
+						id: 'd_ss_source',
 						content: this.getFormMenuSingle({
 							id: 'fe_ss_source',
-							title: 'Select Source',
-							placeholder: 'All Sources',
-							options: [['', 'Any Source']].concat( config.ui.snapshot_source_menu ),
+							options: [['', config.ui.menu_bits.any_snapshot_source]].concat( config.ui.menus.snapshot_source_menu ),
 							value: args.source || '',
 							default_icon: 'palette-swatch-outline',
 							'data-shrinkwrap': 1
@@ -71,12 +69,10 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 				// server
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-router-network">&nbsp;</i>Server:',
+						id: 'd_ss_server',
 						content: this.getFormMenuSingle({
 							id: 'fe_ss_server',
-							title: 'Select Server',
-							placeholder: 'All Servers',
-							options: [['', 'Any Server']].concat( sort_by(Object.values(app.servers), 'hostname').map( function(server) {
+							options: [['', config.ui.menu_bits.any_server]].concat( sort_by(Object.values(app.servers), 'hostname').map( function(server) {
 								return merge_objects( { title: server.hostname }, server );
 							} ) ),
 							value: args.server || '',
@@ -89,12 +85,10 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 				// group
 				html += '<div class="form_cell">';
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-server-network">&nbsp;</i>Group:',
+						id: 'd_ss_group',
 						content: this.getFormMenuSingle({
 							id: 'fe_ss_group',
-							title: 'Select Group',
-							placeholder: 'All Groups',
-							options: [['', 'Any Group']].concat( app.groups ),
+							options: [['', config.ui.menu_bits.any_group]].concat( app.groups ),
 							value: args.group || '',
 							default_icon: 'server-network',
 							'data-shrinkwrap': 1
@@ -104,12 +98,11 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 				
 				// date
 				html += '<div class="form_cell">';
-					var date_items = config.ui.date_range_menu_items;
+					var date_items = config.ui.menus.date_range_menu_items;
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-calendar-multiple">&nbsp;</i>Date Range:',
+						id: 'd_ss_date',
 						content: this.getFormMenuSingle({
 							id: 'fe_ss_date',
-							title: 'Date Range',
 							options: date_items.map( function(item) { 
 								return item[0] ? { id: item[0], title: item[1], icon: 'calendar-range' } : item; 
 							} ),
@@ -121,16 +114,10 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 				
 				// sort
 				html += '<div class="form_cell">';
-					var sort_items = [
-						{ id: 'date_desc', title: 'Newest', icon: 'sort-descending' },
-						{ id: 'date_asc', title: 'Oldest', icon: 'sort-ascending' }
-					];
 					html += this.getFormRow({
-						label: '<i class="icon mdi mdi-sort">&nbsp;</i>Sort Results:',
+						id: 'd_ss_sort',
 						content: this.getFormMenuSingle({
 							id: 'fe_ss_sort',
-							title: 'Sort Results',
-							options: sort_items,
 							value: args.sort,
 							'data-shrinkwrap': 1
 						})
@@ -141,7 +128,7 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons" style="padding:0">';
-			html += '<div class="button primary" onClick="$P().navSearch()"><i class="mdi mdi-magnify">&nbsp;</i>Search</div>';
+			html += `<div class="button primary" onClick="$P().navSearch()"><i class="mdi mdi-magnify">&nbsp;</i>${config.ui.buttons.search}</div>`;
 			// html += '<div class="clear"></div>';
 		html += '</div>'; // box_buttons
 		
@@ -259,9 +246,9 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		if (resp.rows) this.snapshots = resp.rows;
 		
 		var grid_args = {
+			id: 't_snapshot_history',
 			resp: resp,
-			cols: ["Snapshot ID", "Source", "Target", "Uptime", "Load Avg", "Mem Avail", "Date/Time"],
-			data_type: 'snapshot',
+			class: 'data_grid snapshot_grid',
 			offset: this.args.offset || 0,
 			limit: this.args.limit,
 			pagination_link: '$P().searchPaginate',
@@ -271,14 +258,15 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		html += '<div class="box">';
 		
 		html += '<div class="box_title" style="' + (this.snapshots.length ? 'padding-bottom:10px' : '') + '">';
-			html += this.getSearchArgs() ? 'Search Results' : 'All Snapshots';
+			html += this.getSearchArgs() ? config.ui.titles.search_results : config.ui.titles.all_snapshots;
 			html += '<div class="clear"></div>';
 		html += '</div>';
 		
 		html += '<div class="box_content table">';
 		
 		html += this.getPaginatedGrid( grid_args, function(item, idx) {
-			var nice_target = '', nice_uptime = 'n/a', nice_avg = 'n/a', nice_mem = 'n/a';
+			var na = config.ui.labels.not_available;
+			var nice_target = '', nice_uptime = na, nice_avg = na, nice_mem = na;
 			
 			if (item.type == 'group') {
 				nice_target = self.getNiceGroup( item.groups[0], true );
@@ -306,8 +294,8 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		
 		if (this.snapshots.length && (app.hasPrivilege('admin') || !app.isUserLimited())) {
 			html += '<div style="margin-top: 30px;">';
-			if (app.hasPrivilege('admin')) html += '<div class="button right danger" style="margin-left:15px;" onClick="$P().do_bulk_delete()"><i class="mdi mdi-trash-can-outline">&nbsp;</i>Delete All...</div>';
-			if (!app.isUserLimited()) html += '<div class="button right secondary" onClick="$P().do_bulk_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i>Export All...</div>';
+			if (app.hasPrivilege('admin')) html += `<div class="button right danger" style="margin-left:15px;" onClick="$P().do_bulk_delete()"><i class="mdi mdi-trash-can-outline">&nbsp;</i>${config.ui.buttons.delete_all}</div>`;
+			if (!app.isUserLimited()) html += `<div class="button right secondary" onClick="$P().do_bulk_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i>${config.ui.buttons.export_all}</div>`;
 			html += '<div class="clear"></div>';
 			html += '</div>';
 		}
@@ -323,7 +311,6 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		var args = this.args;
 		var query = this.getSearchQuery(args);
 		var sopts = { index: 'snapshots', query };
-		var title = 'Bulk Export Snapshots';
 		
 		switch (args.sort) {
 			case 'date_asc':
@@ -337,7 +324,7 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 			break;
 		} // sort
 		
-		this.show_bulk_search_export_dialog(title, sopts);
+		this.show_bulk_search_export_dialog('bulk_export_snapshots', sopts);
 	}
 	
 	do_bulk_delete() {
@@ -346,14 +333,15 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		var args = this.args;
 		var query = this.getSearchQuery(args);
 		
-		Dialog.confirmDanger( 'Delete All Snapshots', "Are you sure you want to <b>permanently delete</b> all " + commify(total) + " search results?", ['trash-can', 'Delete All'], function(result) {
+		var message = substitute(config.ui.messages.bulk_delete_confirm, { count: commify(total) });
+		Dialog.confirmDanger( 'delete_all_snapshots', message, ['trash-can', config.ui.buttons.delete_all_confirm], function(result) {
 			if (!result) return;
 			app.clearError();
-			Dialog.showProgress( 1.0, "Starting Bulk Delete..." );
+			Dialog.showProgress( 1.0, 'start_bulk_delete' );
 			
 			app.api.post( 'app/bulk_search_delete', { index: 'snapshots', query: query || '*' }, function(resp) {
 				Dialog.hideProgress();
-				app.showMessage('success', "Your bulk delete job was started in the background.  You can monitor its progress on the Dashboard.", 8, '#Dashboard');
+				app.showMessage('success', 'bulk_delete_started', 8, '#Dashboard');
 			} ); // api.post
 		} ); // confirm
 	}
@@ -397,23 +385,26 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		if (!this.active) return;
 		
 		var snapshot = this.snapshot = resp.rows[0];
-		if (!snapshot) return this.doFullPageError("Snapshot ID not found: " + this.args.id);
+		if (!snapshot) return this.doFullPageError(substitute(config.ui.errors.snapshot_not_found, { id: encode_entities(String(this.args.id)) }));
 		
 		if (snapshot.type == 'group') return this.receive_group_snapshot(resp);
 		
+		var titles = config.ui.titles;
+		var labels = config.ui.labels;
+		var summary = labels.server_summary;
+		
 		app.setHeaderNav([
-			{ icon: 'monitor-multiple', loc: '#Snapshots?sub=list', title: 'Snapshots' },
-			{ icon: 'monitor-screenshot', title: "Snapshot Details" }
+			'snapshot_list',
+			'snapshot_details'
 		]);
 		
-		// app.setHeaderTitle( icon + 'Snapshot Details' );
-		app.setWindowTitle( "Viewing Snapshot #" + (this.snapshot.id) + "" );
+		app.setWindowTitle( substitute(titles.viewing_snapshot, { id: snapshot.id }) );
 		
 		html += '<div class="box">';
 			html += '<div class="box_title">';
-				html += 'Snapshot Summary';
+				html += titles.snapshot_summary;
 				if (app.hasPrivilege('delete_snapshots')) {
-					html += '<div class="button right danger phone_collapse" onClick="$P().showDeleteSnapshotDialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>Delete...</span></div>';
+					html += `<div class="button right danger phone_collapse" onClick="$P().showDeleteSnapshotDialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>${config.ui.buttons.delete}</span></div>`;
 				}
 				html += '<div class="clear"></div>';
 			html += '</div>'; // title
@@ -423,64 +414,67 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 				
 					// row 1
 					html += '<div>';
-						html += '<div class="info_label">Snapshot ID</div>';
+						html += `<div class="info_label">${labels.snapshot_summary.id}</div>`;
 						html += '<div class="info_value monospace">' + this.getNiceCopyableID(snapshot.id) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Server</div>';
+						html += `<div class="info_label">${labels.server}</div>`;
 						html += '<div class="info_value">' + this.getNiceServer(snapshot.server, true) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Source</div>';
+						html += `<div class="info_label">${labels.snapshot_summary.source}</div>`;
 						html += '<div class="info_value">' + this.getNiceSnapshotSource(snapshot) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Date/Time</div>';
+						html += `<div class="info_label">${labels.date_time}</div>`;
 						html += '<div class="info_value">' + this.getRelativeDateTime(snapshot.date) + '</div>';
 					html += '</div>';
 					
 					// row 2
 					html += '<div>';
-						html += '<div class="info_label">Groups</div>';
+						html += `<div class="info_label">${labels.groups}</div>`;
 						html += '<div class="info_value">' + this.getNiceGroupList(snapshot.groups) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">IP Address</div>';
+						html += `<div class="info_label">${labels.snapshot_summary.ip_address}</div>`;
 						html += '<div class="info_value">' + this.getNiceIP(snapshot.ip) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Architecture</div>';
+						html += `<div class="info_label">${summary.architecture}</div>`;
 						html += '<div class="info_value">' + this.getNiceArch(snapshot.data.arch) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Operating System</div>';
+						html += `<div class="info_label">${summary.operating_system}</div>`;
 						html += '<div class="info_value">' + this.getNiceOS(snapshot.data.os) + '</div>';
 					html += '</div>';
 					
 					// row 3
 					html += '<div>';
-						html += '<div class="info_label">Total RAM</div>';
+						html += `<div class="info_label">${summary.total_ram}</div>`;
 						html += '<div class="info_value">' + this.getNiceMemory(snapshot.data.memory.total || 0) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">CPU Cores</div>';
-						html += '<div class="info_value">' + snapshot.data.cpu.physicalCores + ' physical, ' + snapshot.data.cpu.cores + ' virtual</div>';
+						html += `<div class="info_label">${summary.cpu_cores}</div>`;
+						html += '<div class="info_value">' + substitute(summary.cpu_core_counts, {
+							physical: snapshot.data.cpu.physicalCores ?? labels.not_available,
+							virtual: snapshot.data.cpu.cores ?? labels.not_available
+						}) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">CPU Type</div>';
+						html += `<div class="info_label">${summary.cpu_type}</div>`;
 						html += '<div class="info_value">' + this.getNiceCPUType(snapshot.data.cpu) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Server Uptime</div>';
+						html += `<div class="info_label">${summary.uptime}</div>`;
 						html += '<div class="info_value">' + this.getNiceUptime(snapshot.data.uptime_sec) + '</div>';
 					html += '</div>';
 					
@@ -491,7 +485,7 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		// alerts
 		html += '<div class="box" id="d_vs_alerts" style="display:none">';
 			html += '<div class="box_title">';
-				html += 'Snapshot Alerts';
+				html += titles.snapshot_alerts;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -501,7 +495,7 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		// jobs
 		html += '<div class="box" id="d_vs_jobs" style="display:none">';
 			html += '<div class="box_title">';
-				html += 'Snapshot Jobs';
+				html += titles.snapshot_jobs;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -511,9 +505,9 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		// quickmon charts
 		html += '<div class="box charts" id="d_vs_quickmon" style="display:none">';
 			html += '<div class="box_title">';
-			html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" onInput="$P().applyQuickMonitorFilter(this)"></div>';
-			html += this.getChartSizeSelector('chart_size_quick');
-				html += 'Quick Look &mdash; Snapshot Minute';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(labels.filter)}" value="" onInput="$P().applyQuickMonitorFilter(this)"></div>`;
+				html += this.getChartSizeSelector('chart_size_quick');
+				html += titles.quick_look_snapshot_minute;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -523,7 +517,7 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		// mem details
 		html += '<div class="box" id="d_vs_mem">';
 			html += '<div class="box_title">';
-				html += 'Memory Details';
+				html += titles.server_memory_details;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += this.getMemDetails(snapshot);
@@ -533,7 +527,7 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		// cpu details
 		html += '<div class="box" id="d_vs_cpus">';
 			html += '<div class="box_title">';
-				html += 'CPU Details';
+				html += titles.server_cpu_details;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += this.getCPUDetails(snapshot);
@@ -548,9 +542,9 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		// monitors
 		html += '<div class="box charts" id="d_vs_monitors">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" onInput="$P().applyMonitorFilter(this)"></div>';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(labels.filter)}" value="" onInput="$P().applyMonitorFilter(this)"></div>`;
 				html += this.getChartSizeSelector();
-				html += 'Server Monitors &mdash; Snapshot Hour';
+				html += titles.server_monitors_snapshot_hour;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -561,8 +555,8 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		if (snapshot.data && snapshot.data.docker) {
 			html += '<div class="box" id="d_vs_conts">';
 				html += '<div class="box_title">';
-					html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" data-id="t_snap_conts" onInput="$P().applyTableFilter(this)"></div>';
-					html += 'Containers';
+					html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(labels.filter)}" value="" data-id="t_snap_conts" onInput="$P().applyTableFilter(this)"></div>`;
+					html += titles.snapshot_containers;
 				html += '</div>';
 				html += '<div class="box_content table">';
 					html += this.getContainerTable(snapshot);
@@ -573,8 +567,8 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		// processes
 		html += '<div class="box" id="d_vs_procs">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" data-id="t_snap_procs" onInput="$P().applyTableFilter(this)"></div>';
-				html += 'Processes';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(labels.filter)}" value="" data-id="t_snap_procs" onInput="$P().applyTableFilter(this)"></div>`;
+				html += titles.snapshot_processes;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += this.getProcessTable(snapshot);
@@ -584,8 +578,8 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		// connections
 		html += '<div class="box" id="d_vs_conns">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" data-id="t_snap_conns" onInput="$P().applyTableFilter(this)"></div>';
-				html += 'Network Connections';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(labels.filter)}" value="" data-id="t_snap_conns" onInput="$P().applyTableFilter(this)"></div>`;
+				html += titles.server_network_connections;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += this.getConnectionTable(snapshot);
@@ -595,8 +589,8 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		// network interfaces
 		html += '<div class="box" id="d_vs_ifaces">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" data-id="t_snap_ifaces" onInput="$P().applyTableFilter(this)"></div>';
-				html += 'Network Interfaces';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(labels.filter)}" value="" data-id="t_snap_ifaces" onInput="$P().applyTableFilter(this)"></div>`;
+				html += titles.server_network_interfaces;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += this.getInterfaceTable(snapshot);
@@ -606,8 +600,8 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		// mounts
 		html += '<div class="box" id="d_vs_fs">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" data-id="t_snap_fs" onInput="$P().applyTableFilter(this)"></div>';
-				html += 'Filesystems';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(labels.filter)}" value="" data-id="t_snap_fs" onInput="$P().applyTableFilter(this)"></div>`;
+				html += titles.server_filesystems;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += this.getMountTable(snapshot);
@@ -781,7 +775,7 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 					self.charts[key].destroy();
 				}
 				self.charts = {};
-				self.div.find('#d_vs_monitors > div.box_content').html( '<div class="inline_page_message">No data found in the selected range.</div>' );
+				self.div.find('#d_vs_monitors > div.box_content').html( `<div class="inline_page_message">${config.ui.messages.no_data_in_range}</div>` );
 				return;
 			}
 			
@@ -800,7 +794,7 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 				for (var idx = 0, len = rows.length; idx < len; idx++) {
 					var row = rows[idx];
 					if (!row.label && (row.x == epoch_minute)) {
-						row.label = { "text": "Snap", "color": "gray", "tooltip": false };
+						row.label = { "text": config.ui.labels.snapshot_chart_marker, "color": "gray", "tooltip": false };
 						idx = len;
 					}
 				}
@@ -826,7 +820,7 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		if (!this.active) return;
 		
 		var snapshot = this.snapshot = resp.rows[0];
-		if (!snapshot) return this.doFullPageError("Snapshot ID not found: " + this.args.id);
+		if (!snapshot) return this.doFullPageError(substitute(config.ui.errors.snapshot_not_found, { id: encode_entities(String(this.args.id)) }));
 		
 		// format data for group view
 		var group = this.group = snapshot.group_def;
@@ -855,24 +849,26 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		// give hint for behavior in components (like the server table)
 		this.groupMode = 'snapshot';
 		
+		var titles = config.ui.titles;
+		var labels = config.ui.labels;
+		
 		app.setHeaderNav([
-			{ icon: 'monitor-multiple', loc: '#Snapshots?sub=list', title: 'Snapshots' },
-			{ icon: 'monitor-screenshot', title: "Group Snapshot Details" }
+			'snapshot_list',
+			'group_snapshot_details'
 		]);
 		
-		// app.setHeaderTitle( icon + 'Snapshot Details' );
-		app.setWindowTitle( "Group Snapshot #" + (this.snapshot.id) + "" );
+		app.setWindowTitle( substitute(titles.viewing_group_snapshot, { id: snapshot.id }) );
 		
 		var nice_match = '';
-		if (group.hostname_match == '(?!)') nice_match = '(None)';
+		if (group.hostname_match == '(?!)') nice_match = labels.no_hostname_match;
 		else nice_match = '<span class="regexp">/' + group.hostname_match + '/</span>';
 		
 		html += '<div class="box">';
 			html += '<div class="box_title">';
-				html += 'Group Snapshot Summary';
+				html += titles.group_snapshot_summary;
 				
 				if (app.hasPrivilege('delete_snapshots')) {
-					html += '<div class="button right danger" onClick="$P().showDeleteSnapshotDialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i>Delete...</div>';
+					html += `<div class="button right danger" onClick="$P().showDeleteSnapshotDialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i>${config.ui.buttons.delete}</div>`;
 				}
 				// html += '<div class="button secondary right" onClick="$P().do_edit_from_view()"><i class="mdi mdi-file-edit-outline">&nbsp;</i>Edit Event...</div>';
 				// html += '<div class="button right" onClick="$P().do_run_from_view()"><i class="mdi mdi-run-fast">&nbsp;</i>Run Now</div>';
@@ -884,64 +880,64 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 				
 					// row 1
 					html += '<div>';
-						html += '<div class="info_label">Snapshot ID</div>';
+						html += `<div class="info_label">${labels.snapshot_summary.id}</div>`;
 						html += '<div class="info_value">' + this.getNiceCopyableID(snapshot.id) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Group</div>';
+						html += `<div class="info_label">${labels.snapshot_summary.group}</div>`;
 						html += '<div class="info_value">' + this.getNiceGroup(this.group) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Source</div>';
+						html += `<div class="info_label">${labels.snapshot_summary.source}</div>`;
 						html += '<div class="info_value">' + this.getNiceSnapshotSource(snapshot) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Date/Time</div>';
+						html += `<div class="info_label">${labels.date_time}</div>`;
 						html += '<div class="info_value">' + this.getRelativeDateTime(snapshot.date) + '</div>';
 					html += '</div>';
 					
 					// row 2
 					html += '<div>';
-						html += '<div class="info_label">Hostname Match</div>';
+						html += `<div class="info_label">${labels.hostname_match}</div>`;
 						html += '<div class="info_value regexp">' + nice_match + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Servers</div>';
+						html += `<div class="info_label">${labels.servers}</div>`;
 						html += '<div class="info_value" id="d_vg_stat_servers">' + commify(this.servers.length) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Alert Actions</div>';
+						html += `<div class="info_label">${labels.alert_actions}</div>`;
 						html += '<div class="info_value">' + commify(group.alert_actions.length) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Author</div>';
+						html += `<div class="info_label">${labels.author}</div>`;
 						html += '<div class="info_value">' + this.getNiceUser(group.username) + '</div>';
 					html += '</div>';
 					
 					// row 3
 					html += '<div>';
-						html += '<div class="info_label">Architectures</div>';
+						html += `<div class="info_label">${labels.architectures}</div>`;
 						html += '<div class="info_value" id="d_vg_stat_arches">' + this.getNiceArches(this.servers) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Operating Systems</div>';
+						html += `<div class="info_label">${labels.operating_systems}</div>`;
 						html += '<div class="info_value" id="d_vg_stat_oses">' + this.getNiceOSes(this.servers) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">CPU Types</div>';
+						html += `<div class="info_label">${labels.cpu_types}</div>`;
 						html += '<div class="info_value" id="d_vg_stat_cputypes">' + this.getNiceCPUTypes(this.servers) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Virtualization</div>';
+						html += `<div class="info_label">${labels.virtualization}</div>`;
 						html += '<div class="info_value" id="d_vg_stat_virts">' + this.getNiceVirts(this.servers) + '</div>';
 					html += '</div>';
 					
@@ -955,7 +951,7 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		// alerts
 		html += '<div class="box" id="d_vs_alerts" style="display:none">';
 			html += '<div class="box_title">';
-				html += 'Snapshot Alerts <span class="s_grp_filtered"></span>';
+				html += `${titles.snapshot_alerts} <span class="s_grp_filtered"></span>`;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -965,7 +961,7 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		// jobs
 		html += '<div class="box" id="d_vs_jobs" style="display:none">';
 			html += '<div class="box_title">';
-				html += 'Snapshot Jobs <span class="s_grp_filtered"></span>';
+				html += `${titles.snapshot_jobs} <span class="s_grp_filtered"></span>`;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -975,9 +971,9 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		// quickmon charts
 		html += '<div class="box charts" id="d_vg_quickmon" style="display:none">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" onInput="$P().applyQuickMonitorFilter(this)"></div>';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(labels.filter)}" value="" onInput="$P().applyQuickMonitorFilter(this)"></div>`;
 				html += this.getChartSizeSelector('chart_size_quick');
-				html += 'Quick Look &mdash; Snapshot Minute <span class="s_grp_filtered"></span>';
+				html += `${titles.quick_look_snapshot_minute} <span class="s_grp_filtered"></span>`;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -988,7 +984,7 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		html += '<div class="box" id="d_vg_mem">';
 			html += '<div class="box_title">';
 				html += this.getCPUMemMergeSelector('mem');
-				html += 'Group Memory Details <span class="s_grp_filtered"></span>';
+				html += `${titles.group_memory_details} <span class="s_grp_filtered"></span>`;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += this.getGroupMemDetails();
@@ -999,7 +995,7 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		html += '<div class="box" id="d_vg_cpus">';
 			html += '<div class="box_title">';
 				html += this.getCPUMemMergeSelector('cpu');
-				html += 'Group CPU Details <span class="s_grp_filtered"></span>';
+				html += `${titles.group_cpu_details} <span class="s_grp_filtered"></span>`;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += this.getGroupCPUDetails();
@@ -1009,9 +1005,9 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		// monitors
 		html += '<div class="box charts" id="d_vg_monitors">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" onInput="$P().applyMonitorFilter(this)"></div>';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(labels.filter)}" value="" onInput="$P().applyMonitorFilter(this)"></div>`;
 				html += this.getChartSizeSelector();
-				html += 'Group Monitors &mdash; Snapshot Hour <span class="s_grp_filtered"></span>';
+				html += `${titles.group_monitors_snapshot_hour} <span class="s_grp_filtered"></span>`;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -1021,8 +1017,8 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		// containers
 		html += '<div class="box" id="d_vg_conts" style="display:none">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" data-id="t_grp_conts" onInput="$P().applyTableFilter(this)"></div>';
-				html += 'Group Containers &mdash; Snapshot <span class="s_grp_filtered"></span>';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(labels.filter)}" value="" data-id="t_grp_conts" onInput="$P().applyTableFilter(this)"></div>`;
+				html += `${titles.group_snapshot_containers} <span class="s_grp_filtered"></span>`;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -1032,8 +1028,8 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		// processes
 		html += '<div class="box" id="d_vg_procs">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" data-id="t_snap_procs" onInput="$P().applyTableFilter(this)"></div>';
-				html += 'Group Processes &mdash; Snapshot <span class="s_grp_filtered"></span>';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(labels.filter)}" value="" data-id="t_snap_procs" onInput="$P().applyTableFilter(this)"></div>`;
+				html += `${titles.group_snapshot_processes} <span class="s_grp_filtered"></span>`;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -1043,8 +1039,8 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		// connections
 		html += '<div class="box" id="d_vg_conns">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" data-id="t_snap_conns" onInput="$P().applyTableFilter(this)"></div>';
-				html += 'Group Connections &mdash; Snapshot <span class="s_grp_filtered"></span>';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(labels.filter)}" value="" data-id="t_snap_conns" onInput="$P().applyTableFilter(this)"></div>`;
+				html += `${titles.group_snapshot_connections} <span class="s_grp_filtered"></span>`;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -1308,7 +1304,7 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 				for (var idx = 0, len = rows.length; idx < len; idx++) {
 					var row = rows[idx];
 					if (!row.label && (row.x == epoch_minute)) {
-						row.label = { "text": "Snap", "color": "gray", "tooltip": false };
+						row.label = { "text": config.ui.labels.snapshot_chart_marker, "color": "gray", "tooltip": false };
 						idx = len;
 					}
 				}
@@ -1330,14 +1326,14 @@ Page.Snapshots = class Snapshots extends Page.ServerUtils {
 		var self = this;
 		var snapshot = this.snapshot;
 		
-		Dialog.confirmDanger( 'Delete Snapshot', "Are you sure you want to permanently delete the current snapshot?  There is no way to undo this operation.", ['trash-can', 'Delete'], function(result) {
+		Dialog.confirmDanger( 'delete_snapshot', config.ui.messages.delete_snapshot_confirm, ['trash-can', config.ui.buttons.delete_confirm], function(result) {
 			if (!result) return;
 			app.clearError();
-			Dialog.showProgress( 1.0, "Deleting Snapshot..." );
+			Dialog.showProgress( 1.0, 'delete_snapshot' );
 			
 			app.api.post( 'app/delete_snapshot', { id: snapshot.id }, function(resp) {
 				Dialog.hideProgress();
-				app.showMessage('success', "Snapshot ID &ldquo;" + snapshot.id + "&rdquo; was deleted successfully.");
+				app.showMessage('success', substitute(config.ui.messages.snapshot_deleted, { id: encode_entities(snapshot.id) }));
 				
 				if (!self.active) return; // sanity
 				

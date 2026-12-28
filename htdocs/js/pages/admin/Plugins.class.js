@@ -32,8 +32,8 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 	
 	gosub_list(args) {
 		// show plugin list
-		app.setWindowTitle( "Plugins" );
-		app.setHeaderTitle( '<i class="mdi mdi-power-plug">&nbsp;</i>Plugins' );
+		app.setWindowTitle('plugin_list');
+		app.setHeaderTitle('plugin_list');
 		
 		// this.loading();
 		// app.api.post( 'app/get_plugins', copy_object(args), this.receive_plugins.bind(this) );
@@ -61,29 +61,35 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" data-id="t_plugins" onInput="$P().applyTableFilter(this)"></div>';
-			html += 'Plugins';
+			html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;">';
+				html += '<i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i>';
+				html += this.getFormText({
+					id: 'fe_pl_filter',
+					value: '',
+					'data-id': 't_plugins',
+					onInput: '$P().applyTableFilter(this)'
+				});
+			html += '</div>';
+			html += config.ui.titles.plugins;
 		html += '</div>';
 		html += '<div class="box_content table">';
 		
-		// NOTE: Don't change these columns without also changing the responsive css column collapse rules in style.css
+		// Column order must match the collapse rules for .plugin_grid in responsive.css.
 		var table_opts = {
 			id: 't_plugins',
-			item_name: 'plugin',
+			class: 'data_grid plugin_grid',
 			sort_by: 'title',
 			sort_dir: 1,
-			filter: '',
-			column_ids: ['title', 'id', 'type', 'source_sort', 'created', '' ],
-			column_labels: ['Plugin Title', 'Plugin ID', 'Type', 'Source', 'Created', 'Actions']
+			filter: ''
 		};
 		
 		html += this.getSortableTable( this.plugins, table_opts, function(item) {
 			var actions = [];
-			if (item.marketplace && app.hasPrivilege('edit_plugins')) actions.push( `<button class="link" data-plugin="${item.id}" onClick="$P().view_mkt_plugin_from_list(this)"><b>View</b></button>` );
-			else if (app.hasPrivilege('edit_plugins')) actions.push( `<button class="link" data-plugin="${item.id}" onClick="$P().edit_plugin_from_list(this)"><b>Edit</b></button>` );
+			if (item.marketplace && app.hasPrivilege('edit_plugins')) actions.push( `<button class="link" data-plugin="${item.id}" onClick="$P().view_mkt_plugin_from_list(this)"><b>${config.ui.links.view}</b></button>` );
+			else if (app.hasPrivilege('edit_plugins')) actions.push( `<button class="link" data-plugin="${item.id}" onClick="$P().edit_plugin_from_list(this)"><b>${config.ui.links.edit}</b></button>` );
 			
-			if (item.marketplace && app.hasPrivilege('edit_plugins')) actions.push( `<button class="link danger" data-plugin="${item.id}" onClick="$P().delete_plugin_from_list(this)"><b>Uninstall</b></button>` );
-			else if (app.hasPrivilege('delete_plugins')) actions.push( `<button class="link danger" data-plugin="${item.id}" onClick="$P().delete_plugin_from_list(this)"><b>Delete</b></button>` );
+			if (item.marketplace && app.hasPrivilege('edit_plugins')) actions.push( `<button class="link danger" data-plugin="${item.id}" onClick="$P().delete_plugin_from_list(this)"><b>${config.ui.links.uninstall}</b></button>` );
+			else if (app.hasPrivilege('delete_plugins')) actions.push( `<button class="link danger" data-plugin="${item.id}" onClick="$P().delete_plugin_from_list(this)"><b>${config.ui.links.delete}</b></button>` );
 			
 			var tds = [
 				'<b>' + self.getNicePlugin(item, app.hasPrivilege('edit_plugins')) + '</b>',
@@ -101,9 +107,9 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		html += '</div>'; // box_content
 		
 		html += '<div class="box_buttons">';
-			if (app.hasAnyPrivilege('create_plugins', 'edit_plugins')) html += '<div class="button phone_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>Import File...</span></div>';
-			html += '<div class="button secondary phone_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>Revision History...</span></div>';
-			if (app.hasPrivilege('create_plugins')) html += '<div class="button default" id="btn_new" onClick="$P().edit_plugin(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>New Plugin...</span></div>';
+			if (app.hasAnyPrivilege('create_plugins', 'edit_plugins')) html += '<div class="button phone_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>' + config.ui.buttons.import_file + '</span></div>';
+			html += '<div class="button secondary phone_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>' + config.ui.buttons.revision_history + '</span></div>';
+			if (app.hasPrivilege('create_plugins')) html += '<div class="button default" id="btn_new" onClick="$P().edit_plugin(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>' + config.ui.buttons.new_plugin + '</span></div>';
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -126,7 +132,7 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		var plugin = find_object( this.plugins, { id } );
 		
 		var clone = deep_copy_object(plugin);
-		clone.title = "Copy of " + clone.title;
+		clone.title = substitute(config.ui.titles.copy_of, { title: clone.title });
 		delete clone.id;
 		delete clone.created;
 		delete clone.modified;
@@ -154,8 +160,8 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 	
 	getNicePluginSource(plugin) {
 		// marketplace, stock, or user
-		if (plugin.marketplace) return '<span class="nowrap"><i class="mdi mdi-cart-variant"></i>Marketplace</span>';
-		else if (plugin.stock) return '<span class="nowrap"><i class="mdi mdi-rocket-launch-outline"></i>xyOps Default</span>';
+		if (plugin.marketplace) return '<span class="nowrap"><i class="mdi mdi-cart-variant"></i>' + config.ui.pages.Plugins.sources.marketplace + '</span>';
+		else if (plugin.stock) return '<span class="nowrap"><i class="mdi mdi-rocket-launch-outline"></i>' + config.ui.pages.Plugins.sources.stock + '</span>';
 		else return this.getNiceUser(plugin.username, app.isAdmin());
 	}
 	
@@ -173,7 +179,7 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		
 		if (config.alt_to_toggle && !app.lastClick.altKey) {
 			$(elem).prop('checked', !$(elem).is(':checked'));
-			return app.showMessage('warning', "Accidental Click Protection: Please hold the Alt/Opt key to toggle this checkbox.", 8);
+			return app.showMessage('warning', 'alt_to_toggle', 8);
 		}
 		
 		item.enabled = !!$(elem).is(':checked');
@@ -205,19 +211,18 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 	gosub_history(args) {
 		// show revision history sub-page
 		app.setHeaderNav([
-			{ icon: 'power-plug', loc: '#Plugins?sub=list', title: 'Plugins' },
-			{ icon: 'history', title: "Revision History" }
+			'plugin_list',
+			'plugin_revision_history'
 		]);
-		app.setWindowTitle( "Plugin Revision History" );
+		app.setWindowTitle( config.ui.titles.plugin_revision_history );
 		
 		this.goRevisionHistory({
 			activityType: 'plugins',
 			itemKey: 'plugin',
 			editPageID: 'Plugins',
 			itemMenu: {
-				label: '<i class="icon mdi mdi-power-plug">&nbsp;</i>Plugin:',
-				title: 'Select Plugin',
-				options: [['', 'Any Plugin']].concat( app.plugins ),
+				label: '<i class="icon mdi mdi-power-plug">&nbsp;</i>' + config.ui.labels.plugin_filter,
+				options: [['', config.ui.menu_bits.any_plugin]].concat( app.plugins ),
 				default_icon: 'power-plug-outline'
 			}
 		});
@@ -226,24 +231,24 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 	gosub_new(args) {
 		// create new plugin
 		var html = '';
-		app.setWindowTitle( "New Plugin" );
+		app.setWindowTitle('new_plugin');
 		
 		app.setHeaderNav([
-			{ icon: 'power-plug', loc: '#Plugins?sub=list', title: 'Plugins' },
-			{ icon: 'power-plug-outline', title: "New Plugin" }
+			'plugin_list',
+			'new_plugin'
 		]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'New Plugin';
-			html += '<div class="box_subtitle"><a href="#Plugins?sub=list">&laquo; Back to Plugin List</a></div>';
+			html += config.ui.titles.new_plugin;
+			html += '<div class="box_subtitle"><a href="#Plugins?sub=list">' + config.ui.links.back_to_plugin_list + '</a></div>';
 		html += '</div>';
 		html += '<div class="box_content">';
 		
 		if (this.clone) {
 			this.plugin = this.clone;
 			delete this.clone;
-			app.showMessage('info', "The plugin has been cloned as an unsaved draft.", 8);
+			app.showMessage('info', 'plugin_clone_draft', 8);
 		}
 		else {
 			this.plugin = {
@@ -269,9 +274,9 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button phone_collapse" onClick="$P().cancel_plugin_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
-			html += '<div class="button secondary phone_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
-			html += '<div class="button save" id="btn_save" onClick="$P().do_new_plugin()"><i class="mdi mdi-floppy">&nbsp;</i><span>Create Plugin</span></div>';
+			html += '<div class="button phone_collapse" onClick="$P().cancel_plugin_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>' + config.ui.buttons.cancel + '</span></div>';
+			html += '<div class="button secondary phone_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>' + config.ui.buttons.export + '</span></div>';
+			html += '<div class="button save" id="btn_save" onClick="$P().do_new_plugin()"><i class="mdi mdi-floppy">&nbsp;</i><span>' + config.ui.buttons.create_plugin + '</span></div>';
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -303,7 +308,7 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		
 		this.plugin = plugin;
 		
-		Dialog.showProgress( 1.0, "Creating Plugin..." );
+		Dialog.showProgress( 1.0, 'create_plugin' );
 		app.api.post( 'app/create_plugin', plugin, this.new_plugin_finish.bind(this) );
 	}
 	
@@ -315,7 +320,7 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		
 		$('.button.save').removeClass('primary');
 		Nav.go('Plugins?sub=list');
-		app.showMessage('success', "The new plugin was created successfully.");
+		app.showMessage('success', 'plugin_created');
 	}
 	
 	gosub_edit(args) {
@@ -332,27 +337,27 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		if (this.args.rollback && this.rollbackData) {
 			resp.plugin = this.rollbackData;
 			delete this.rollbackData;
-			app.showMessage('info', `Revision ${resp.plugin.revision} has been loaded as a draft edit.  Click 'Save Changes' to complete the rollback.  Note that a new revision number will be assigned.`);
+			app.showMessage('info', substitute(config.ui.messages.rollback_draft, { revision: resp.plugin.revision }));
 		}
 		
 		this.plugin = resp.plugin;
 		if (!this.plugin.params) this.plugin.params = [];
 		this.params = this.plugin.params;
 		
-		app.setWindowTitle( "Editing Plugin \"" + (this.plugin.title) + "\"" );
+		app.setWindowTitle( substitute(config.ui.titles.edit_plugin, { title: this.plugin.title }) );
 		
 		app.setHeaderNav([
-			{ icon: 'power-plug', loc: '#Plugins?sub=list', title: 'Plugins' },
-			{ icon: this.plugin.icon || 'power-plug-outline', title: this.plugin.title }
+			'plugin_list',
+			{ icon: this.plugin.icon || 'power-plug-outline', title: encode_entities(this.plugin.title) }
 		]);
 		
 		if (this.plugin.marketplace) {
 			// render inline banner
-			var desc = `This Plugin was installed from the Marketplace.  You can edit it here, but changing its settings may prevent it from working correctly.\n\nAlso, if you upgrade the Plugin later, your local edits will be overwritten.\n\nTo customize it safely, consider cloning the Plugin first and editing the copy.`;
+			var desc = config.ui.intros.edit_marketplace_plugin_warning;
 			html += `
 				<div class="box">
 					<div class="box_title">
-						<span class="cat_yellow"><i class="mdi mdi-alert-rhombus">&nbsp;</i>Warning: Marketplace Plugin</span>
+						<span class="cat_yellow"><i class="mdi mdi-alert-rhombus">&nbsp;</i>${config.ui.titles.marketplace_plugin_warning}</span>
 					</div>
 					<div class="box_content table">
 						<div class="markdown-body desc-body">${marked.parse(desc, config.ui.marked_config)}</div>
@@ -363,18 +368,18 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += '<div class="button icon right secondary" title="Revision History..." onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>';
+			html += `<div class="button icon right secondary" title="${encode_attrib_entities(config.ui.tooltips.revision_history)}" onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>`;
 			if (this.plugin.type == 'event') {
-				html += '<div class="button icon right secondary sm_hide" title="Job History..." onClick="$P().go_job_history()"><i class="mdi mdi-cloud-search-outline"></i></div>';
-				html += '<div class="button icon right secondary sm_hide" title="Show Dependants..." onClick="$P().go_show_deps()"><i class="mdi mdi-graph-outline"></i></div>';
+				html += `<div class="button icon right secondary sm_hide" title="${encode_attrib_entities(config.ui.tooltips.job_history)}" onClick="$P().go_job_history()"><i class="mdi mdi-cloud-search-outline"></i></div>`;
+				html += `<div class="button icon right secondary sm_hide" title="${encode_attrib_entities(config.ui.tooltips.show_dependants)}" onClick="$P().go_show_deps()"><i class="mdi mdi-graph-outline"></i></div>`;
 			}
 			if (this.plugin.marketplace) {
-				html += 'Edit Marketplace Plugin';
-				html += '<div class="box_subtitle"><a href="#Marketplace?id=' + encodeURIComponent(this.plugin.marketplace.id) + '">&laquo; Back to Marketplace Page</a></div>';
+				html += config.ui.titles.edit_marketplace_plugin;
+				html += '<div class="box_subtitle"><a href="#Marketplace?id=' + encodeURIComponent(this.plugin.marketplace.id) + '">' + config.ui.links.back_to_marketplace_page + '</a></div>';
 			}
 			else {
-				html += 'Edit Plugin Details';
-				html += '<div class="box_subtitle"><a href="#Plugins?sub=list">&laquo; Back to Plugin List</a></div>';
+				html += config.ui.titles.edit_plugin_details;
+				html += '<div class="box_subtitle"><a href="#Plugins?sub=list">' + config.ui.links.back_to_plugin_list + '</a></div>';
 			}
 		html += '</div>';
 		html += '<div class="box_content">';
@@ -385,15 +390,15 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button cancel mobile_collapse" onClick="$P().cancel_plugin_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Close</span></div>';
-			html += '<div class="button danger mobile_collapse" onClick="$P().show_delete_plugin_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>Delete...</span></div>';
-			html += '<div class="button secondary mobile_collapse" onClick="$P().do_clone()"><i class="mdi mdi-content-copy">&nbsp;</i><span>Clone...</span></div>';
-			html += '<div class="button secondary mobile_collapse" onClick="$P().do_test()"><i class="mdi mdi-test-tube">&nbsp;</i><span>Test...</span></div>';
+			html += '<div class="button cancel mobile_collapse" onClick="$P().cancel_plugin_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>' + config.ui.buttons.close + '</span></div>';
+			html += '<div class="button danger mobile_collapse" onClick="$P().show_delete_plugin_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>' + config.ui.buttons.delete + '</span></div>';
+			html += '<div class="button secondary mobile_collapse" onClick="$P().do_clone()"><i class="mdi mdi-content-copy">&nbsp;</i><span>' + config.ui.buttons.clone + '</span></div>';
+			html += '<div class="button secondary mobile_collapse" onClick="$P().do_test()"><i class="mdi mdi-test-tube">&nbsp;</i><span>' + config.ui.buttons.test + '</span></div>';
 			if (this.plugin.type == 'event') {
-				html += '<div class="button danger mobile_collapse mobile_hide" onClick="$P().do_push_defaults()"><i class="mdi mdi-arrow-right-circle-outline">&nbsp;</i><span>Defaults...</span></div>';
+				html += '<div class="button danger mobile_collapse mobile_hide" onClick="$P().do_push_defaults()"><i class="mdi mdi-arrow-right-circle-outline">&nbsp;</i><span>' + config.ui.buttons.plugin_defaults + '</span></div>';
 			}
-			html += '<div class="button secondary mobile_collapse mobile_hide" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
-			html += '<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_plugin()"><i class="mdi mdi-floppy">&nbsp;</i><span>Save Changes</span></div>';
+			html += '<div class="button secondary mobile_collapse mobile_hide" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>' + config.ui.buttons.export + '</span></div>';
+			html += '<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_plugin()"><i class="mdi mdi-floppy">&nbsp;</i><span>' + config.ui.buttons.save_changes + '</span></div>';
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -422,36 +427,33 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 	do_push_defaults() {
 		// show dialog to select which defaults to push
 		var self = this;
-		var title = "Push Parameter Defaults";
-		var btn = ['arrow-right-circle', 'Push Defaults'];
+		var btn = ['arrow-right-circle', config.ui.buttons.push_plugin_defaults];
 		app.clearError();
 		
-		if (this.div.find('.button.save').hasClass('primary')) return app.doError("Please save or revert your changes before pushing defaults.");
+		if (this.div.find('.button.save').hasClass('primary')) return app.doError('plugin_defaults_requires_saved_changes');
 		
 		// basic validation
 		var plugin = this.get_plugin_form_json();
 		if (!plugin) return; // error
-		if (!plugin.params || !plugin.params.length) return app.doError("This Plugin has no parameters defined, so there are no defaults to push.");
+		if (!plugin.params || !plugin.params.length) return app.doError('plugin_defaults_no_params');
 		
 		// only some param types have default values -- grab only those
 		var params = plugin.params.filter( param => !!('value' in param) );
-		if (!params.length) return app.doError("This Plugin has no parameters with defaults, so there is nothing to push.");
+		if (!params.length) return app.doError('plugin_defaults_no_values');
 		
 		// find deps
 		var deps = this.get_plugin_dependants();
-		if (!deps || !deps.events.length) return app.doError("This Plugin has no event dependants, so there is nowhere to push the defaults to.");
+		if (!deps || !deps.events.length) return app.doError('plugin_defaults_no_dependants');
 		
 		var html = '';
-		html += `<div class="dialog_intro">Use this form to push out new plugin parameter default values to all dependent events.  Note that this will <b>replace</b> all selected parameter values in the target events with the plugin defaults, and save new revisions of each event, so please use with caution.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.push_plugin_defaults}</div>`;
 		html += '<div class="dialog_box_content scroll maximize">';
 		
 		// params
 		html += this.getFormRow({
-			label: 'Parameters:',
+			id: 'd_pd_params',
 			content: this.getFormMenuMulti({
 				id: 'fe_pd_params',
-				title: 'Select parameters',
-				placeholder: '(None)',
 				options: params.map( function(param) {
 					var elem_icon = param.locked ? 'lock-outline' : config.ui.control_type_icons[param.type];
 					return { id: param.id, title: param.title, icon: elem_icon };
@@ -459,35 +461,31 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 				values: [],
 				'data-hold': 1,
 				'data-select-all': 1
-			}),
-			caption: 'Select the plugin parameters you would like to push defaults for.'
+			})
 		});
 		
 		// events
 		html += this.getFormRow({
-			label: 'Push to Events:',
+			id: 'd_pd_events',
 			content: this.getFormMenuMulti({
 				id: 'fe_pd_events',
-				title: 'Select dependent events',
-				placeholder: '(None)',
 				options: this.getCategorizedEvents( app.events.filter( event => deps.events.includes(event.id) ) ),
 				values: [],
 				'data-hold': 1,
 				'data-select-all': 1
-			}),
-			caption: 'Select which events to push the new default values to.'
+			})
 		});
 		
 		html += '</div>';
-		Dialog.confirmDanger( title, html, btn, function(result) {
+		Dialog.confirmDanger( 'push_plugin_defaults', html, btn, function(result) {
 			if (!result) return;
 			app.clearError();
 			
 			var param_ids = $('#fe_pd_params').val();
-			if (!param_ids || !param_ids.length) return app.badField('#fe_pd_params', "Please select one or more parameters to push defaults for.");
+			if (!param_ids || !param_ids.length) return app.badField('#fe_pd_params');
 			
 			var event_ids = $('#fe_pd_events').val();
-			if (!event_ids || !event_ids.length) return app.badField('#fe_pd_events', "Please select one or more events to push the defaults to.");
+			if (!event_ids || !event_ids.length) return app.badField('#fe_pd_events');
 			
 			// make sure selected events aren't being edited
 			var lines = [];
@@ -495,22 +493,23 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 				var socket = app.socketNav[ws_id];
 				var loc = socket.loc || {};
 				if (((loc.id == 'Events') || (loc.id == 'Workflows')) && loc.query && (loc.query.sub == 'edit') && loc.query.id && event_ids.includes(loc.query.id)) {
-					var user = find_object( app.users, { username: socket.username } ) || { full_name: username };
+					var user = find_object( app.users, { username: socket.username } ) || { full_name: socket.username };
 					var event = find_object( app.events, { id: loc.query.id } ) || { title: loc.query.id };
-					var thing = (event.type == 'workflow') ? 'workflow' : 'event';
-					lines.push(`- User **${user.full_name}** is currently editing ${thing} **${event.title}**.`);
+					var key = (event.type == 'workflow') ? 'plugin_defaults_workflow_editing' : 'plugin_defaults_event_editing';
+					lines.push('- ' + substitute(config.ui.messages[key], {
+						user: encode_entities(user.full_name),
+						title: encode_entities(event.title)
+					}));
 				}
 			}
 			if (lines.length) {
-				var md = `The push defaults operation could not be started due to the following conditions:\n\n`;
-				md += lines.join("\n") + "\n\n";
-				md += `Please wait for these users to complete their edits, then try the operation again.`;
-				return self.viewMarkdownAuto("Editing In Progress", md);
+				var md = substitute(config.ui.messages.plugin_defaults_blocked, { editors: lines.join("\n") });
+				return self.viewMarkdownAuto(config.ui.titles.editing_in_progress, md);
 			}
 			
 			// good to go
 			Dialog.hide();
-			Dialog.showProgress( 0, "Pushing Defaults..." );
+			Dialog.showProgress( 0, 'push_plugin_defaults' );
 			
 			// create hash of param values to quickly apply
 			var param_map = {};
@@ -533,7 +532,7 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 			var finish = function() {
 				// all done with queue
 				Dialog.hideProgress();
-				app.showMessage('success', "Plugin defaults successfully pushed to the selected events.");
+				app.showMessage('success', 'plugin_defaults_pushed');
 			}; // finish
 			
 			var push_next_update = function() {
@@ -590,18 +589,15 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 	go_show_deps() {
 		// show dialog with deps
 		var deps = this.get_plugin_dependants();
-		if (!deps) return app.doError("This Plugin has no dependants.");
+		if (!deps) return app.doError('plugin_no_dependants');
 		
-		var md = '';
-		md += `The following resources depend on this plugin:\n`;
-		md += this.get_plugin_deps_markdown(deps);
-		
-		this.viewMarkdownAuto( "Plugin Dependants", md );
+		var md = substitute(config.ui.messages.plugin_dependants, { dependants: this.get_plugin_deps_markdown(deps) });
+		this.viewMarkdownAuto(config.ui.titles.plugin_dependants, md);
 	}
 	
 	do_test() {
 		// test plugin
-		if (this.div.find('.button.save').hasClass('primary')) return app.doError("Please save or revert your changes before testing.");
+		if (this.div.find('.button.save').hasClass('primary')) return app.doError('test_requires_saved_changes');
 		
 		app.clearError();
 		var plugin = this.get_plugin_form_json();
@@ -618,23 +614,22 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 	do_test_event_plugin(plugin) {
 		// test event plugin
 		var self = this;
-		var title = "Test Event Plugin";
-		var btn = ['open-in-new', 'Test Plugin'];
+		var btn = ['open-in-new', config.ui.buttons.test_plugin];
 		
 		// privilege check
 		if (!app.requirePrivilege('create_events')) return;
 		if (!app.requirePrivilege('run_jobs')) return;
 		
-		if (!app.categories.length) return app.doError("No categories found.  Please add a category before testing event plugins.");
+		if (!app.categories.length) return app.doError('test_no_categories');
 		var cat_def = find_object( app.categories, { id: 'general' } ) || app.categories[0];
 		
 		var html = '';
-		html += `<div class="dialog_intro">Use this form to test the current event plugin.  This is done by creating a temporary self-deleting event, which immediately runs an ad-hoc test job with your custom settings below.  The test will launch in a new browser tab in order to preserve the current context.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.test_event_plugin}</div>`;
 		html += '<div class="dialog_box_content scroll maximize">';
 		
 		// target
 		html += this.getFormRow({
-			label: 'Test Target:',
+			id: 'd_epd_target',
 			content: this.getFormMenuSingle({
 				id: 'fe_epd_target',
 				options: [].concat(
@@ -642,42 +637,39 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 					this.buildServerOptGroup(config.ui.menu_bits.wf_targets_servers, 'router-network')
 				),
 				value: app.getPref('tep_target') || ''
-			}),
-			caption: "Select a server or group to run the plugin test."
+			})
 		});
 		
 		// custom input json
 		html += this.getFormRow({
-			label: 'Data Input:',
+			id: 'd_epd_input',
 			content: this.getFormTextarea({
 				id: 'fe_epd_input',
 				rows: 1,
 				value: JSON.stringify({ data: {}, files: [] }, null, "\t"),
 				style: 'display:none'
-			}) + `<div class="button small secondary" onClick="$P().edit_test_input()"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>${config.ui.buttons.wfd_edit_json}</div>`,
-			caption: 'Optionally customize the JSON input data for the test job.  This is used to simulate data being passed to it from a previous job.'
+			}) + `<div class="button small secondary" onClick="$P().edit_test_input()"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>${config.ui.buttons.wfd_edit_json}</div>`
 		});
 		
 		// user files
 		html += this.getFormRow({
-			label: 'File Input:',
-			content: this.getDialogFileUploader(),
-			caption: 'Optionally upload and attach files to the test job as inputs.'
+			id: 'd_epd_files',
+			content: this.getDialogFileUploader()
 		});
 		
 		// plugin params
 		html += this.getFormRow({
-			content: '<div id="d_epd_param_editor" class="plugin_param_editor_cont">' + this.getPluginParamEditor( plugin.id, {} ) + '</div>',
-			caption: plugin.params.length ? 'Enter test values for all the plugin parameters here.' : ''
+			id: plugin.params.length ? 'd_epd_params' : undefined,
+			content: '<div id="d_epd_param_editor" class="plugin_param_editor_cont">' + this.getPluginParamEditor( plugin.id, {} ) + '</div>'
 		});
 		
 		html += '</div>';
-		Dialog.confirm( title, html, btn, function(result) {
+		Dialog.confirm( 'test_event_plugin', html, btn, function(result) {
 			if (!result) return;
 			app.clearError();
 			
 			var target = $('#fe_epd_target').val();
-			if (!target) return app.badField('#fe_epd_target', "Please select a target server or group to run the test on.");
+			if (!target) return app.badField('#fe_epd_target');
 			app.setPref('tep_target', target);
 			
 			var params = self.getPluginParamValues( plugin.id );
@@ -685,7 +677,7 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 			
 			var event = {
 				enabled: true,
-				title: "Test Event",
+				title: config.ui.titles.test_event,
 				icon: 'test-tube',
 				category: cat_def.id,
 				targets: [ target ],
@@ -701,14 +693,14 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 				limits: [],
 				fields: [],
 				tags: [],
-				notes: "For testing only."
+				notes: config.ui.labels.test_event_notes
 			};
 			
 			var job = deep_copy_object(event);
 			job.test = true;
 			job.test_actions = false;
 			job.test_limits = false;
-			job.label = "Test";
+			job.label = config.ui.labels.test_job;
 			
 			// parse custom input json
 			var raw_json = $('#fe_epd_input').val();
@@ -716,7 +708,7 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 				job.input = JSON.parse( raw_json );
 			}
 			catch (err) {
-				return app.badField( '#fe_epd_input', "", { err } );
+				return app.badField('#fe_epd_input', null, { error: encode_entities(err.message) });
 			}
 			
 			// add files if user uploaded
@@ -745,12 +737,12 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 				function(err) {
 					// capture error so we can close the window we just opened
 					win.close();
-					app.doError("API Error: " + err.description);
+					app.doError('api_error', { err: { description: encode_entities(err.description) } });
 				}); // run_event error
 			},
 			function(err) {
 				win.close();
-				app.doError("API Error: " + err.description);
+				app.doError('api_error', { err: { description: encode_entities(err.description) } });
 			} ); // create_event error
 			
 			Dialog.hide();
@@ -774,7 +766,7 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 	edit_test_input() {
 		// popup json editor for test dialog
 		this.editCodeAuto({
-			title: "Edit Raw Input Data", 
+			title: config.ui.titles.edit_raw_input_data, 
 			code: $('#fe_epd_input').val(), 
 			format: 'json',
 			callback: function(new_value) {
@@ -786,55 +778,46 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 	do_test_action_plugin(plugin) {
 		// test action plugin
 		var self = this;
-		var title = "Test Action Plugin";
-		var btn = ['open-in-new', 'Test Plugin'];
+		var btn = ['open-in-new', config.ui.buttons.test_plugin];
 		
 		// privilege check
 		if (!app.requirePrivilege('create_events')) return;
 		if (!app.requirePrivilege('run_jobs')) return;
 		
-		if (!app.categories.length) return app.doError("No categories found.  Please add a category before testing action plugins.");
+		if (!app.categories.length) return app.doError('test_no_categories');
 		var cat_def = find_object( app.categories, { id: 'general' } ) || app.categories[0];
 		
-		if (!app.groups.length) return app.doError("No server groups found.  Please add a server group before testing action plugins.");
+		if (!app.groups.length) return app.doError('test_no_groups');
 		var grp_def = find_object( app.groups, { id: 'main' } ) || app.groups[0];
 		
-		if (!find_object( app.plugins, { id: 'testplug' } )) return app.doError("Cannot test action plugins without the 'Test Plugin' event plugin.");
+		if (!find_object( app.plugins, { id: 'testplug' } )) return app.doError('test_no_plugin');
 		
 		var html = '';
-		html += `<div class="dialog_intro">Use this form to test the current action plugin.  This is done by creating a temporary self-deleting event, which immediately runs an ad-hoc test job with your action plugin configured to fire at completion.  The test will launch in a new browser tab in order to preserve the current context.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.test_action_plugin}</div>`;
 		html += '<div class="dialog_box_content scroll maximize">';
 		
 		// result
 		html += this.getFormRow({
-			label: 'Simulate Result:',
+			id: 'd_epd_result',
 			content: this.getFormMenuSingle({
 				id: 'fe_epd_result',
-				options: [
-					{ id: 'success', title: 'Success', icon: 'check-circle-outline' },
-					{ id: 'error', title: 'Error', icon: 'alert-decagram-outline' },
-					{ id: 'warning', title: 'Warning', icon: 'alert-outline' },
-					{ id: 'critical', title: 'Critical', icon: 'fire-alert' },
-					{ id: 'abort', title: 'Abort', icon: 'cancel' }
-				],
 				value: app.getPref('tap_result') || ''
-			}),
-			caption: "Select which job result to simulate for the action."
+			})
 		});
 		
 		// plugin params
 		html += this.getFormRow({
-			content: '<div id="d_epd_param_editor" class="plugin_param_editor_cont">' + this.getPluginParamEditor( plugin.id, {} ) + '</div>',
-			caption: plugin.params.length ? 'Enter test values for all the plugin parameters here.' : ''
+			id: plugin.params.length ? 'd_epd_params' : undefined,
+			content: '<div id="d_epd_param_editor" class="plugin_param_editor_cont">' + this.getPluginParamEditor( plugin.id, {} ) + '</div>'
 		});
 		
 		html += '</div>';
-		Dialog.confirm( title, html, btn, function(result) {
+		Dialog.confirm( 'test_action_plugin', html, btn, function(result) {
 			if (!result) return;
 			app.clearError();
 			
 			var result = $('#fe_epd_result').val();
-			if (!result) return app.badField('#fe_epd_result', "Please select a job result to simulate.");
+			if (!result) return app.badField('#fe_epd_result');
 			app.setPref('tap_result', result);
 			
 			var params = self.getPluginParamValues( plugin.id );
@@ -842,7 +825,7 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 			
 			var event = {
 				enabled: true,
-				title: "Test Event",
+				title: config.ui.titles.test_event,
 				icon: 'test-tube',
 				category: cat_def.id,
 				targets: [ grp_def.id ],
@@ -862,14 +845,14 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 				limits: [],
 				fields: [],
 				tags: [],
-				notes: "For testing only."
+				notes: config.ui.labels.test_event_notes
 			};
 			
 			var job = deep_copy_object(event);
 			job.test = true;
 			job.test_actions = false;
 			job.test_limits = false;
-			job.label = "Test";
+			job.label = config.ui.labels.test_job;
 			
 			// pre-open new window/tab for job details
 			var win = window.open('', '_blank');
@@ -889,12 +872,12 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 				function(err) {
 					// capture error so we can close the window we just opened
 					win.close();
-					app.doError("API Error: " + err.description);
+					app.doError('api_error', { err: { description: encode_entities(err.description) } });
 				}); // run_event error
 			},
 			function(err) {
 				win.close();
-				app.doError("API Error: " + err.description);
+				app.doError('api_error', { err: { description: encode_entities(err.description) } });
 			} ); // create_event error
 			
 			Dialog.hide();
@@ -908,33 +891,29 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		// test monitor plugin
 		var self = this;
 		var html = '';
-		var title = 'Test Monitor Plugin';
 		
 		var servers = this.getCategorizedServers(true);
-		if (!servers.length) return app.doError(config.ui.errors.sde_no_servers);
+		if (!servers.length) return app.doError('sde_no_servers');
 		
-		html += `<div class="dialog_intro">Test your monitor plugin on any server and view the raw result.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.test_monitor_plugin}</div>`;
 		html += '<div class="dialog_box_content maximize">';
 		
 		// server picker
 		html += this.getFormRow({
 			id: 'd_epd_server',
-			label: 'Select Test Server:',
 			content: this.getFormMenuSingle({
 				id: 'fe_epd_server',
 				options: servers,
 				value: app.getPref('tmp_server') || '',
 				default_icon: 'router-network'
-			}),
-			caption: "Select a server to test your monitor plugin on."
+			})
 		});
 		
 		// json tree viewer
 		html += this.getFormRow({
 			id: 'd_epd_tree_viewer',
-			label: plugin.title + ' Result:',
-			content: '<div id="d_ex_tree"><div class="ex_tree_inner tree_static"><div class="loading_container"><div class="loading"></div></div></div></div>',
-			caption: "Your plugin's parsed JSON, XML or text result will appear above."
+			label: substitute(config.ui.pages.Plugins.d_epd_tree_viewer.label, { title: encode_entities(plugin.title) }),
+			content: '<div id="d_ex_tree"><div class="ex_tree_inner tree_static"><div class="loading_container"><div class="loading"></div></div></div></div>'
 		});
 		
 		html += '</div>'; // dialog_box_content
@@ -943,7 +922,7 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		buttons_html += `<div id="btn_epd_retry" class="button"><i class="mdi mdi-refresh">&nbsp;</i>${config.ui.buttons.retry}</div>`;
 		buttons_html += `<div class="button primary" onClick="Dialog.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i>${config.ui.buttons.close}</div>`;
 		
-		Dialog.showSimpleDialog(title, html, buttons_html);
+		Dialog.showSimpleDialog('test_monitor_plugin', html, buttons_html);
 		
 		SingleSelect.init('#fe_epd_server');
 		
@@ -962,13 +941,13 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 				}
 				else {
 					$('#d_ex_tree > .ex_tree_inner').html( 
-						'<pre class="ex_tree_pre">' + encode_entities(resp.result || '(No output)') + '</pre>' 
+						'<pre class="ex_tree_pre">' + (resp.result ? encode_entities(resp.result) : config.ui.pages.Plugins.test_output.no_output) + '</pre>' 
 					);
 				}
 				
 				if (resp.stderr) {
 					$('#d_ex_tree > .ex_tree_inner').append(
-						'<pre class="ex_tree_pre"><b>STDERR:</b>' + "\n\n" + encode_entities(resp.stderr) + '</pre>' 
+						'<pre class="ex_tree_pre"><b>' + config.ui.pages.Plugins.test_output.stderr + '</b>' + "\n\n" + encode_entities(resp.stderr) + '</pre>' 
 					);
 				}
 			} ); // api.get
@@ -987,43 +966,38 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		// test trigger plugin
 		var self = this;
 		var html = '';
-		var title = 'Test Trigger Plugin';
-		var btn = ['open-in-new', 'Test Plugin'];
+		var btn = ['open-in-new', config.ui.buttons.test_plugin];
 		
-		html += `<div class="dialog_intro">Use this form to test the current trigger plugin, and view the results from a test scheduled job.  Trigger plugins always run on the primary conductor server.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.test_trigger_plugin}</div>`;
 		html += '<div class="dialog_box_content scroll maximize">';
 		
-		// if user's tz differs from server tz, pre-populate timezone menu with user's zone
+		// Include the user's timezone alongside the server default.
 		var ropts = Intl.DateTimeFormat().resolvedOptions();
 		var user_tz = app.user.timezone || ropts.timeZone;
-		if (user_tz != app.config.tz) new_item.timezone = user_tz;
 		
 		// timezone
 		var zones = [
-			['', "Server Default (" + app.config.tz + ")"],
-			[user_tz, "My Timezone (" + user_tz + ")"]
+			{ id: '', title: substitute(config.ui.menu_bits.server_default_timezone, { timezone: app.config.tz }) },
+			{ id: user_tz, title: substitute(config.ui.menu_bits.my_timezone, { timezone: user_tz }) }
 		].concat(app.config.intl.timezones);
 		
 		html += this.getFormRow({
 			id: 'd_epd_tz',
-			label: 'Test Timezone:',
 			content: this.getFormMenuSingle({
 				id: 'fe_epd_tz',
-				title: 'Select Timezone',
 				options: zones,
 				value: ''
-			}),
-			caption: 'Select the desired timezone for the trigger test.'
+			})
 		});
 		
 		// plugin params
 		html += this.getFormRow({
-			content: '<div id="d_epd_param_editor" class="plugin_param_editor_cont">' + this.getPluginParamEditor( plugin.id, {} ) + '</div>',
-			caption: plugin.params.length ? 'Enter test values for all the plugin parameters here.' : ''
+			id: plugin.params.length ? 'd_epd_params' : undefined,
+			content: '<div id="d_epd_param_editor" class="plugin_param_editor_cont">' + this.getPluginParamEditor( plugin.id, {} ) + '</div>'
 		});
 		
 		html += '</div>';
-		Dialog.confirm( title, html, btn, function(result) {
+		Dialog.confirm( 'test_trigger_plugin', html, btn, function(result) {
 			if (!result) return;
 			app.clearError();
 			
@@ -1032,44 +1006,45 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 			var params = self.getPluginParamValues( plugin.id );
 			if (!params) return; // invalid
 			
-			CodeEditor.showProgress( 1.0, "Testing trigger plugin..." );
+			CodeEditor.showProgress( 1.0, 'test_trigger_plugin' );
 			
 			app.api.post( 'app/test_scheduler_plugin', { id: plugin.id, timezone, params }, function(resp) {
 				// resp: { code, description? data?, stdout?, stderr?, child_cmd? }
 				CodeEditor.hideProgress();
 				
 				// show results as markdown in secondary dialog
-				var md = '';
+				var output = config.ui.pages.Plugins.test_output;
 				var title = '';
-				
-				md += `- **Plugin ID**: \`${plugin.id}\`\n`;
-				md += `- **Plugin Title**: ${self.getNicePlugin(plugin.id, false)}\n`;
-				md += `- **Date/Time**: ${self.getNiceDateTime(app.epoch).replace(/\&nbsp\;/g, '')}\n`;
+				var md = substitute(output.summary, {
+					id: plugin.id,
+					title: self.getNicePlugin(plugin.id, false),
+					date: self.getNiceDateTime(app.epoch).replace(/\&nbsp\;/g, '')
+				});
 				
 				if (resp.err) {
-					title = '<span class="danger"><i class="mdi mdi-alert-decagram">&nbsp;</i>Plugin Test Failed</span>';
-					md += `\n### Error:\n\n${resp.description}\n`;
+					title = `<span class="danger"><i class="mdi mdi-alert-decagram">&nbsp;</i>${config.ui.titles.plugin_test_failed}</span>`;
+					md += "\n### " + output.error + "\n\n" + encode_entities(resp.description) + "\n";
 				}
 				else {
-					title = '<span style="color:var(--green)"><i class="mdi mdi-check-circle-outline">&nbsp;</i>Plugin Test Successful</span>';
-					md += `\n### Launch Result:\n\n`;
+					title = `<span style="color:var(--green)"><i class="mdi mdi-check-circle-outline">&nbsp;</i>${config.ui.titles.plugin_test_successful}</span>`;
+					md += "\n### " + output.launch_result + "\n\n";
 					if (resp.data && resp.data.items && resp.data.items[0] && ((resp.data.items[0] === true) || resp.data.items[0].launch)) {
-						md += `- <i class="mdi mdi-check-circle-outline"></i>A job launch **was triggered**.\n`;
+						md += `- <i class="mdi mdi-check-circle-outline"></i>${output.launched}\n`;
 					}
 					else {
-						md += `- <i class="mdi mdi-cancel"></i>A job launch was not triggered.\n`;
+						md += `- <i class="mdi mdi-cancel"></i>${output.not_launched}\n`;
 					}
 				}
 				
 				if (resp.data) {
-					md += "\n### Output JSON:\n\n```\n" + JSON.stringify(resp.data, null, "\t") + "\n```\n";
+					md += "\n### " + output.json + "\n\n```\n" + JSON.stringify(resp.data, null, "\t") + "\n```\n";
 				}
 				else if (resp.stdout) {
-					md += "\n### Plugin STDOUT:\n\n```\n" + encode_entities(resp.stdout) + "\n```\n";
+					md += "\n### " + output.plugin_stdout + "\n\n```\n" + encode_entities(resp.stdout) + "\n```\n";
 				}
 				
 				if (resp.stderr) {
-					md += "\n### Plugin STDERR:\n\n```\n" + encode_entities(resp.stderr) + "\n```\n";
+					md += "\n### " + output.plugin_stderr + "\n\n```\n" + encode_entities(resp.stderr) + "\n```\n";
 				}
 				
 				self.viewMarkdownAuto(title, md);
@@ -1087,7 +1062,7 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		if (!plugin) return; // error
 		
 		var clone = deep_copy_object(plugin);
-		clone.title = "Copy of " + clone.title;
+		clone.title = substitute(config.ui.titles.copy_of, { title: clone.title });
 		delete clone.id;
 		delete clone.created;
 		delete clone.modified;
@@ -1108,7 +1083,7 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		if (!plugin) return; // error
 		
 		this.showExportOptions({
-			name: 'plugin',
+			name: config.ui.data_types.plugin.name,
 			dataType: 'plugin',
 			api: this.args.id ? 'update_plugin' : 'create_plugin',
 			data: plugin
@@ -1132,20 +1107,15 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		var deps = this.get_plugin_dependants();
 		if (!deps) {
 			// no deps, so no confirmation required
-			Dialog.showProgress( 1.0, "Saving Plugin..." );
+			Dialog.showProgress( 1.0, 'save_plugin' );
 			app.api.post( 'app/update_plugin', plugin, this.save_plugin_finish.bind(this) );
 			return;
 		}
 		
 		// show confirmation to user with dep summary
-		var title = `<span class="danger">Warning: Plugin Has Dependants</span>`;
-		var md = '';
+		var title = config.ui.titles.plugin_save_dependants;
 		var html = '';
-		
-		md += `Please be advised that the following resources depend on this plugin:\n`;
-		md += this.get_plugin_deps_markdown(deps);
-		md += `\nIf you proceed, these items may require updating, particularly if you changed any of the Plugin parameters they use.\n`;
-		md += `\nAre you sure you want to proceed with saving your changes?\n`;
+		var md = substitute(config.ui.messages.plugin_save_dependants, { dependants: this.get_plugin_deps_markdown(deps) });
 		
 		html += '<div class="code_viewer scroll_shadows">';
 		html += '<div class="markdown-body">';
@@ -1156,8 +1126,8 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		html += '</div>'; // code_viewer
 		
 		var buttons_html = "";
-		buttons_html += '<div class="button mobile_collapse" onClick="Dialog.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
-		buttons_html += '<div class="button delete" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-floppy">&nbsp;</i>Confirm Save</div>';
+		buttons_html += '<div class="button mobile_collapse" onClick="Dialog.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>' + config.ui.buttons.cancel + '</span></div>';
+		buttons_html += '<div class="button delete" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-floppy">&nbsp;</i>' + config.ui.buttons.confirm_save + '</div>';
 		
 		Dialog.showSimpleDialog('<span class="danger">' + title + '</span>', html, buttons_html);
 		
@@ -1165,7 +1135,7 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		Dialog.active = 'editor';
 		Dialog.confirm_callback = function(result) { 
 			if (!result) return;
-			Dialog.showProgress( 1.0, "Saving Plugin..." );
+			Dialog.showProgress( 1.0, 'save_plugin' );
 			app.api.post( 'app/update_plugin', plugin, self.save_plugin_finish.bind(self) );
 		};
 		
@@ -1180,18 +1150,23 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		
 		// Nav.go( 'Plugins?sub=list' );
 		this.triggerSaveComplete();
-		app.showMessage('success', "The plugin was saved successfully.");
+		app.showMessage('success', 'plugin_saved');
 	}
 	
 	show_delete_plugin_dialog() {
 		// show dialog confirming plugin delete action
 		var self = this;
 		var deps = this.get_plugin_dependants();
+		var args = {
+			type: config.ui.pages.Plugins.type_names[this.plugin.type] || encode_entities(this.plugin.type),
+			title: encode_entities(this.plugin.title)
+		};
 		if (!deps) {
 			// no changes, show simple prompt
-			Dialog.confirmDanger( 'Delete Plugin', "Are you sure you want to <b>permanently delete</b> the " + this.plugin.type + " plugin &ldquo;" + this.plugin.title + "&rdquo;?  There is no way to undo this action.", ['trash-can', 'Delete'], function(result) {
+			var message = substitute(config.ui.messages.plugin_delete_confirm, args);
+			Dialog.confirmDanger( 'delete_plugin', message, ['trash-can', config.ui.buttons.delete_confirm], function(result) {
 				if (result) {
-					Dialog.showProgress( 1.0, "Deleting Plugin..." );
+					Dialog.showProgress( 1.0, 'delete_plugin' );
 					app.api.post( 'app/delete_plugin', self.plugin, self.delete_plugin_finish.bind(self) );
 				}
 			} );
@@ -1199,13 +1174,10 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		}
 		
 		// show user a summary of plugin's dependants
-		var title = 'Delete Plugin';
-		var md = '';
+		var title = config.ui.titles.delete_plugin;
 		var html = '';
-		
-		md += `Are you sure you want to **permanently delete** the ${this.plugin.type} plugin &ldquo;${this.plugin.title}&rdquo;?\n\nPlease note the following dependants that use the plugin:\n`;
-		md += this.get_plugin_deps_markdown(deps);
-		md += '\nIf you proceed, there is no way to undo this action.\n';
+		args.dependants = this.get_plugin_deps_markdown(deps);
+		var md = substitute(config.ui.messages.plugin_delete_dependants, args);
 		
 		html += '<div class="code_viewer scroll_shadows">';
 		html += '<div class="markdown-body">';
@@ -1216,8 +1188,8 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		html += '</div>'; // code_viewer
 		
 		var buttons_html = "";
-		buttons_html += '<div class="button mobile_collapse" onClick="Dialog.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
-		buttons_html += '<div class="button delete" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-trash-can">&nbsp;</i>Confirm Delete</div>';
+		buttons_html += '<div class="button mobile_collapse" onClick="Dialog.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>' + config.ui.buttons.cancel + '</span></div>';
+		buttons_html += '<div class="button delete" onClick="Dialog.confirm_click(true)"><i class="mdi mdi-trash-can">&nbsp;</i>' + config.ui.buttons.confirm_delete + '</div>';
 		
 		Dialog.showSimpleDialog('<span class="danger">' + title + '</span>', html, buttons_html);
 		
@@ -1225,7 +1197,7 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		Dialog.active = 'editor';
 		Dialog.confirm_callback = function(result) { 
 			if (!result) return;
-			Dialog.showProgress( 1.0, "Deleting Plugin..." );
+			Dialog.showProgress( 1.0, 'delete_plugin' );
 			app.api.post( 'app/delete_plugin', self.plugin, self.delete_plugin_finish.bind(self) );
 		};
 		
@@ -1240,7 +1212,10 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		
 		$('.button.save').removeClass('primary');
 		Nav.go('Plugins?sub=list', 'force');
-		app.showMessage('success', "The " + this.plugin.type + " plugin &ldquo;" + this.plugin.title + "&rdquo; was deleted successfully.");
+		app.showMessage('success', substitute(config.ui.messages.plugin_deleted, {
+			type: config.ui.pages.Plugins.type_names[this.plugin.type] || encode_entities(this.plugin.type),
+			title: encode_entities(this.plugin.title)
+		}));
 	}
 	
 	get_plugin_edit_html() {
@@ -1251,7 +1226,7 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		if (plugin.id) {
 			// plugin id
 			html += this.getFormRow({
-				label: 'Plugin ID:',
+				id: 'd_ep_id',
 				content: this.getFormText({
 					id: 'fe_ep_id',
 					class: 'monospace',
@@ -1259,46 +1234,34 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 					disabled: 'disabled',
 					value: plugin.id
 				}),
-				suffix: this.getFormIDCopier(),
-				caption: 'This is a unique ID for the plugin, used by the xyOps API.  It cannot be changed.'
+				suffix: this.getFormIDCopier()
 			});
 		}
 		
 		// title
 		html += this.getFormRow({
-			label: 'Plugin Title:',
+			id: 'd_ep_title',
 			content: this.getFormText({
 				id: 'fe_ep_title',
 				spellcheck: 'false',
 				value: plugin.title
-			}),
-			caption: 'Enter the title of the plugin, for display purposes.'
+			})
 		});
 		
 		// enabled
 		html += this.getFormRow({
-			label: 'Status:',
+			id: 'd_ep_enabled',
 			content: this.getFormCheckbox({
 				id: 'fe_ep_enabled',
-				label: 'Plugin Enabled',
 				checked: plugin.enabled
-			}),
-			caption: 'Check this box to enable the plugin for use.'
+			})
 		});
 		
 		// type
 		html += this.getFormRow({
-			label: 'Type:',
+			id: 'd_ep_type',
 			content: this.getFormMenuSingle({
 				id: 'fe_ep_type',
-				title: 'Select Plugin Type',
-				placeholder: 'Select type for plugin...',
-				options: [
-					{ id: 'action', title: 'Action Plugin', icon: 'gesture-tap' },
-					{ id: 'event', title: 'Event Plugin', icon: 'calendar-clock' },
-					{ id: 'monitor', title: 'Monitor Plugin', icon: 'console' },
-					{ id: 'scheduler', title: 'Trigger Plugin', icon: 'rocket-launch-outline' }
-				],
 				onChange: '$P().setPluginType()',
 				value: plugin.type || '',
 				// 'data-shrinkwrap': 1
@@ -1308,169 +1271,132 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		
 		// icon
 		html += this.getFormRow({
-			label: 'Custom Icon:',
+			id: 'd_ep_icon',
 			content: this.getFormMenuSingle({
 				id: 'fe_ep_icon',
-				title: 'Select icon for plugin',
-				placeholder: 'Select icon for plugin...',
-				options: [['', '(None)']].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
+				options: [['', config.ui.menu_bits.generic_none]].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
 				value: plugin.icon || '',
 				// 'data-shrinkwrap': 1
-			}),
-			caption: 'Optionally choose an icon for the plugin.'
+			})
 		});
 		
 		// command
 		html += this.getFormRow({
-			label: 'Executable:',
+			id: 'd_ep_command',
 			content: this.getFormText({
 				id: 'fe_ep_command',
 				class: 'monospace',
 				spellcheck: 'false',
 				value: plugin.command || ''
-			}),
-			caption: 'Enter the filesystem path to your executable, including any command-line arguments you require.  This can be an interpreter like <code>/bin/sh</code> or <code>/usr/bin/python</code>, or your own custom binary.  Do not include any pipes or redirects here.'
+			})
 		});
 		
 		// script
 		html += this.getFormRow({
-			label: 'Script:',
+			id: 'd_ep_script',
 			content: this.getFormTextarea({
 				id: 'fe_ep_script',
 				rows: 1,
 				value: plugin.script || '',
 				style: 'display:none'
-			}) + '<div class="button small secondary" onClick="$P().editScript()"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>Edit Script...</div>',
-			caption: 'Optionally enter your Plugin source code here, which will be written to a temporary file and passed as an argument to your executable.  Leave this blank if your Plugin executable should run standalone.'
+			}) + '<div class="button small secondary" onClick="$P().editScript()"><i class="mdi mdi-text-box-edit-outline">&nbsp;</i>' + config.ui.buttons.edit_script + '</div>'
 		});
 		
 		// params (non-monitor only)
 		html += this.getFormRow({
 			id: 'd_ep_params',
-			label: 'Parameters:',
-			content: '<div id="d_params_table"></div>',
-			caption: 'Parameters are passed to your Plugin via JSON, and as environment variables. For example, you can use this to customize the PATH variable, if your Plugin requires it.'
+			content: '<div id="d_params_table"></div>'
 		});
 		
 		// groups (monitor type only)
 		html += this.getFormRow({
 			id: 'd_ep_groups',
-			label: 'Server Groups:',
 			content: this.getFormMenuMulti({
 				id: 'fe_ep_groups',
-				title: 'Select Groups',
-				placeholder: '(All Groups)',
 				options: app.groups,
 				values: plugin.groups || [],
 				default_icon: 'server-network',
 				'data-hold': 1
 				// 'data-shrinkwrap': 1
-			}),
-			caption: 'Select which server group(s) should run the monitoring Plugin.'
+			})
 		});
 		
 		// format (monitor type only)
 		html += this.getFormRow({
 			id: 'd_ep_format',
-			label: 'Format:',
 			content: this.getFormMenuSingle({
 				id: 'fe_ep_format',
-				title: 'Select Format',
-				options: [['text','Text'], ['json','JSON'], ['xml', 'XML']],
 				value: plugin.format || ''
-			}),
-			caption: 'Select the output format that the script generates, so it can be parsed correctly.'
+			})
 		});
 		
 		// quick
 		html += this.getFormRow({
 			id: 'd_ep_quick',
-			label: 'Advanced:',
 			content: this.getFormCheckbox({
 				id: 'fe_ep_quick',
-				label: 'Include in Quick Monitors',
 				checked: !!plugin.quick
-			}),
-			caption: 'Check this box to also run the monitoring plugin **every second** as part of the Quick Monitors system.  This is an advanced setting, so please use with caution.  [Learn More](#Docs/monitors/quickmon)'
+			})
 		});
 		
 		// UID
 		html += this.getFormRow({
 			id: 'd_ep_uid',
-			label: 'Run as User:',
 			content: this.getFormText({
 				id: 'fe_ep_uid',
 				class: 'monospace',
 				spellcheck: 'false',
 				value: plugin.uid || ''
-			}),
-			caption: "Optionally set the User ID (UID) for the Plugin to run as.  The UID may be either numerical or a string (`root`, `www`, etc.).  Linux/macOS only."
+			})
 		});
 		
 		// GID
 		html += this.getFormRow({
 			id: 'd_ep_gid',
-			label: 'Run as Group:',
 			content: this.getFormText({
 				id: 'fe_ep_gid',
 				class: 'monospace',
 				spellcheck: 'false',
 				value: plugin.gid || ''
-			}),
-			caption: "Optionally set the Group ID (GID) for the Plugin to run as.  The GID may be either numerical or a string (`wheel`, `admin`, etc.).  Linux/macOS only."
+			})
 		});
 		
 		// kill policy
 		html += this.getFormRow({
 			id: 'd_ep_kill',
-			label: 'Abort Policy:',
 			content: this.getFormMenuSingle({
 				id: 'fe_ep_kill',
-				title: 'Select Abort Policy',
-				options: [
-					{ id: 'none', title: 'Kill None', icon: 'peace' },
-					{ id: 'parent', title: 'Kill Parent Process', icon: 'target' },
-					{ id: 'all', title: 'Kill All Processes', icon: 'death-star-variant' }
-				],
 				value: plugin.kill,
 				// 'data-shrinkwrap': 1
-			}),
-			caption: 'Select how you would like xySat to handle shutting down running jobs when they are aborted.'
+			})
 		});
 		
 		// sudo
 		html += this.getFormRow({
 			id: 'd_ep_sudo',
-			label: 'Launch Options:',
 			content: this.getFormCheckbox({
 				id: 'fe_ep_sudo',
-				label: 'Wrap With Sudo',
 				checked: !!plugin.sudo
-			}),
-			caption: "Check this box to wrap the plugin executable in a call to `sudo` with the selected UID and GID.  This is useful for preserving the user's supplemental groups inside the job."
+			})
 		});
 		
 		// runner
 		html += this.getFormRow({
 			id: 'd_ep_runner',
-			label: 'Remote Jobs:',
 			content: this.getFormCheckbox({
 				id: 'fe_ep_runner',
-				label: 'Remote Job Runner',
 				checked: !!plugin.runner
-			}),
-			caption: 'This indicates that jobs will run remotely (i.e. in a Docker container or over SSH) and that xySat should not monitor local resources.  In these cases an intermediate launcher script such as [xyRun](https://github.com/pixlcore/xyrun) should be used on the remote side.'
+			})
 		});
 		
 		// notes
 		html += this.getFormRow({
-			label: 'Notes:',
+			id: 'd_ep_notes',
 			content: this.getFormTextarea({
 				id: 'fe_ep_notes',
 				rows: 5,
 				value: plugin.notes
-			}),
-			caption: 'Optionally enter notes for the plugin, for your own internal use.'
+			})
 		});
 		
 		return html;
@@ -1482,7 +1408,7 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		var mode = app.getCodemirrorModeFromBinary( $('#fe_ep_command').val() );
 		
 		this.editCodeAuto({
-			title: "Edit Plugin Script", 
+			title: config.ui.titles.edit_plugin_script, 
 			code: $('#fe_ep_script').val().trim(), 
 			format: mode,
 			editor_config: {
@@ -1550,10 +1476,10 @@ Page.Plugins = class Plugins extends Page.PageUtils {
 		}
 		
 		if (!plugin.title.length) {
-			return app.badField('#fe_ep_title', "Please enter a title for the plugin.");
+			return app.badField('#fe_ep_title');
 		}
 		if (!plugin.command.length) {
-			return app.badField('#fe_ep_command', "Please enter the executable path for the plugin.");
+			return app.badField('#fe_ep_command');
 		}
 		
 		switch (plugin.type) {

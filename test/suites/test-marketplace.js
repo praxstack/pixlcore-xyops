@@ -8,13 +8,14 @@ const fs = require('fs');
 const Path = require('path');
 const vm = require('vm');
 const Util = require('../../lib/util.js');
+const ui = require('../../internal/ui.json');
 
 function createMarketplace(current) {
 	// Load the actual browser helpers, Markdown renderer and Marketplace class.
 	// Only unrelated UI startup hooks need stubs; no browser or server is needed.
 	var context = vm.createContext({
 		Page: { PageUtils: class {} },
-		config: { ui: { marked_config: { mangle: false, headerIds: false } } },
+		config: { ui },
 		marked: require('marked'),
 		CodeMirror: { defineMode() {} },
 		$: { fn: {} }

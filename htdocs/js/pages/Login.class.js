@@ -37,7 +37,7 @@ Page.Login = class Login extends Page.Base {
 			return true;
 		}
 		
-		app.setWindowTitle('Login');
+		app.setWindowTitle(config.ui.titles.login);
 		// app.setHeaderTitle( '<i class="mdi mdi-login">&nbsp;</i>Login' );
 		app.setHeaderTitle( '' );
 		app.showSidebar(false);
@@ -46,8 +46,8 @@ Page.Login = class Login extends Page.Base {
 		html += '<form action="post">';
 		
 		html += '<div class="dialog inline">';
-			html += '<div class="dialog_title">User Login</div>';
-			html += '<div class="dialog_intro">Enter the username and password associated with your ' + config.name + ' account.</div>';
+			html += `<div class="dialog_title">${config.ui.titles.user_login}</div>`;
+			html += `<div class="dialog_intro">${substitute(config.ui.intros.login, { app: encode_entities(config.name) })}</div>`;
 			html += '<div class="dialog_content">';
 			html += '<div class="box_content">';
 			
@@ -55,7 +55,7 @@ Page.Login = class Login extends Page.Base {
 				
 				// username
 				html += this.getFormRow({
-					label: 'Username:',
+					id: 'd_login_username',
 					content: this.getFormText({
 						id: 'fe_login_username',
 						class: 'monospace',
@@ -67,7 +67,7 @@ Page.Login = class Login extends Page.Base {
 				
 				// password
 				html += this.getFormRow({
-					label: 'Password:',
+					id: 'd_login_password',
 					content: this.getFormText({
 						id: 'fe_login_password',
 						type: 'password',
@@ -85,9 +85,9 @@ Page.Login = class Login extends Page.Base {
 				// 	html += '<div class="button" onClick="$P().navCreateAccount()">Create Account...</div>';
 				// }
 				// html += '<div class="button mobile_hide" onClick="$P().cancelCreate()">Cancel</div>';
-				html += '<div class="button phone_collapse" onClick="$P().navPasswordRecovery()"><i class="mdi mdi-lock-reset">&nbsp;</i><span>Forgot Password...</span></div>';
-				if (config.sso_hybrid) html += '<div class="button phone_collapse" onClick="$P().navSSO()"><i class="mdi mdi-shield-account">&nbsp;</i><span>Login with SSO...</span></div>';
-				html += '<div class="button primary" onClick="$P().doLogin()"><i class="mdi mdi-key">&nbsp;</i><span>Login</span></div>';
+				html += `<div class="button phone_collapse" onClick="$P().navPasswordRecovery()"><i class="mdi mdi-lock-reset">&nbsp;</i><span>${config.ui.buttons.forgot_password}</span></div>`;
+				if (config.sso_hybrid) html += `<div class="button phone_collapse" onClick="$P().navSSO()"><i class="mdi mdi-shield-account">&nbsp;</i><span>${config.ui.buttons.login_with_sso}</span></div>`;
+				html += `<div class="button primary" onClick="$P().doLogin()"><i class="mdi mdi-key">&nbsp;</i><span>${config.ui.buttons.login}</span></div>`;
 			html += '</div>';
 		
 		html += '</div>'; // box_content
@@ -128,7 +128,7 @@ Page.Login = class Login extends Page.Base {
 		var password = $('#fe_login_password').val();
 		
 		if (username && password) {
-			Dialog.showProgress(1.0, "Logging in...");
+			Dialog.showProgress(1.0, 'login');
 			
 			app.api.post( 'user/login', {
 				username: username,
@@ -148,15 +148,15 @@ Page.Login = class Login extends Page.Base {
 	
 	showPasswordChangeForm(old_password) {
 		// show password change form
-		app.setWindowTitle('Change Password');
+		app.setWindowTitle(config.ui.titles.change_password);
 		app.showSidebar(false);
 		
 		var html = '';
 		html += '<form action="post">';
 		
 		html += '<div class="dialog inline">';
-			html += '<div class="dialog_title"><span class="danger">Change Initial Password</span></div>';
-			html += '<div class="dialog_intro">Please change your temporary account password to something more secure.</div>';
+			html += `<div class="dialog_title"><span class="danger">${config.ui.titles.change_initial_password}</span></div>`;
+			html += `<div class="dialog_intro">${config.ui.intros.change_initial_password}</div>`;
 			html += '<div class="dialog_content">';
 			html += '<div class="box_content">';
 			
@@ -164,7 +164,7 @@ Page.Login = class Login extends Page.Base {
 				
 				// current password
 				html += this.getFormRow({
-					label: 'Current Password:',
+					id: 'd_login_old_password',
 					content: this.getFormText({
 						type: 'password',
 						id: 'fe_login_old_password',
@@ -174,13 +174,12 @@ Page.Login = class Login extends Page.Base {
 						maxlength: 256,
 						value: old_password
 					}),
-					suffix: app.get_password_toggle_html(),
-					caption: "Enter your current account password here."
+					suffix: app.get_password_toggle_html()
 				});
 				
 				// new password
 				html += this.getFormRow({
-					label: 'New Password:',
+					id: 'd_login_new_password',
 					content: this.getFormText({
 						type: 'password',
 						id: 'fe_login_new_password',
@@ -190,13 +189,12 @@ Page.Login = class Login extends Page.Base {
 						maxlength: 256,
 						value: ''
 					}),
-					suffix: app.get_password_toggle_html(),
-					caption: "Enter a new password for your account here."
+					suffix: app.get_password_toggle_html()
 				});
 				
 				// verify password
 				html += this.getFormRow({
-					label: 'Verify Password:',
+					id: 'd_login_verify_password',
 					content: this.getFormText({
 						type: 'password',
 						id: 'fe_login_verify_password',
@@ -206,14 +204,13 @@ Page.Login = class Login extends Page.Base {
 						maxlength: 256,
 						value: ''
 					}),
-					suffix: app.get_password_toggle_html(),
-					caption: "Please enter the new password one more time for verification."
+					suffix: app.get_password_toggle_html()
 				});
 			
 			html += '</div>';
 			
 			html += '<div class="dialog_buttons">';
-				html += '<div class="button delete" onClick="$P().doChangePassword()"><i class="mdi mdi-key">&nbsp;</i>Change Password</div>';
+				html += `<div class="button delete" onClick="$P().doChangePassword()"><i class="mdi mdi-key">&nbsp;</i>${config.ui.buttons.change_initial_password}</div>`;
 			html += '</div>';
 		
 		html += '</div>'; // box_content
@@ -245,24 +242,24 @@ Page.Login = class Login extends Page.Base {
 		var verify_password = $('#fe_login_verify_password').val();
 		
 		if (!old_password.length) {
-			return app.badField('#fe_login_old_password', "Please enter your current account password.");
+			return app.badField('#fe_login_old_password');
 		}
 		if (!new_password.length) {
-			return app.badField('#fe_login_new_password', "Please enter a new password for your account.");
+			return app.badField('#fe_login_new_password');
 		}
 		if (new_password !== verify_password) {
-			return app.badField('#fe_login_verify_password', "Your new passwords do not match.");
+			return app.badField('#fe_login_verify_password');
 		}
 		
 		updates.old_password = old_password;
 		updates.new_password = new_password;
 		
-		Dialog.showProgress( 1.0, "Changing password..." );
+		Dialog.showProgress( 1.0, 'change_password' );
 		
 		app.api.post( 'user/update', updates, function(resp) {
 			// save complete
 			Dialog.hideProgress();
-			app.showMessage('success', "Your account password was updated successfully.");
+			app.showMessage('success', 'account_password_updated');
 			Nav.go( app.navAfterLogin || config.DefaultPage );
 		} );
 	}
@@ -287,15 +284,15 @@ Page.Login = class Login extends Page.Base {
 	
 	showCreateAccountForm() {
 		// allow user to create a new account
-		app.setWindowTitle('Create Account');
+		app.setWindowTitle(config.ui.titles.create_account);
 		app.showSidebar(false);
 		
 		var html = '';
 		html += '<form action="post">';
 		
 		html += '<div class="dialog inline wider">';
-			html += '<div class="dialog_title">Create Account</div>';
-			html += '<div class="dialog_intro">Fill out this form to sign up for ' + config.name + '.</div>';
+			html += `<div class="dialog_title">${config.ui.titles.create_account}</div>`;
+			html += `<div class="dialog_intro">${substitute(config.ui.intros.create_account, { app: encode_entities(config.name) })}</div>`;
 			html += '<div class="dialog_content">';
 			html += '<div class="box_content">';
 			
@@ -303,19 +300,18 @@ Page.Login = class Login extends Page.Base {
 				
 				// username
 				html += this.getFormRow({
-					label: 'Username:',
+					id: 'd_ca_username',
 					content: this.getFormText({
 						id: 'fe_ca_username',
 						class: 'monospace',
 						spellcheck: 'false',
 						autocomplete: 'off'
-					}),
-					caption: 'Enter a unique alphanumeric username for your account.'
+					})
 				});
 				
 				// password
 				html += this.getFormRow({
-					label: 'Password:',
+					id: 'd_ca_password',
 					content: this.getFormText({
 						id: 'fe_ca_password',
 						type: 'password',
@@ -323,48 +319,43 @@ Page.Login = class Login extends Page.Base {
 						spellcheck: 'false',
 						autocomplete: 'new-password'
 					}),
-					suffix: app.get_password_toggle_html(),
-					caption: 'Enter a secure password that you will not forget.'
+					suffix: app.get_password_toggle_html()
 				});
 				
 				// full name
 				html += this.getFormRow({
-					label: 'Display Name:',
+					id: 'd_ca_fullname',
 					content: this.getFormText({
 						id: 'fe_ca_fullname',
 						spellcheck: 'false',
 						autocomplete: 'name'
-					}),
-					caption: 'Your name will be used for display purposes only.'
+					})
 				});
 				
 				// email
 				html += this.getFormRow({
-					label: 'Email Address:',
+					id: 'd_ca_email',
 					content: this.getFormText({
 						id: 'fe_ca_email',
 						spellcheck: 'false',
 						autocomplete: 'email',
 						onChange: '$P().suggestUsername()'
-					}),
-					caption: 'We will never send you unsoliticed e-mails.'
+					})
 				});
 				
 				html += this.getFormRow({
-					label: 'Terms:',
+					id: 'd_ca_terms',
 					content: this.getFormCheckbox({
 						id: 'fe_ca_terms',
-						checked: false,
-						label: 'I agree to the terms and conditions.'
-					}),
-					caption: 'Please read our <a href="/terms" target="_blank">terms of use</a> and <a href="/privacy" target="_blank">privacy policy</a>.'
+						checked: false
+					})
 				});
 				
 			html += '</div>';
 			
 			html += '<div class="dialog_buttons">';
-				html += '<div class="button" onClick="$P().cancelCreate()">Cancel</div>';
-				html += '<div class="button primary" onClick="$P().doCreateAccount()"><i class="mdi mdi-account-plus">&nbsp;</i>Create</div>';
+				html += `<div class="button" onClick="$P().cancelCreate()">${config.ui.buttons.cancel}</div>`;
+				html += `<div class="button primary" onClick="$P().doCreateAccount()"><i class="mdi mdi-account-plus">&nbsp;</i>${config.ui.buttons.create_account}</div>`;
 			html += '</div>';
 		
 		html += '</div>'; // box_content
@@ -399,29 +390,29 @@ Page.Login = class Login extends Page.Base {
 		var password = trim($('#fe_ca_password').val());
 		
 		if (!username.length) {
-			return app.badField('#fe_ca_username', "Please enter a username for your account.");
+			return app.badField('#fe_ca_username');
 		}
 		if (!username.match(/^[\w\-\.]+$/)) {
-			return app.badField('#fe_ca_username', "Please make sure your username contains only alphanumerics, dashes and periods.");
+			return app.badField('#fe_ca_username', config.ui.errors.new_user_invalid_username);
 		}
 		if (!email.length) {
-			return app.badField('#fe_ca_email', "Please enter an e-mail address where you can be reached.");
+			return app.badField('#fe_ca_email');
 		}
 		if (!email.match(/^\S+\@\S+$/)) {
-			return app.badField('#fe_ca_email', "The e-mail address you entered does not appear to be correct.");
+			return app.badField('#fe_ca_email', config.ui.errors.new_user_invalid_email);
 		}
 		if (!full_name.length) {
-			return app.badField('#fe_ca_fullname', "Please enter your first and last names. These are used only for display purposes.");
+			return app.badField('#fe_ca_fullname');
 		}
 		if (!password.length) {
-			return app.badField('#fe_ca_password', "Please enter a secure password to protect your account.");
+			return app.badField('#fe_ca_password');
 		}
 		if (!$('#fe_ca_terms').is(':checked')) {
-			return app.badField('#fe_ca_terms', "You must accept the terms & conditions to create your account.");
+			return app.badField('#fe_ca_terms');
 		}
 		
 		Dialog.hide();
-		Dialog.showProgress( 1.0, "Creating account..." );
+		Dialog.showProgress( 1.0, 'create_account' );
 		
 		app.api.post( 'user/create', {
 			username: username,
@@ -431,7 +422,7 @@ Page.Login = class Login extends Page.Base {
 		}, 
 		function(resp) {
 			Dialog.hideProgress();
-			app.showMessage('success', "Account created successfully.");
+			app.showMessage('success', 'account_created');
 			
 			app.setPref('username', username);
 			Nav.go( 'Login', true );
@@ -446,15 +437,15 @@ Page.Login = class Login extends Page.Base {
 	
 	showRecoverPasswordForm() {
 		// allow user to recover their password
-		app.setWindowTitle('Forgot Password');
+		app.setWindowTitle(config.ui.titles.forgot_password);
 		app.showSidebar(false);
 		
 		var html = '';
 		html += '<form action="post">';
 		
 		html += '<div class="dialog inline">';
-			html += '<div class="dialog_title">Forgot Password</div>';
-			html += '<div class="dialog_intro">Please enter the username and e-mail address associated with your account, and we will send you instructions for resetting your password.</div>';
+			html += `<div class="dialog_title">${config.ui.titles.forgot_password}</div>`;
+			html += `<div class="dialog_intro">${config.ui.intros.forgot_password}</div>`;
 			html += '<div class="dialog_content">';
 			html += '<div class="box_content">';
 			
@@ -462,7 +453,7 @@ Page.Login = class Login extends Page.Base {
 				
 				// username
 				html += this.getFormRow({
-					label: 'Username:',
+					id: 'd_pr_username',
 					content: this.getFormText({
 						id: 'fe_pr_username',
 						class: 'monospace',
@@ -474,7 +465,7 @@ Page.Login = class Login extends Page.Base {
 				
 				// email
 				html += this.getFormRow({
-					label: 'Email Address:',
+					id: 'd_pr_email',
 					content: this.getFormText({
 						id: 'fe_pr_email',
 						spellcheck: 'false',
@@ -485,8 +476,8 @@ Page.Login = class Login extends Page.Base {
 			html += '</div>';
 			
 			html += '<div class="dialog_buttons">';
-				html += '<div class="button" onClick="$P().cancelRecover()">Cancel</div>';
-				html += '<div class="button primary" onClick="$P().doSendRecoveryEmail()"><i class="mdi mdi-email-outline">&nbsp;</i>Send Email</div>';
+				html += `<div class="button" onClick="$P().cancelRecover()">${config.ui.buttons.cancel}</div>`;
+				html += `<div class="button primary" onClick="$P().doSendRecoveryEmail()"><i class="mdi mdi-email-outline">&nbsp;</i>${config.ui.buttons.send_email}</div>`;
 			html += '</div>';
 		
 		html += '</div>'; // box_content
@@ -517,7 +508,7 @@ Page.Login = class Login extends Page.Base {
 		if (username.match(/^[\w\-\.]+$/)) {
 			if (email.match(/.+\@.+/)) {
 				Dialog.hide();
-				Dialog.showProgress( 1.0, "Sending Email..." );
+				Dialog.showProgress( 1.0, 'send_email' );
 				
 				app.api.post( 'user/forgot_password', {
 					username: username,
@@ -525,17 +516,17 @@ Page.Login = class Login extends Page.Base {
 				}, 
 				function(resp) {
 					Dialog.hideProgress();
-					app.showMessage('info', "Please check your email for password reset instructions.");
+					app.showMessage('info', 'password_recovery_sent');
 					Nav.go('Login', true);
 				} ); // api.post
 				
 			} // good address
 			else {
-				app.badField('#fe_pr_email', "The email address you entered does not appear to be correct.");
+				app.badField('#fe_pr_email');
 			}
 		} // good username
 		else {
-			app.badField('#fe_pr_username', "The username you entered does not appear to be correct.");
+			app.badField('#fe_pr_username');
 		}
 	}
 	
@@ -543,15 +534,15 @@ Page.Login = class Login extends Page.Base {
 		// show password reset form
 		this.recoveryKey = args.h;
 		
-		app.setWindowTitle('Reset Password');
+		app.setWindowTitle(config.ui.titles.reset_password);
 		app.showSidebar(false);
 		
 		var html = '';
 		html += '<form action="post">';
 		
 		html += '<div class="dialog inline">';
-			html += '<div class="dialog_title">Reset Password</div>';
-			html += '<div class="dialog_intro">Please enter a new password for your account.</div>';
+			html += `<div class="dialog_title">${config.ui.titles.reset_password}</div>`;
+			html += `<div class="dialog_intro">${config.ui.intros.reset_password}</div>`;
 			html += '<div class="dialog_content">';
 			html += '<div class="box_content">';
 			
@@ -559,7 +550,7 @@ Page.Login = class Login extends Page.Base {
 				
 				// username
 				html += this.getFormRow({
-					label: 'Username:',
+					id: 'd_reset_username',
 					content: this.getFormText({
 						id: 'fe_reset_username',
 						class: 'monospace',
@@ -570,7 +561,7 @@ Page.Login = class Login extends Page.Base {
 				});
 				
 				html += this.getFormRow({
-					label: 'New Password:',
+					id: 'd_reset_password',
 					content: this.getFormText({
 						id: 'fe_reset_password',
 						type: 'password',
@@ -584,8 +575,8 @@ Page.Login = class Login extends Page.Base {
 			html += '</div>';
 			
 			html += '<div class="dialog_buttons">';
-				html += '<div class="button" onClick="$P().cancelCreate()">Cancel</div>';
-				html += '<div class="button primary" onClick="$P().doResetPassword()"><i class="mdi mdi-key">&nbsp;</i>Reset Password</div>';
+				html += `<div class="button" onClick="$P().cancelCreate()">${config.ui.buttons.cancel}</div>`;
+				html += `<div class="button primary" onClick="$P().doResetPassword()"><i class="mdi mdi-key">&nbsp;</i>${config.ui.buttons.reset_password}</div>`;
 			html += '</div>';
 		
 		html += '</div>'; // box_content
@@ -614,7 +605,7 @@ Page.Login = class Login extends Page.Base {
 		
 		if (username && new_password) {
 			
-			Dialog.showProgress( 1.0, "Resetting password..." );
+			Dialog.showProgress( 1.0, 'reset_password' );
 			
 			app.api.post( 'user/reset_password', {
 				username: username,
@@ -630,7 +621,7 @@ Page.Login = class Login extends Page.Base {
 				Nav.go( 'Login', true );
 				
 				setTimeout( function() {
-					app.showMessage('success', "Your password was reset successfully.");
+					app.showMessage('success', 'password_reset');
 				}, 100 );
 			} ); // post
 		}

@@ -18,7 +18,10 @@ exports.tests = [
 			return { id: 'kcronicle' + idx, key, title: 'Imported Key ' + idx, active: idx ? 1 : '1', privileges: { admin: 1 } };
 		});
 		var converter = new Util();
-		converter.config = { get: () => 'UTC', getPath: () => [] };
+		converter.config = {
+			get: () => 'UTC',
+			getPath: path => this.xy.config.getPath(path)
+		};
 		converter.logDebug = function() {};
 		
 		try {
@@ -38,7 +41,8 @@ exports.tests = [
 			var auth = new API();
 			auth.api_keys = imported;
 			auth.logAPI = function() {};
-			auth.config = converter.config;
+			auth.config = this.xy.config;
+			auth.getErrorMessage = Util.prototype.getErrorMessage;
 			
 			// Check both the stored representation and authentication with each
 			// original plaintext key.  The ID must survive because it is the salt.

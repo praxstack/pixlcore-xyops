@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const Tools = require('pixl-tools');
 const Actions = require('../../lib/action.js');
 const AlertSystem = require('../../lib/alert.js');
+const Util = require('../../lib/util.js');
 
 exports.tests = [
 
@@ -46,12 +47,16 @@ exports.tests = [
 		const deliveries = [];
 		const channel = data.channel;
 		const common = {
+			config: this.xy.config,
 			channels: [channel],
 			getDailyCustomStat() { return 0; },
 			updateDailyCustomStat() {}
 		};
 		const actions = Object.assign(new Actions(), common, {
 			appendMetaLog() {},
+			getJobMetaMessage: Util.prototype.getJobMetaMessage,
+			smartSub: Util.prototype.smartSub,
+			messageSub: Util.prototype.messageSub,
 			logAction() {},
 			runJobAction_email(job, action, callback) {
 				deliveries.push({ source: 'job', email: action.email });

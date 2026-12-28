@@ -135,7 +135,7 @@ find(items, 'details.name', 'backup')
 
 | Function | Usage | Description |
 |----------|-------|-------------|
-| `bytes` | `bytes(1048576) == "1 MB"` | Returns a human-friendly size given a raw byte count. |
+| `bytes` | `bytes(1048576)` | Formats a raw byte count for the server locale, such as `1 MiB` in English. |
 | `number` | `number(1048576) == "1,048,576"` | Returns a human-friendly localized number (in the server's locale). |
 | `pct` | `pct(0.5, 1.0) == "50%"` | Returns a human-friendly percentage given a value and a maximum. |
 | `integer` | `integer("1abc") == "1"` | Attempts to coerce an integer out of a string. |

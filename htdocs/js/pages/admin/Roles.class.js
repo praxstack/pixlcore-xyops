@@ -32,8 +32,8 @@ Page.Roles = class Roles extends Page.PageUtils {
 	
 	gosub_list(args) {
 		// show User Role list
-		app.setWindowTitle( "User Roles" );
-		app.setHeaderTitle( '<i class="mdi mdi-account-group">&nbsp;</i>User Roles' );
+		app.setWindowTitle('role_list');
+		app.setHeaderTitle('role_list');
 		this.loading();
 		app.api.post( 'app/get_roles', copy_object(args), this.receive_roles.bind(this), this.fullPageError.bind(this) );
 	}
@@ -51,26 +51,24 @@ Page.Roles = class Roles extends Page.PageUtils {
 			return a.title.toLowerCase().localeCompare( b.title.toLowerCase() );
 		} );
 		
-		// NOTE: Don't change these columns without also changing the responsive css column collapse rules in style.css
-		var cols = ['<i class="mdi mdi-checkbox-marked-outline"></i>', 'Role Title', 'Role ID', 'Users', 'Author', 'Created', 'Actions'];
-		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'User Roles';
+			html += config.ui.titles.user_roles;
 		html += '</div>';
 		html += '<div class="box_content table">';
 		
+		// Column order must match the collapse rules for .role_grid in responsive.css.
 		var grid_opts = {
+			id: 't_rl_roles',
 			rows: this.roles,
-			cols: cols,
-			data_type: 'role',
-			grid_template_columns: 'min-content' + ' auto'.repeat( cols.length - 1 )
+			class: 'data_grid role_grid',
+			grid_template_columns: 'min-content auto auto auto auto auto auto'
 		};
 		
 		html += this.getBasicGrid( grid_opts, function(item, idx) {
 			var actions = [
-				'<button class="link" onClick="$P().edit_role('+idx+')"><b>Edit</b></button>',
-				'<button class="link danger" onClick="$P().delete_role('+idx+')"><b>Delete</b></button>'
+				'<button class="link" onClick="$P().edit_role('+idx+')"><b>' + config.ui.links.edit + '</b></button>',
+				'<button class="link danger" onClick="$P().delete_role('+idx+')"><b>' + config.ui.links.delete + '</b></button>'
 			];
 			
 			var num_users = 0;
@@ -96,9 +94,9 @@ Page.Roles = class Roles extends Page.PageUtils {
 		html += '</div>'; // box_content
 		
 		html += '<div class="box_buttons">';
-			html += '<div class="button phone_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>Import File...</span></div>';
-			html += '<div class="button secondary phone_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>Revision History...</span></div>';
-			html += '<div class="button default" id="btn_new" onClick="$P().edit_role(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>New Role...</span></div>';
+			html += '<div class="button phone_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>' + config.ui.buttons.import_file + '</span></div>';
+			html += '<div class="button secondary phone_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>' + config.ui.buttons.revision_history + '</span></div>';
+			html += '<div class="button default" id="btn_new" onClick="$P().edit_role(-1)"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>' + config.ui.buttons.new_role + '</span></div>';
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -115,7 +113,7 @@ Page.Roles = class Roles extends Page.PageUtils {
 		
 		if (config.alt_to_toggle && !app.lastClick.altKey) {
 			$(elem).prop('checked', !$(elem).is(':checked'));
-			return app.showMessage('warning', "Accidental Click Protection: Please hold the Alt/Opt key to toggle this checkbox.", 8);
+			return app.showMessage('warning', 'alt_to_toggle', 8);
 		}
 		
 		item.enabled = !!$(elem).is(':checked');
@@ -147,17 +145,17 @@ Page.Roles = class Roles extends Page.PageUtils {
 	gosub_new(args) {
 		// create new role
 		var html = '';
-		app.setWindowTitle( "New User Role" );
+		app.setWindowTitle( config.ui.titles.new_user_role );
 		
 		app.setHeaderNav([
-			{ icon: 'account-group', loc: '#Roles?sub=list', title: 'User Roles' },
-			{ icon: 'account-group-outline', title: "New Role" }
+			'role_list',
+			'new_role'
 		]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'New User Role';
-			html += '<div class="box_subtitle"><a href="#Roles?sub=list">&laquo; Back to Role List</a></div>';
+			html += config.ui.titles.new_user_role;
+			html += `<div class="box_subtitle"><a href="#Roles?sub=list">${config.ui.links.back_to_role_list}</a></div>`;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
@@ -178,9 +176,9 @@ Page.Roles = class Roles extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button phone_collapse" onClick="$P().cancel_role_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
-			html += '<div class="button secondary phone_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
-			html += '<div class="button save" id="btn_save" onClick="$P().do_new_role()"><i class="mdi mdi-floppy">&nbsp;</i><span>Create Role</span></div>';
+			html += '<div class="button phone_collapse" onClick="$P().cancel_role_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>' + config.ui.buttons.cancel + '</span></div>';
+			html += '<div class="button secondary phone_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>' + config.ui.buttons.export + '</span></div>';
+			html += '<div class="button save" id="btn_save" onClick="$P().do_new_role()"><i class="mdi mdi-floppy">&nbsp;</i><span>' + config.ui.buttons.create_role + '</span></div>';
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -208,7 +206,7 @@ Page.Roles = class Roles extends Page.PageUtils {
 		
 		this.role = role;
 		
-		Dialog.showProgress( 1.0, "Creating User Role..." );
+		Dialog.showProgress( 1.0, 'create_role' );
 		app.api.post( 'app/create_role', role, this.new_role_finish.bind(this) );
 	}
 	
@@ -221,7 +219,7 @@ Page.Roles = class Roles extends Page.PageUtils {
 		$('.button.save').removeClass('primary');
 		Nav.go( 'Roles?sub=list' );
 		
-		app.showMessage('success', "The new user role was created successfully.");
+		app.showMessage('success', 'role_created');
 	}
 	
 	gosub_edit(args) {
@@ -236,18 +234,18 @@ Page.Roles = class Roles extends Page.PageUtils {
 		this.role = resp.role;
 		if (!this.active) return; // sanity
 		
-		app.setWindowTitle( "Editing User Role \"" + (this.role.title) + "\"" );
+		app.setWindowTitle( substitute(config.ui.titles.edit_user_role, { title: this.role.title }) );
 		
 		app.setHeaderNav([
-			{ icon: 'account-group', loc: '#Roles?sub=list', title: 'User Roles' },
-			{ icon: this.role.icon || 'account-group-outline', title: this.role.title }
+			'role_list',
+			{ icon: this.role.icon || 'account-group-outline', title: encode_entities(this.role.title) }
 		]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += '<div class="button icon right secondary" title="Revision History..." onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>';
-			html += 'Edit Role Details';
-			html += '<div class="box_subtitle"><a href="#Roles?sub=list">&laquo; Back to Role List</a></div>';
+			html += `<div class="button icon right secondary" title="${encode_attrib_entities(config.ui.tooltips.revision_history)}" onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>`;
+			html += config.ui.titles.edit_role_details;
+			html += `<div class="box_subtitle"><a href="#Roles?sub=list">${config.ui.links.back_to_role_list}</a></div>`;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
@@ -257,11 +255,11 @@ Page.Roles = class Roles extends Page.PageUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button cancel mobile_collapse" onClick="$P().cancel_role_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Close</span></div>';
-			html += '<div class="button danger mobile_collapse" onClick="$P().show_delete_role_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>Delete...</span></div>';
-			html += '<div class="button secondary mobile_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
+			html += '<div class="button cancel mobile_collapse" onClick="$P().cancel_role_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>' + config.ui.buttons.close + '</span></div>';
+			html += '<div class="button danger mobile_collapse" onClick="$P().show_delete_role_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>' + config.ui.buttons.delete + '</span></div>';
+			html += '<div class="button secondary mobile_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>' + config.ui.buttons.export + '</span></div>';
 			// html += '<div class="button secondary mobile_collapse" onClick="$P().go_edit_history()"><i class="mdi mdi-history">&nbsp;</i><span>History...</span></div>';
-			html += '<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_role()"><i class="mdi mdi-floppy">&nbsp;</i><span>Save Changes</span></div>';
+			html += '<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_role()"><i class="mdi mdi-floppy">&nbsp;</i><span>' + config.ui.buttons.save_changes + '</span></div>';
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -282,7 +280,7 @@ Page.Roles = class Roles extends Page.PageUtils {
 		if (!role) return; // error
 		
 		this.showExportOptions({
-			name: 'role',
+			name: config.ui.data_types.role.name,
 			dataType: 'role',
 			api: this.args.id ? 'update_role' : 'create_role',
 			data: role
@@ -301,7 +299,7 @@ Page.Roles = class Roles extends Page.PageUtils {
 		
 		this.role = role;
 		
-		Dialog.showProgress( 1.0, "Saving User Role..." );
+		Dialog.showProgress( 1.0, 'save_role' );
 		app.api.post( 'app/update_role', role, this.save_role_finish.bind(this) );
 	}
 	
@@ -313,16 +311,17 @@ Page.Roles = class Roles extends Page.PageUtils {
 		
 		// Nav.go( 'Roles?sub=list' );
 		this.triggerSaveComplete();
-		app.showMessage('success', "The user role was saved successfully.");
+		app.showMessage('success', 'role_saved');
 	}
 	
 	show_delete_role_dialog() {
 		// show dialog confirming role delete action
 		var self = this;
 		
-		Dialog.confirmDanger( 'Delete User Role', "Are you sure you want to <b>permanently delete</b> the user role &ldquo;" + this.role.title + "&rdquo;?  There is no way to undo this action.", ['trash-can', 'Delete'], function(result) {
+		var message = substitute(config.ui.messages.role_delete_confirm, { title: encode_entities(this.role.title) });
+		Dialog.confirmDanger( 'delete_role', message, ['trash-can', config.ui.buttons.delete_confirm], function(result) {
 			if (result) {
-				Dialog.showProgress( 1.0, "Deleting User Role..." );
+				Dialog.showProgress( 1.0, 'delete_role' );
 				app.api.post( 'app/delete_role', self.role, self.delete_role_finish.bind(self) );
 			}
 		} );
@@ -336,7 +335,7 @@ Page.Roles = class Roles extends Page.PageUtils {
 		
 		$('.button.save').removeClass('primary');
 		Nav.go('Roles?sub=list', 'force');
-		app.showMessage('success', "The user role &ldquo;" + this.role.title + "&rdquo; was deleted successfully.");
+		app.showMessage('success', substitute(config.ui.messages.role_deleted, { title: encode_entities(this.role.title) }));
 	}
 	
 	get_role_edit_html() {
@@ -347,7 +346,7 @@ Page.Roles = class Roles extends Page.PageUtils {
 		if (role.id) {
 			// id
 			html += this.getFormRow({
-				label: 'Role ID:',
+				id: 'd_ur_id',
 				content: this.getFormText({
 					id: 'fe_ur_id',
 					class: 'monospace',
@@ -355,53 +354,44 @@ Page.Roles = class Roles extends Page.PageUtils {
 					disabled: 'disabled',
 					value: role.id
 				}),
-				suffix: this.getFormIDCopier(),
-				caption: 'This is a unique ID for the role, used by the xyOps API.  It cannot be changed.'
+				suffix: this.getFormIDCopier()
 			});
 		}
 		
 		// title
 		html += this.getFormRow({
-			label: 'Role Title:',
+			id: 'd_ur_title',
 			content: this.getFormText({
 				id: 'fe_ur_title',
 				value: role.title
-			}),
-			caption: 'Enter the title of the application that will be using the User Role.'
+			})
 		});
 		
 		// enabled
 		html += this.getFormRow({
-			label: 'Status:',
+			id: 'd_ur_enabled',
 			content: this.getFormCheckbox({
 				id: 'fe_ur_enabled',
-				label: 'Role Enabled',
 				checked: role.enabled
-			}),
-			caption: 'Check this box to enable the user role, and allow the permissions to propagate.'
+			})
 		});
 		
 		// icon
 		html += this.getFormRow({
-			label: 'Custom Icon:',
+			id: 'd_ur_icon',
 			content: this.getFormMenuSingle({
 				id: 'fe_ur_icon',
-				title: 'Select icon for role',
-				placeholder: 'Select icon for role...',
-				options: [['', '(None)']].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
+				options: [['', config.ui.menu_bits.generic_none]].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
 				value: role.icon || '',
 				// 'data-shrinkwrap': 1
-			}),
-			caption: 'Optionally choose an icon for the role.'
+			})
 		});
 		
 		// privilege list
 		html += this.getFormRow({
-			label: 'Privileges:',
+			id: 'd_ur_privs',
 			content: this.getFormMenuMulti({
 				id: 'fe_ak_privs',
-				title: 'Select Privileges',
-				placeholder: 'Click to assign privileges...',
 				options: config.ui.privilege_list,
 				values: hash_keys_to_array( role.privileges ),
 				default_icon: 'card-bulleted-outline',
@@ -409,49 +399,41 @@ Page.Roles = class Roles extends Page.PageUtils {
 				'data-hold': 1,
 				'data-volatile': 1,
 				'data-admin_set': role.privileges.admin ? 1 : ''
-			}),
-			caption: 'Select which privileges the user role should have. Administrators have <b>all</b> privileges.'
+			})
 		});
 		
 		// category privileges
 		html += this.getFormRow({
-			label: 'Categories:',
+			id: 'd_ur_cats',
 			content: this.getFormMenuMulti({
 				id: 'fe_ur_cats',
-				title: 'Limit role to categories',
-				placeholder: '(All Categories)',
 				options: app.categories,
 				values: role.categories || [],
 				default_icon: 'folder-open-outline',
 				'data-hold': 1
-			}),
-			caption: 'Optionally limit the role\'s access to specific categories only.  This only applies for non-administrators.'
+			})
 		});
 		
 		// group privileges
 		html += this.getFormRow({
-			label: 'Groups:',
+			id: 'd_ur_groups',
 			content: this.getFormMenuMulti({
 				id: 'fe_ur_groups',
-				title: 'Limit role to server groups',
-				placeholder: '(All Groups)',
 				options: app.groups,
 				values: role.groups || [],
 				default_icon: 'server-network',
 				'data-hold': 1
-			}),
-			caption: 'Optionally limit the role\'s access to specific server groups only.  This only applies for non-administrators.'
+			})
 		});
 		
 		// notes
 		html += this.getFormRow({
-			label: 'Notes:',
+			id: 'd_ur_notes',
 			content: this.getFormTextarea({
 				id: 'fe_ur_notes',
 				rows: 5,
 				value: role.notes
-			}),
-			caption: 'Optionally enter notes for the role, for your own internal use.'
+			})
 		});
 		
 		return html;
@@ -494,7 +476,7 @@ Page.Roles = class Roles extends Page.PageUtils {
 		role.notes = $('#fe_ur_notes').val();
 		
 		if (!role.title.length) {
-			return app.badField('#fe_ur_title', "Please enter a title for the role.");
+			return app.badField('#fe_ur_title');
 		}
 		
 		return role;

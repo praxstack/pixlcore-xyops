@@ -20,8 +20,8 @@ Page.System = class System extends Page.PageUtils {
 		this.args = args;
 		
 		app.showSidebar(true);
-		app.setHeaderTitle( '<i class="mdi mdi-desktop-classic">&nbsp;</i>System Status &amp; Maintenance' );
-		app.setWindowTitle( "System Status & Maintenance" );
+		app.setHeaderTitle('system_status');
+		app.setWindowTitle('system_status');
 		
 		this.loading();
 		
@@ -48,7 +48,7 @@ Page.System = class System extends Page.PageUtils {
 		// internal jobs
 		html += '<div class="box" id="d_sys_jobs">';
 			html += '<div class="box_title">';
-				html += 'Internal System Jobs';
+				html += config.ui.titles.internal_system_jobs;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				// html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -58,7 +58,7 @@ Page.System = class System extends Page.PageUtils {
 		// extensions
 		html += '<div class="box" id="d_sys_exts">';
 			html += '<div class="box_title">';
-				html += 'Active Extensions';
+				html += config.ui.titles.active_extensions;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				// html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -68,7 +68,7 @@ Page.System = class System extends Page.PageUtils {
 		// terminals
 		html += '<div class="box" id="d_sys_terminals">';
 			html += '<div class="box_title">';
-				html += 'Open Terminals';
+				html += config.ui.titles.open_terminals;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				// html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -78,7 +78,7 @@ Page.System = class System extends Page.PageUtils {
 		// websockets
 		html += '<div class="box" id="d_sys_sockets">';
 			html += '<div class="box_title">';
-				html += 'Connected Users';
+				html += config.ui.titles.connected_users;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				// html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -90,38 +90,38 @@ Page.System = class System extends Page.PageUtils {
 		
 		// import data
 		html += '<div class="maint_unit">';
-			html += '<div class="button danger" onClick="$P().prompt_import_data()"><i class="mdi mdi-database-import-outline">&nbsp;</i>Import Data...</div>';
-			html += '<div class="caption">Import data from a local archive file on disk.</div>';
+			html += '<div class="button danger" onClick="$P().prompt_import_data()"><i class="mdi mdi-database-import-outline">&nbsp;</i>' + config.ui.buttons.import_data + '</div>';
+			html += '<div class="caption">' + config.ui.pages.System.maintenance_captions.import_data + '</div>';
 		html += '</div>';
 		
 		// export data
 		html += '<div class="maint_unit">';
-			html += '<div class="button secondary" onClick="$P().do_export_data()"><i class="mdi mdi-database-export-outline">&nbsp;</i>Export Data...</div>';
-			html += '<div class="caption">Export a custom selection of data and download a compressed archive to disk.</div>';
+			html += '<div class="button secondary" onClick="$P().do_export_data()"><i class="mdi mdi-database-export-outline">&nbsp;</i>' + config.ui.buttons.export_data + '</div>';
+			html += '<div class="caption">' + config.ui.pages.System.maintenance_captions.export_data + '</div>';
 		html += '</div>';
 		
 		// delete data
 		html += '<div class="maint_unit">';
-			html += '<div class="button danger" onClick="$P().do_delete_data()"><i class="mdi mdi-trash-can-outline">&nbsp;</i>Delete Data...</div>';
-			html += '<div class="caption">Permanently delete selected data.  Consider backing it up first!</div>';
+			html += '<div class="button danger" onClick="$P().do_delete_data()"><i class="mdi mdi-trash-can-outline">&nbsp;</i>' + config.ui.buttons.delete_data + '</div>';
+			html += '<div class="caption">' + config.ui.pages.System.maintenance_captions.delete_data + '</div>';
 		html += '</div>';
 		
 		// nightly maint
 		html += '<div class="maint_unit">';
-			html += '<div class="button secondary" onClick="$P().do_run_maint()"><i class="mdi mdi-database-clock-outline">&nbsp;</i>Run Maintenance...</div>';
-			html += '<div class="caption">Run the nightly database maintenance process manually.</div>';
+			html += '<div class="button secondary" onClick="$P().do_run_maint()"><i class="mdi mdi-database-clock-outline">&nbsp;</i>' + config.ui.buttons.run_maintenance + '</div>';
+			html += '<div class="caption">' + config.ui.pages.System.maintenance_captions.run_maintenance + '</div>';
 		html += '</div>';
 		
 		// vacuum sqlite
 		html += '<div class="maint_unit">';
-			html += '<div class="button secondary" onClick="$P().do_optimize_db()"><i class="mdi mdi-database-refresh-outline">&nbsp;</i>Optimize Database...</div>';
-			html += '<div class="caption">Run database optimization procedure to reduce disk storage.</div>';
+			html += '<div class="button secondary" onClick="$P().do_optimize_db()"><i class="mdi mdi-database-refresh-outline">&nbsp;</i>' + config.ui.buttons.optimize_database + '</div>';
+			html += '<div class="caption">' + config.ui.pages.System.maintenance_captions.optimize_database + '</div>';
 		html += '</div>';
 		
 		// reset stats
 		html += '<div class="maint_unit">';
-			html += '<div class="button danger" onClick="$P().do_reset_stats()"><i class="mdi mdi-skip-previous-circle-outline">&nbsp;</i>Reset Stats...</div>';
-			html += '<div class="caption">Reset the daily stat counters displayed on the dashboard, or the job rate limit windows.</div>';
+			html += '<div class="button danger" onClick="$P().do_reset_stats()"><i class="mdi mdi-skip-previous-circle-outline">&nbsp;</i>' + config.ui.buttons.reset_stats + '</div>';
+			html += '<div class="caption">' + config.ui.pages.System.maintenance_captions.reset_stats + '</div>';
 		html += '</div>';
 		
 		// shutdown server
@@ -138,38 +138,38 @@ Page.System = class System extends Page.PageUtils {
 		
 		// upgrade satellite
 		html += '<div class="maint_unit">';
-			html += '<div class="button danger" onClick="$P().do_upgrade_satellite()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i>Upgrade Workers...</div>';
-			html += '<div class="caption">Upgrade or downgrade the xyOps Satellite software across your fleet of worker servers.</div>';
+			html += '<div class="button danger" onClick="$P().do_upgrade_satellite()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i>' + config.ui.buttons.upgrade_workers + '</div>';
+			html += '<div class="caption">' + config.ui.pages.System.maintenance_captions.upgrade_workers + '</div>';
 		html += '</div>';
 		
 		// upgrade masters
 		html += '<div class="maint_unit">';
-			html += '<div class="button danger" onClick="$P().do_upgrade_masters()"><i class="mdi mdi-database-arrow-up-outline">&nbsp;</i>Upgrade Conductors...</div>';
-			html += '<div class="caption">Upgrade or downgrade xyOps on your conductor servers to any selected version.</div>';
+			html += '<div class="button danger" onClick="$P().do_upgrade_masters()"><i class="mdi mdi-database-arrow-up-outline">&nbsp;</i>' + config.ui.buttons.upgrade_conductors + '</div>';
+			html += '<div class="caption">' + config.ui.pages.System.maintenance_captions.upgrade_conductors + '</div>';
 		html += '</div>';
 		
 		// rotate secret key
 		html += '<div class="maint_unit">';
-			html += '<div class="button danger" onClick="$P().do_rotate_secret_key()"><i class="mdi mdi-key-wireless">&nbsp;</i>Rotate Secret Key...</div>';
-			html += '<div class="caption">Generate a new secret key and safely re-encrypt all secrets, servers and conductors.  <a href="#Docs/hosting/secret-key-rotation">Learn More</a></div>';
+			html += '<div class="button danger" onClick="$P().do_rotate_secret_key()"><i class="mdi mdi-key-wireless">&nbsp;</i>' + config.ui.buttons.rotate_secret_key + '</div>';
+			html += '<div class="caption">' + config.ui.pages.System.maintenance_captions.rotate_secret_key + '</div>';
 		html += '</div>';
 		
 		// send test email
 		html += '<div class="maint_unit">';
-			html += '<div class="button secondary" onClick="$P().do_send_test_email()"><i class="mdi mdi-email-fast-outline">&nbsp;</i>Send Test Email...</div>';
-			html += '<div class="caption">Send a test email to make sure your server configuration is correct.</div>';
+			html += '<div class="button secondary" onClick="$P().do_send_test_email()"><i class="mdi mdi-email-fast-outline">&nbsp;</i>' + config.ui.buttons.send_test_email + '</div>';
+			html += '<div class="caption">' + config.ui.pages.System.maintenance_captions.send_test_email + '</div>';
 		html += '</div>';
 		
 		// diag report
 		html += '<div class="maint_unit">';
-			html += '<div class="button secondary" onClick="$P().do_diag_report()"><i class="mdi mdi-microscope">&nbsp;</i>Diagnostic Report...</div>';
-			html += '<div class="caption">Generate a markdown-formatted diagnostic report, for copying &amp; pasting into an issue tracker.</div>';
+			html += '<div class="button secondary" onClick="$P().do_diag_report()"><i class="mdi mdi-microscope">&nbsp;</i>' + config.ui.buttons.diagnostic_report + '</div>';
+			html += '<div class="caption">' + config.ui.pages.System.maintenance_captions.diagnostic_report + '</div>';
 		html += '</div>';
 		
 		// broadcast message
 		html += '<div class="maint_unit">';
-			html += '<div class="button secondary" onClick="$P().do_broadcast_message()"><i class="mdi mdi-bullhorn">&nbsp;</i>Broadcast Message...</div>';
-			html += '<div class="caption">Send a custom message to all connected users, with optional sound effect.</div>';
+			html += '<div class="button secondary" onClick="$P().do_broadcast_message()"><i class="mdi mdi-bullhorn">&nbsp;</i>' + config.ui.buttons.broadcast_message + '</div>';
+			html += '<div class="caption">' + config.ui.pages.System.maintenance_captions.broadcast_message + '</div>';
 		html += '</div>';
 		
 		html += '</div>'; // maint_grid
@@ -207,6 +207,7 @@ Page.System = class System extends Page.PageUtils {
 		// render system components (dash units)
 		var data = this.data;
 		var stats = app.stats;
+		var labels = config.ui.pages.System.stat_labels;
 		var html = '';
 		
 		// orch version
@@ -224,19 +225,19 @@ Page.System = class System extends Page.PageUtils {
 		// process cpu (or load?)
 		html += '<div class="dash_unit_box">';
 			html += '<div class="dash_unit_value">' + Math.round(stats.cpu) + '%</div>';
-			html += '<div class="dash_unit_label">Process CPU</div>';
+			html += '<div class="dash_unit_label">' + labels.process_cpu + '</div>';
 		html += '</div>';
 		
 		// process mem
 		html += '<div class="dash_unit_box">';
 			html += '<div class="dash_unit_value">' + get_text_from_bytes(stats.mem, 1) + '</div>';
-			html += '<div class="dash_unit_label">Process Memory</div>';
+			html += '<div class="dash_unit_label">' + labels.process_memory + '</div>';
 		html += '</div>';
 		
 		// sqlite mem (external)
 		html += '<div class="dash_unit_box">';
 			html += '<div class="dash_unit_value">' + get_text_from_bytes(stats.memoryUsage.external || 0, 1) + '</div>';
-			html += '<div class="dash_unit_label">DB Memory</div>';
+			html += '<div class="dash_unit_label">' + labels.db_memory + '</div>';
 		html += '</div>';
 		
 		// process uptime
@@ -248,56 +249,56 @@ Page.System = class System extends Page.PageUtils {
 		
 		// storage cache mem
 		html += '<div class="dash_unit_box">';
-			html += '<div class="dash_unit_value">' + (data.cache ? get_text_from_bytes(data.cache.bytes, 1) : 'n/a') + '</div>';
-			html += '<div class="dash_unit_label">Cache Memory</div>';
+			html += '<div class="dash_unit_value">' + (data.cache ? get_text_from_bytes(data.cache.bytes, 1) : config.ui.labels.not_available) + '</div>';
+			html += '<div class="dash_unit_label">' + labels.cache_memory + '</div>';
 		html += '</div>';
 		
 		// storage cache objects
 		html += '<div class="dash_unit_box">';
-			html += '<div class="dash_unit_value">' + (data.cache ? this.getNiceDashNumber(data.cache.count) : 'n/a') + '</div>';
-			html += '<div class="dash_unit_label">Cache Objects</div>';
+			html += '<div class="dash_unit_value">' + (data.cache ? this.getNiceDashNumber(data.cache.count) : config.ui.labels.not_available) + '</div>';
+			html += '<div class="dash_unit_label">' + labels.cache_objects + '</div>';
 		html += '</div>';
 		
 		// cache full
 		html += '<div class="dash_unit_box">';
-			html += '<div class="dash_unit_value">' + (data.cache ? data.cache.full : 'n/a') + '</div>';
-			html += '<div class="dash_unit_label">Cache Utilization</div>';
+			html += '<div class="dash_unit_value">' + (data.cache ? data.cache.full : config.ui.labels.not_available) + '</div>';
+			html += '<div class="dash_unit_label">' + labels.cache_utilization + '</div>';
 		html += '</div>';
 		
 		// sqlite db file size
 		html += '<div class="dash_unit_box">';
-			html += '<div class="dash_unit_value">' + (data.db.sqlite ? get_text_from_bytes(data.db.sqlite, 1) : 'n/a') + '</div>';
-			html += '<div class="dash_unit_label">DB Disk Size</div>';
+			html += '<div class="dash_unit_value">' + (data.db.sqlite ? get_text_from_bytes(data.db.sqlite, 1) : config.ui.labels.not_available) + '</div>';
+			html += '<div class="dash_unit_label">' + labels.db_disk_size + '</div>';
 		html += '</div>';
 		
 		// jobs table row count
 		html += '<div class="dash_unit_box">';
 			html += '<div class="dash_unit_value">' + this.getNiceDashNumber(data.db.records.jobs || 0) + '</div>';
-			html += '<div class="dash_unit_label">Job DB Rows</div>';
+			html += '<div class="dash_unit_label">' + labels.job_db_rows + '</div>';
 		html += '</div>';
 		
 		// servers table row count
 		html += '<div class="dash_unit_box">';
 			html += '<div class="dash_unit_value">' + this.getNiceDashNumber(data.db.records.servers || 0) + '</div>';
-			html += '<div class="dash_unit_label">Server DB Rows</div>';
+			html += '<div class="dash_unit_label">' + labels.server_db_rows + '</div>';
 		html += '</div>';
 		
 		// snapshots table row count
 		html += '<div class="dash_unit_box">';
 			html += '<div class="dash_unit_value">' + this.getNiceDashNumber(data.db.records.snapshots || 0) + '</div>';
-			html += '<div class="dash_unit_label">Snapshot DB Rows</div>';
+			html += '<div class="dash_unit_label">' + labels.snapshot_db_rows + '</div>';
 		html += '</div>';
 		
 		// alerts table row count
 		html += '<div class="dash_unit_box">';
 			html += '<div class="dash_unit_value">' + this.getNiceDashNumber(data.db.records.alerts || 0) + '</div>';
-			html += '<div class="dash_unit_label">Alert DB Rows</div>';
+			html += '<div class="dash_unit_label">' + labels.alert_db_rows + '</div>';
 		html += '</div>';
 		
 		// activity table row count
 		html += '<div class="dash_unit_box">';
 			html += '<div class="dash_unit_value">' + this.getNiceDashNumber(data.db.records.activity || 0) + '</div>';
-			html += '<div class="dash_unit_label">Activity DB Rows</div>';
+			html += '<div class="dash_unit_label">' + labels.activity_db_rows + '</div>';
 		html += '</div>';
 		
 		this.div.find('.dash_grid').html( html );
@@ -308,16 +309,14 @@ Page.System = class System extends Page.PageUtils {
 		// - Std Props: id, title, type, started, progress, username?
 		var self = this;
 		var html = '';
-		var cols = ['Job ID', 'Title', 'Type', 'Username', 'Progress', 'Elapsed', 'Remaining' ];
 		
 		var rows = Object.values(app.internalJobs).sort( function(a, b) {
 			return (a.started < b.started) ? 1 : -1;
 		} );
 		
 		var opts = {
+			id: 't_sys_jobs',
 			rows: rows,
-			cols: cols,
-			data_type: 'job',
 			attribs: {
 				class: 'data_grid sys_job_grid'
 			}
@@ -377,16 +376,14 @@ Page.System = class System extends Page.PageUtils {
 		var self = this;
 		var sockets = this.data.sockets;
 		var html = '';
-		var cols = [ 'Username', 'Socket ID', 'IP Address', 'Location', 'Duration', 'Ping' ];
 		
 		var rows = Object.values(sockets).filter( function(socket) { return socket.type == 'user'; } ).sort( function(a, b) {
 			return (a.timeStart < b.timeStart) ? 1 : -1;
 		} );
 		
 		var opts = {
+			id: 't_sys_sockets',
 			rows: rows,
-			cols: cols,
-			data_type: 'connection',
 			attribs: {
 				class: 'data_grid sys_ws_grid'
 			}
@@ -397,9 +394,9 @@ Page.System = class System extends Page.PageUtils {
 				self.getNiceUser(socket.username, true),
 				'<span class="monospace">' + socket.id + '</span>',
 				'<span>' + self.getNiceIP(socket.ip) + '</span>',
-				socket.loc ? `#${socket.loc.loc}` : 'n/a',
+				socket.loc ? `#${socket.loc.loc}` : config.ui.labels.not_available,
 				get_text_from_seconds(app.epoch - socket.timeStart, true, true),
-				socket.ping + ' ms'
+				substitute(config.ui.pages.System.ping_ms, { ping: socket.ping })
 			];
 		} );
 		
@@ -412,7 +409,6 @@ Page.System = class System extends Page.PageUtils {
 		var self = this;
 		var terminals = this.data.terminals;
 		var html = '';
-		var cols = [ 'Terminal ID', 'Socket ID', 'Username', 'Server', 'PID', 'Age', 'Last Activity', 'Actions' ];
 		
 		var rows = Object.values(terminals).sort( function(a, b) {
 			return (a.started < b.started) ? 1 : -1;
@@ -424,9 +420,8 @@ Page.System = class System extends Page.PageUtils {
 		}
 		
 		var opts = {
+			id: 't_sys_terminals',
 			rows: rows,
-			cols: cols,
-			data_type: 'terminal',
 			attribs: {
 				class: 'data_grid sys_term_grid'
 			}
@@ -435,13 +430,13 @@ Page.System = class System extends Page.PageUtils {
 		html += this.getBasicGrid( opts, function(term, idx) {
 			var cols = [
 				`<span class="nowrap"><i class="mdi mdi-console"></i>${term.id}</span>`,
-				term.connected ? `<span class="monospace">${term.client}</span>` : `n/a`,
+				term.connected ? `<span class="monospace">${term.client}</span>` : config.ui.labels.not_available,
 				self.getNiceUser(term.username, true),
 				self.getNiceServer( term.server, true ),
 				'<span class="monospace">' + term.pid + '</span>',
 				get_text_from_seconds(app.epoch - term.started, true, true),
-				get_text_from_seconds(app.epoch - term.lastActivity, true, true) + ' ago',
-				`<span class="link danger" data-server="${term.server}" data-pid="${term.pid}" onClick="$P().killCurrentProcess(this)"><b>Kill Process...</b></span>`
+				substitute(config.ui.pages.System.last_activity_ago, { duration: get_text_from_seconds(app.epoch - term.lastActivity, true, true) }),
+				`<span class="link danger" data-server="${term.server}" data-pid="${term.pid}" onClick="$P().killCurrentProcess(this)"><b>${config.ui.links.kill_process}</b></span>`
 			];
 			if (!term.connected) cols.className = 'disabled';
 			return cols;
@@ -456,7 +451,6 @@ Page.System = class System extends Page.PageUtils {
 		var self = this;
 		var exts = app.extensions || [];
 		var html = '';
-		var cols = [ 'Marketplace ID', 'Version', 'Author', 'License', 'Description', 'Actions' ];
 		var rows = sort_by( exts, 'id', { copy: true } );
 		
 		if (!rows.length) {
@@ -465,9 +459,8 @@ Page.System = class System extends Page.PageUtils {
 		}
 		
 		var opts = {
+			id: 't_sys_extensions',
 			rows: rows,
-			cols: cols,
-			data_type: 'extension',
 			attribs: {
 				class: 'data_grid sys_ext_grid'
 			}
@@ -478,8 +471,8 @@ Page.System = class System extends Page.PageUtils {
 			var icon = ext.pkg.icon || 'puzzle-outline';
 			var actions = [
 				// `<a href="${url}"><b>View</b></a>`,
-				`<span class="link" data-id="${ext.id}" onClick="$P().configureExtension(this)"><b>Configure</b></span>`,
-				`<span class="link danger" data-id="${ext.id}" onClick="$P().removeExtension(this)"><b>Remove</b></span>`
+				`<span class="link" data-id="${ext.id}" onClick="$P().configureExtension(this)"><b>${config.ui.links.configure}</b></span>`,
+				`<span class="link danger" data-id="${ext.id}" onClick="$P().removeExtension(this)"><b>${config.ui.links.remove}</b></span>`
 			];
 			var cols = [
 				`<span class="nowrap"><a href="${url}"><i class="mdi mdi-${icon}"></i><b>${ext.marketplace.id}</b></a></span>`,
@@ -502,14 +495,16 @@ Page.System = class System extends Page.PageUtils {
 		var ext_id = $(elem).data('id');
 		var ext = find_object( app.extensions, { id: ext_id } );
 		
-		Dialog.confirmDanger( 'Remove Extension', "Are you sure you want to <b>permanently remove</b> the extension &ldquo;" + ext.marketplace.id + "&rdquo;?  Note that the xyOps service on the primary conductor will be <b>restarted</b> after the removal is complete.", ['trash-can', 'Remove'], function(result) {
+		var title_args = { title: encode_entities(ext.marketplace.id) };
+		var message = substitute(config.ui.messages.extension_remove_confirm, title_args);
+		Dialog.confirmDanger( 'remove_extension', message, ['trash-can', config.ui.buttons.remove], function(result) {
 			if (!result) return;
-			Dialog.showProgress( 1.0, "Removing Extension..." );
+			Dialog.showProgress( 1.0, 'remove_extension' );
 			
 			app.api.post( 'app/delete_extension', { id: ext.marketplace.id, restart: true }, function(resp) {
 				app.cacheBust = hires_time_now();
 				Dialog.hideProgress();
-				app.showMessage('success', "The extension &ldquo;" + ext.marketplace.id + "&rdquo; is being removed in the background.");
+				app.showMessage('success', substitute(config.ui.messages.marketplace_extension_removed, title_args));
 			}); // api.post
 		} ); // Dialog.confirmDanger
 	}
@@ -517,7 +512,7 @@ Page.System = class System extends Page.PageUtils {
 	prompt_import_data() {
 		// prompt user with instructions and warnings
 		var self = this;
-		var text = "Use this feature to bulk import data into xyOps by uploading a file from your local machine.  The file should have been generated from a previous xyOps or Cronicle export.\n\n**Warning:** This operation is destructive, and will delete all data in the way!  Also, this will abort all running jobs, flush all queued jobs, and the scheduler will automatically be paused.  Proceed with extreme caution.";
+		var text = config.ui.intros.bulk_import_data;
 		
 		var html = '';
 		html += `<div class="dialog_intro">${inline_marked(text)}</div>`;
@@ -525,19 +520,15 @@ Page.System = class System extends Page.PageUtils {
 		
 		html += this.getFormRow({
 			id: 'd_sys_im_fmt',
-			label: 'File Format:',
 			content: this.getFormMenuSingle({
 				id: 'fe_sys_im_fmt',
-				title: 'Select File Format',
-				options: [{ id: 'xyops', title: 'xyOps Data Format', icon: 'rocket-launch' }, { id: 'cronicle', title: 'Cronicle Data Format', icon: 'progress-clock' }],
 				value: 'xyops',
 				'data-shrinkwrap': 1
-			}),
-			caption: "Select the file format of the file you will be uploading."
+			})
 		});
 		
 		html += '</div>';
-		Dialog.confirmDanger( 'Bulk Import Data', html, ['database-import', 'Choose File...'], function(result) {
+		Dialog.confirmDanger( 'bulk_import_data', html, ['database-import', config.ui.buttons.choose_file], function(result) {
 			if (!result) return;
 			var fmt = $('#fe_sys_im_fmt').val();
 			var $file = $('<input type="file" style="display:none">');
@@ -557,7 +548,7 @@ Page.System = class System extends Page.PageUtils {
 		// perform the upload given selected file from prompt
 		var self = this;
 		Dialog.hide();
-		Dialog.showProgress( 1.0, "Uploading File..." );
+		Dialog.showProgress( 1.0, 'system_upload_file' );
 		
 		// upload file now
 		var form = new FormData();
@@ -567,7 +558,7 @@ Page.System = class System extends Page.PageUtils {
 		
 		app.api.upload( 'app/admin_import_data', form, function(resp) {
 			Dialog.hideProgress();
-			app.showMessage('success', "Your import job has started in the background.");
+			app.showMessage('success', 'system_import_started');
 		} );
 	}
 	
@@ -576,62 +567,50 @@ Page.System = class System extends Page.PageUtils {
 		var self = this;
 		var html = '';
 		
-		html += `<div class="dialog_intro">This allows you to bulk export xyOps data to your local machine.  A gzip-compressed text file will be downloaded when the process is complete.  Please select which categories of data you wish you export.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.bulk_export_data}</div>`;
 		html += '<div class="dialog_box_content maximize" style="max-height:75vh; overflow-x:hidden; overflow-y:auto;">';
 		
 		html += this.getFormRow({
 			id: 'd_sys_ex_lists',
-			label: 'Storage Lists:',
 			content: this.getFormMenuMulti({
 				id: 'fe_sys_ex_lists',
-				title: 'Select Lists',
-				placeholder: '(None)',
 				options: sort_by( config.ui.list_list, 'title', { copy: true } ),
 				values: config.ui.list_list.map( function(item) { return item.id; } ),
 				'data-hold': 1,
 				'data-shrinkwrap': 1,
 				'data-select-all': 1
 				// 'data-compact': 1
-			}),
-			caption: "Choose which storage lists to include in your export.  These are typically small and will export relatively fast."
+			})
 		});
 		
 		html += this.getFormRow({
 			id: 'd_sys_ex_dbs',
-			label: 'Database Tables:',
 			content: this.getFormMenuMulti({
 				id: 'fe_sys_ex_dbs',
-				title: 'Select Tables',
-				placeholder: '(None)',
 				options: sort_by( config.ui.database_list, 'title', { copy: true } ),
 				values: [],
 				'data-hold': 1,
 				'data-shrinkwrap': 1,
 				'data-select-all': 1
 				// 'data-compact': 1
-			}),
-			caption: "Choose which database tables to include in your export.  These are generally much larger and will take longer to export."
+			})
 		});
 		
 		html += this.getFormRow({
 			id: 'd_sys_ex_extras',
-			label: 'Extras:',
 			content: this.getFormMenuMulti({
 				id: 'fe_sys_ex_extras',
-				title: 'Select Extras',
-				placeholder: '(None)',
 				options: sort_by( config.ui.extra_list, 'title', { copy: true } ),
 				values: [],
 				'data-hold': 1,
 				'data-shrinkwrap': 1,
 				'data-select-all': 1
 				// 'data-compact': 1
-			}),
-			caption: "Choose optional extras to include in your export.  These are also generally quite large.  Note that job logs / files are only included if they are 1 MB or smaller."
+			})
 		});
 		
 		html += '</div>';
-		Dialog.confirm( "Bulk Export Data", html, ['database-export', "Export Now"], function(result) {
+		Dialog.confirm( 'bulk_export_data', html, ['database-export', config.ui.buttons.export_now], function(result) {
 			if (!result) return;
 			app.clearError();
 			
@@ -641,7 +620,7 @@ Page.System = class System extends Page.PageUtils {
 			var extras = $('#fe_sys_ex_extras').val();
 			
 			if (!lists.length && !indexes.length && !extras.length) {
-				return app.doError("Please select at least one item to export.");
+				return app.doError('system_export_no_selection');
 			}
 			
 			Dialog.hide();
@@ -661,45 +640,37 @@ Page.System = class System extends Page.PageUtils {
 		var self = this;
 		var html = '';
 		
-		html += `<div class="dialog_intro">This allows you to <b>permanently delete</b> xyOps data in bulk.  Please select which categories of data you wish you delete.  It is highly recommended that you stop all running jobs before deleting data.  Also note that the scheduler will automatically be paused if it is active.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.delete_system_data}</div>`;
 		html += '<div class="dialog_box_content maximize" style="max-height:75vh; overflow-x:hidden; overflow-y:auto;">';
 		
 		html += this.getFormRow({
-			id: 'd_sys_ex_lists',
-			label: 'Storage Lists:',
+			id: 'd_sys_del_lists',
 			content: this.getFormMenuMulti({
 				id: 'fe_sys_ex_lists',
-				title: 'Select Lists',
-				placeholder: '(None)',
-				options: sort_by( config.ui.list_list.concat([ { id: 'stats', title: "Stat History", icon: 'chart-scatter-plot' } ]), 'title', { copy: true } ),
+				options: sort_by( config.ui.list_list.concat([ { id: 'stats', title: config.ui.menu_bits.system_stat_history, icon: 'chart-scatter-plot' } ]), 'title', { copy: true } ),
 				values: [],
 				'data-hold': 1,
 				'data-shrinkwrap': 1,
 				'data-select-all': 1
 				// 'data-compact': 1
-			}),
-			caption: "Choose which storage lists to delete.  These are typically small and will go relatively fast."
+			})
 		});
 		
 		html += this.getFormRow({
-			id: 'd_sys_ex_dbs',
-			label: 'Database Tables:',
+			id: 'd_sys_del_dbs',
 			content: this.getFormMenuMulti({
 				id: 'fe_sys_ex_dbs',
-				title: 'Select Tables',
-				placeholder: '(None)',
 				options: sort_by( config.ui.database_list, 'title', { copy: true } ),
 				values: [],
 				'data-hold': 1,
 				'data-shrinkwrap': 1,
 				'data-select-all': 1
 				// 'data-compact': 1
-			}),
-			caption: "Choose which database tables to delete.  These are generally much larger and will take longer to go."
+			})
 		});
 		
 		html += '</div>';
-		Dialog.confirmDanger( "Delete Data", html, ['trash-can', "Delete Now"], function(result) {
+		Dialog.confirmDanger( 'delete_system_data', html, ['trash-can', config.ui.buttons.delete_now], function(result) {
 			if (!result) return;
 			app.clearError();
 			
@@ -728,26 +699,28 @@ Page.System = class System extends Page.PageUtils {
 				items.push({ type: 'index', index: db });
 			} );
 			
-			if (!items.length) return app.doError("Please select at least one item to delete.");
+			if (!items.length) return app.doError('system_delete_no_selection');
 			
-			// prompt the user one last time to super-confirm the delete
+			// Match TextSelect's normalization for the typed confirmation.
+			var confirmation = config.ui.pages.System.delete_confirmation;
+			var expected_word = confirmation.word.replace(/["']+/g, '').trim().toLowerCase();
 			var final_opts = {
 				elem: '#btn_dialog_confirm',
-				title: "Type &ldquo;delete&rdquo; to confirm",
+				title: substitute(confirmation.title, { word: encode_entities(confirmation.word) }),
 				danger: true,
 				icon: 'trash-can-outline',
-				confirm: 'Confirm',
+				confirm: config.ui.buttons.confirm,
 				trim: true,
 				lower: true,
-				validate: /^delete$/,
+				validate: new RegExp('^' + escape_regexp(expected_word) + '$'),
 				
 				callback: function(value) {
-					if (value !== 'delete') return;
+					if (value !== expected_word) return;
 					Dialog.hide();
 					
 					// start the job
 					app.api.post( 'app/admin_delete_data', { items }, function(resp) {
-						app.showMessage('success', "Your delete job has started in the background.");
+						app.showMessage('success', 'system_delete_started');
 					}); // api.post
 				}
 			};
@@ -762,14 +735,14 @@ Page.System = class System extends Page.PageUtils {
 	do_run_maint() {
 		// run daily maintenance manually
 		var self = this;
-		var html = "This runs the nightly database maintenance process manually.  The maintenance job deletes old data that has expired, and optionally backs up the database if configured.  Note that this will run multiple internal jobs in sequence.";
+		var html = config.ui.intros.run_maintenance;
 		
-		Dialog.confirm( 'Run Maintenance', html, ['database-clock', 'Run Now'], function(result) {
+		Dialog.confirm( 'run_maintenance', html, ['database-clock', config.ui.buttons.run_now], function(result) {
 			if (!result) return;
 			Dialog.hide();
 			
 			app.api.post( 'app/admin_run_maintenance', {}, function(resp) {
-				app.showMessage('success', "Your maintenance job has started in the background.");
+				app.showMessage('success', 'system_maintenance_started');
 			}); // api.post
 		} ); // confirm
 	}
@@ -777,14 +750,14 @@ Page.System = class System extends Page.PageUtils {
 	do_optimize_db() {
 		// optimize database manually (sqlite)
 		var self = this;
-		var html = "This optimizes the database by running a compaction (a.k.a vacuum).  You should only need this if you delete a large amount of data and need to reclaim unused space.  It also runs an integrity check (for applicable databases), and you will be sent an email report with all results.  <br><br>Please note that the database will be locked while the compaction and integrity check processes running, so it is highly recommended that you stop all jobs and pause the scheduler before running this job.";
+		var html = config.ui.intros.optimize_database;
 		
-		Dialog.confirm( 'Optimize Database', html, ['database-refresh', 'Optimize Now'], function(result) {
+		Dialog.confirm( 'optimize_database', html, ['database-refresh', config.ui.buttons.optimize_now], function(result) {
 			if (!result) return;
 			Dialog.hide();
 			
 			app.api.post( 'app/admin_run_optimization', {}, function(resp) {
-				app.showMessage('success', "Your optimization job has started in the background.");
+				app.showMessage('success', 'system_optimization_started');
 			}); // api.post
 		} ); // confirm
 	}
@@ -794,41 +767,29 @@ Page.System = class System extends Page.PageUtils {
 		var self = this;
 		var html = '';
 		
-		html += `<div class="dialog_intro">Use this to reset the daily dashboard stats, current job rate limit windows, or the sync state flags used by the CLI.  Normally the stats are reset daily at midnight (local server time), and the rate limit windows auto-expire, but you can reset them manually here if required.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.reset_system_stats}</div>`;
 		html += '<div class="dialog_box_content maximize scroll">';
 		
 		html += this.getFormRow({
-			label: 'Reset Selection:',
+			id: 'd_sys_stat_reset',
 			content: this.getFormMenuSingle({
 				id: 'fe_sys_stat_reset',
-				options: [ 
-					{ id: 'daily', title: "Daily Dashboard Stats", icon: 'monitor-dashboard' },
-					{ id: 'rates', title: "Rate Limit Windows", icon: 'traffic-light-outline' },
-					{ id: 'sync', title: "Sync State Flags", icon: 'sync' }
-				],
 				value: 'daily',
 				'data-shrinkwrap': 1
-			}),
-			caption: "Select which item you would like to reset. Please use extreme caution resetting rate limit windows, as this immediately restores the full rate allowance for every pool, so queued jobs may begin launching on the next scheduler tick."
+			})
 		});
 		
 		html += this.getFormRow({
 			id: 'd_sys_stat_mode',
-			label: 'Reset Mode:',
 			content: this.getFormMenuSingle({
 				id: 'fe_sys_stat_mode',
-				options: [ 
-					{ id: 'zero', title: "Reset to Zero", icon: 'numeric-0-circle-outline' },
-					{ id: 'recount', title: "Recount Day", icon: 'database-sync-outline' }
-				],
 				value: 'zero',
 				'data-shrinkwrap': 1
-			}),
-			caption: "Select how to reset the daily stats. Reset to Zero clears all daily counters. Recount Day clears them, then rebuilds the job stats from jobs completed today (server local time)."
+			})
 		});
 		
 		html += '</div>';
-		Dialog.confirmDanger( 'Reset Stats', html, ['skip-previous-circle', 'Reset Now'], function(result) {
+		Dialog.confirmDanger( 'reset_system_stats', html, ['skip-previous-circle', config.ui.buttons.reset_now], function(result) {
 			if (!result) return;
 			
 			var id = $('#fe_sys_stat_reset').val();
@@ -837,17 +798,17 @@ Page.System = class System extends Page.PageUtils {
 			if (id == 'daily') {
 				var recount = !!( $('#fe_sys_stat_mode').val() == 'recount' );
 				app.api.post( 'app/admin_reset_daily_stats', { recount }, function(resp) {
-					app.showMessage('success', recount ? "The daily statistics are being recounted in the background." : "The daily statistics have been reset.");
+					app.showMessage('success', recount ? 'system_stats_recounting' : 'system_stats_reset');
 				}); // api.post
 			}
 			else if (id == 'rates') {
 				app.api.post( 'app/admin_reset_job_rate_limits', {}, function(resp) {
-					app.showMessage('success', "The job rate limit windows have been reset.");
+					app.showMessage('success', 'system_rate_limits_reset');
 				}); // api.post
 			}
 			else if (id == 'sync') {
 				app.api.post( 'app/update_global_state', { sync: {} }, function(resp) {
-					app.showMessage('success', "The sync state flags have been reset.");
+					app.showMessage('success', 'system_sync_flags_reset');
 				}); // api.post
 			}
 		} ); // confirm
@@ -863,7 +824,7 @@ Page.System = class System extends Page.PageUtils {
 	do_test_job() {
 		// start test job (60s)
 		app.api.post( 'app/test_internal_job', {}, function(resp) {
-			app.showMessage('success', "Your test job was successfully started.");
+			app.showMessage('success', 'system_test_job_started');
 		} ); // api resp
 	}
 	
@@ -872,7 +833,7 @@ Page.System = class System extends Page.PageUtils {
 		var self = this;
 		var html = '';
 		
-		html += `<div class="dialog_intro markdown-inline">` + inline_marked(`This allows you to upgrade the xyOps Satellite (xySat) software on your worker servers.  The installer will also wait for all jobs to complete on each worker server before starting the upgrade process, to reduce potential disruptions.  [xySat Changelog](https://github.com/pixlcore/xysat/blob/main/CHANGELOG.md)`) + `</div>`;
+		html += `<div class="dialog_intro markdown-inline">` + inline_marked(config.ui.intros.upgrade_worker_servers) + `</div>`;
 		html += '<div class="dialog_box_content maximize" style="max-height:75vh; overflow-x:hidden; overflow-y:auto;">';
 		
 		// targets
@@ -917,12 +878,12 @@ Page.System = class System extends Page.PageUtils {
 		});
 		
 		html += '</div>';
-		Dialog.confirmDanger( "Upgrade Worker Servers", html, ['cloud-upload-outline', "Upgrade Now"], function(result) {
+		Dialog.confirmDanger( 'upgrade_worker_servers', html, ['cloud-upload-outline', config.ui.buttons.upgrade_now], function(result) {
 			if (!result) return;
 			app.clearError();
 			
 			var targets = $('#fe_sys_sat_targets').val();
-			if (!targets.length) return app.badField('#fe_sys_sat_targets', "Please select one or more groups or servers to upgrade.");
+			if (!targets.length) return app.badField('#fe_sys_sat_targets');
 			
 			var release = $('#fe_sys_sat_release').val();
 			var stagger = parseInt( $('#fe_sys_sat_stagger').val() ) || 0;
@@ -935,7 +896,7 @@ Page.System = class System extends Page.PageUtils {
 			
 			// start the job
 			app.api.post( 'app/admin_upgrade_workers', { targets, release, stagger }, function(resp) {
-				app.showMessage('success', "Your upgrade job has started in the background.");
+				app.showMessage('success', 'system_upgrade_started');
 			}); // api.post
 		}); // confirm
 		
@@ -948,12 +909,12 @@ Page.System = class System extends Page.PageUtils {
 		var change_release_version = function() {
 			var rel = $('#fe_sys_sat_release').val();
 			if (rel == 'airgap') {
-				$('#d_sys_rel_notes').html('(No release notes available in air-gapped mode.)');
+				$('#d_sys_rel_notes').html(config.ui.pages.System.release_notes_airgap);
 				return;
 			}
 			var release = find_object( release_data, { tag_name: rel } ) || release_data[0];
 			var html = marked.parse(release.body, config.ui.marked_config);
-			$('#s_sys_rel_notes_label').html( release.name + ' Release Notes' );
+			$('#s_sys_rel_notes_label').html( substitute(config.ui.pages.System.release_notes_title, { release: encode_entities(release.name) }) );
 			$('#d_sys_rel_notes').html( html ).find('a[href]').attr('target', 'blank');
 			var $diff_link = $('#d_sys_rel_notes').find('a[href*="/pixlcore/xysat/compare/"]');
 			$diff_link.html( basename($diff_link.text()) + '<i style="padding-left:3px" class="mdi mdi-open-in-new"></i>' );
@@ -963,15 +924,14 @@ Page.System = class System extends Page.PageUtils {
 		// load release list
 		app.api.get( 'app/get_satellite_releases', { verbose: 1 }, function(resp) {
 			var title_map = {
-				latest: 'Latest Stable',
-				airgap: '(Air-gapped Custom)'
+				latest: (resp.releases && resp.releases[1]) ?
+					substitute(config.ui.menu_bits.latest_stable_version, { version: resp.releases[1] }) :
+					config.ui.menu_bits.latest_stable_label,
+				airgap: config.ui.menu_bits.airgap_custom
 			};
 			
-			// massage latest title
-			if (resp.releases && resp.releases[1]) title_map.latest += ' (' + resp.releases[1] + ')';
-			
 			var items = (resp.releases || []).map( function(release) {
-				return { id: release, title: title_map[release] || release.replace(/^v([\d\.]+)$/, 'Version $1'), icon: title_map[release] ? 'tag-text' : 'tag-text-outline' };
+				return { id: release, title: title_map[release] || release.replace(/^v([\d\.]+)$/, (match, version) => substitute(config.ui.menu_bits.release_version, { version })), icon: title_map[release] ? 'tag-text' : 'tag-text-outline' };
 			} );
 			
 			// change menu items and fire onChange event for redraw
@@ -990,7 +950,7 @@ Page.System = class System extends Page.PageUtils {
 		var self = this;
 		var html = '';
 		
-		html += `<div class="dialog_intro markdown-inline">` + inline_marked(`This allows you to upgrade the xyOps software on your conductor servers.  Note that if you include the current primary conductor in the upgrade list, it will be upgraded last (and the client will be disconnected during the upgrade process). [xyOps Changelog](https://github.com/pixlcore/xyops/blob/main/CHANGELOG.md)`) + `</div>`;
+		html += `<div class="dialog_intro markdown-inline">` + inline_marked(config.ui.intros.upgrade_conductor_servers) + `</div>`;
 		html += '<div class="dialog_box_content maximize" style="max-height:75vh; overflow-x:hidden; overflow-y:auto;">';
 		
 		// targets
@@ -1040,12 +1000,12 @@ Page.System = class System extends Page.PageUtils {
 		});
 		
 		html += '</div>';
-		Dialog.confirmDanger( "Upgrade Conductor Servers", html, ['database-arrow-up-outline', "Upgrade Now"], function(result) {
+		Dialog.confirmDanger( 'upgrade_conductor_servers', html, ['database-arrow-up-outline', config.ui.buttons.upgrade_now], function(result) {
 			if (!result) return;
 			app.clearError();
 			
 			var targets = $('#fe_sys_multi_targets').val();
-			if (!targets.length) return app.badField('#fe_sys_multi_targets', "Please select one or more conductors to upgrade.");
+			if (!targets.length) return app.badField('#fe_sys_multi_targets');
 			
 			var release = $('#fe_sys_multi_release').val();
 			var stagger = parseInt( $('#fe_sys_multi_stagger').val() ) || 0;
@@ -1058,7 +1018,7 @@ Page.System = class System extends Page.PageUtils {
 			
 			// start the job
 			app.api.post( 'app/admin_upgrade_masters', { targets, release, stagger }, function(resp) {
-				app.showMessage('success', "Your upgrade job has started in the background.");
+				app.showMessage('success', 'system_upgrade_started');
 			}); // api.post
 		}); // confirm
 		
@@ -1071,12 +1031,12 @@ Page.System = class System extends Page.PageUtils {
 		var change_release_version = function() {
 			var rel = $('#fe_sys_multi_release').val();
 			if (rel == 'airgap') {
-				$('#d_sys_rel_notes').html('(No release notes available in air-gapped mode.)');
+				$('#d_sys_rel_notes').html(config.ui.pages.System.release_notes_airgap);
 				return;
 			}
 			var release = find_object( release_data, { tag_name: rel } ) || release_data[0];
 			var html = marked.parse(release.body, config.ui.marked_config);
-			$('#s_sys_rel_notes_label').html( release.name + ' Release Notes' );
+			$('#s_sys_rel_notes_label').html( substitute(config.ui.pages.System.release_notes_title, { release: encode_entities(release.name) }) );
 			$('#d_sys_rel_notes').html( html ).find('a[href]').attr('target', 'blank');
 			var $diff_link = $('#d_sys_rel_notes').find('a[href*="/pixlcore/xyops/compare/"]');
 			$diff_link.html( basename($diff_link.text()) + '<i style="padding-left:3px" class="mdi mdi-open-in-new"></i>' );
@@ -1086,14 +1046,13 @@ Page.System = class System extends Page.PageUtils {
 		// load release list
 		app.api.get( 'app/get_master_releases', { verbose: 1 }, function(resp) {
 			var title_map = {
-				latest: 'Latest Stable'
+				latest: (resp.releases && resp.releases[1]) ?
+					substitute(config.ui.menu_bits.latest_stable_version, { version: resp.releases[1] }) :
+					config.ui.menu_bits.latest_stable_label
 			};
 			
-			// massage latest title
-			if (resp.releases && resp.releases[1]) title_map.latest += ' (' + resp.releases[1] + ')';
-			
 			var items = (resp.releases || []).map( function(release) {
-				return { id: release, title: title_map[release] || release.replace(/^v([\d\.]+)$/, 'Version $1'), icon: title_map[release] ? 'tag-text' : 'tag-text-outline' };
+				return { id: release, title: title_map[release] || release.replace(/^v([\d\.]+)$/, (match, version) => substitute(config.ui.menu_bits.release_version, { version })), icon: title_map[release] ? 'tag-text' : 'tag-text-outline' };
 			} );
 			
 			// change menu items and fire onChange event for redraw
@@ -1112,11 +1071,11 @@ Page.System = class System extends Page.PageUtils {
 		var self = this;
 		var html = '';
 		
-		html += `<div class="dialog_intro">Use this to rotate the conductor secret key.  xyOps will automatically generate a new, cryptographically secure one for you, install it, and re-encrypt all secrets, re-authenticate all servers, and update all conductor peers securely.  <b>Please make sure that all your servers are online before proceeding.</b>  Also, the scheduler will be paused, and all active jobs aborted.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.rotate_secret_key}</div>`;
 		html += '<div class="dialog_box_content maximize" style="max-height:75vh; overflow-x:hidden; overflow-y:auto;">';
 		
 		html += this.getFormRow({
-			label: 'Confirm Password:',
+			id: 'd_sys_user_password',
 			content: this.getFormText({
 				type: 'password',
 				id: 'fe_sys_user_password',
@@ -1125,22 +1084,21 @@ Page.System = class System extends Page.PageUtils {
 				autocomplete: 'current-password',
 				value: ''
 			}),
-			suffix: app.get_password_toggle_html(),
-			caption: "Enter your current account password to confirm the action."
+			suffix: app.get_password_toggle_html()
 		});
 		
 		html += '</div>';
-		Dialog.confirmDanger( "Rotate Secret Key", html, ['key-wireless', "Rotate Now"], function(result) {
+		Dialog.confirmDanger( 'rotate_secret_key', html, ['key-wireless', config.ui.buttons.rotate_now], function(result) {
 			if (!result) return;
 			app.clearError();
 			
 			var password = $('#fe_sys_user_password').val();
-			if (!password.length) return app.badField('#fe_sys_user_password', "Please enter your account password.");
+			if (!password.length) return app.badField('#fe_sys_user_password');
 			Dialog.hide();
 			
 			// start the job
 			app.api.post( 'app/admin_rotate_secret_key', { password }, function(resp) {
-				app.showMessage('success', "The key rotation job has started in the background.");
+				app.showMessage('success', 'system_key_rotation_started');
 			}); // api.post
 		}); // confirm
 		
@@ -1152,29 +1110,28 @@ Page.System = class System extends Page.PageUtils {
 		var self = this;
 		var html = '';
 		
-		html += `<div class="dialog_intro">Use this to send a test email, to ensure your mail configuration is correct.  The result from the test will include the full mailer debug log, to help you troubleshoot issues.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.send_test_email}</div>`;
 		html += '<div class="dialog_box_content maximize scroll">';
 		
 		html += this.getFormRow({
-			label: 'Send Email To:',
+			id: 'd_sys_email',
 			content: this.getFormText({
 				type: 'text',
 				id: 'fe_sys_email',
 				spellcheck: 'false',
 				value: app.user.email
-			}),
-			caption: "Enter an email address to send the test message to."
+			})
 		});
 		
 		html += '</div>';
-		Dialog.confirm( "Send Test Email", html, ['email-fast-outline', "Send Now"], function(result) {
+		Dialog.confirm( 'send_test_email', html, ['email-fast-outline', config.ui.buttons.send_now], function(result) {
 			if (!result) return;
 			app.clearError();
 			
 			var to = $('#fe_sys_email').val().trim();
-			if (!to.length) return app.badField('#fe_sys_email', "Please enter an email address to send to.");
+			if (!to.length) return app.badField('#fe_sys_email');
 			Dialog.hide();
-			Dialog.showProgress( 1.0, "Sending test email..." );
+			Dialog.showProgress( 1.0, 'system_send_test_email' );
 			
 			// send it
 			app.api.post( 'app/admin_send_test_email', { to }, function(resp) {
@@ -1185,13 +1142,13 @@ Page.System = class System extends Page.PageUtils {
 				var md = '';
 				
 				if (resp.err) {
-					title = '<span class="danger"><i class="mdi mdi-alert-decagram">&nbsp;</i>Failed To Send Email</span>';
+					title = `<span class="danger"><i class="mdi mdi-alert-decagram">&nbsp;</i>${config.ui.titles.test_email_failed}</span>`;
 				}
 				else {
-					title = '<span style="color:var(--green)"><i class="mdi mdi-check-circle-outline">&nbsp;</i>Email Sent Successfully</span>';
+					title = `<span style="color:var(--green)"><i class="mdi mdi-check-circle-outline">&nbsp;</i>${config.ui.titles.test_email_sent}</span>`;
 				}
 				
-				md += "**Result:** " + resp.description + "\n\n" + resp.details;
+				md += substitute(config.ui.pages.System.test_email_result, { description: resp.description, details: resp.details });
 				
 				self.viewMarkdownAuto(title, md);
 			}); // api.post
@@ -1204,8 +1161,8 @@ Page.System = class System extends Page.PageUtils {
 		// show diagnostic report for copying into issue tracker
 		var self = this;
 		var redacts = app.users.map( user => user.username );
-		var md = '';
-		md += `# xyOps Diagnostics Report\n`;
+		var report = config.ui.pages.System.diagnostic_report;
+		var md = '# ' + report.title + "\n";
 		
 		var user = app.user;
 		var ropts = Intl.DateTimeFormat().resolvedOptions();
@@ -1213,50 +1170,48 @@ Page.System = class System extends Page.PageUtils {
 		var reg = ropts.locale.match(/\-/) ? ropts.locale.split(/\-/).pop() : ropts.locale.toUpperCase();
 		
 		md += `\n`;
-		md += `- **Date/Time:** ` + this.getNiceDateTimeText(time_now()) + `\n`;
-		md += `- **Timezone:** ` + (app.user.timezone || config.tz) + `\n`;
-		md += `- **Language:** ` + (user.language || lang) + `\n`;
-		md += `- **Region:** ` + (user.region || reg) + `\n`;
-		md += `- **Conductors:** ` + commify(num_keys(app.masters)) + `\n`;
-		md += `- **Servers:** ` + commify(num_keys(app.servers)) + `\n`;
+		md += `- **${report.fields.date_time}:** ` + this.getNiceDateTimeText(time_now()) + `\n`;
+		md += `- **${report.fields.timezone}:** ` + (app.user.timezone || config.tz) + `\n`;
+		md += `- **${report.fields.language}:** ` + (user.language || lang) + `\n`;
+		md += `- **${report.fields.region}:** ` + (user.region || reg) + `\n`;
+		md += `- **${report.fields.conductors}:** ` + commify(num_keys(app.masters)) + `\n`;
+		md += `- **${report.fields.servers}:** ` + commify(num_keys(app.servers)) + `\n`;
 		
 		// conductors
-		md += `\n## Conductors\n`;
+		md += "\n## " + report.conductors + "\n";
 		
 		Object.values(app.masters).forEach( function(item, idx) {
 			var num = idx + 1;
 			var stats = item.stats;
 			var os = stats.os || {};
 			
-			md += `\n### Conductor #${num}`;
-			if (item.master) md += ` (Primary)`;
-			md += `\n`;
+			md += "\n### " + substitute(report.conductor_heading, { number: num, primary: item.master ? report.primary : '' }) + "\n";
 			
 			md += `\n`;
-			md += `- **Host ID:** \`` + item.id.substring(0, 4) + `...\` (Redacted)\n`;
+			md += `- **${report.fields.host_id}:** ` + substitute(report.redacted_id, { id: item.id.substring(0, 4) }) + "\n";
 			if (!item.master) {
-				md += `- **Online:** ` + (item.online ? 'Yes' : 'No') + `\n`;
-				md += `- **Ping:** ` + item.ping + `ms\n`;
+				md += `- **${report.fields.online}:** ` + (item.online ? report.yes : report.no) + `\n`;
+				md += `- **${report.fields.ping}:** ` + item.ping + `ms\n`;
 			}
-			md += `- **xyOps Version:** ` + (stats.xyops || '(Unknown)') + `\n`;
-			md += `- **Node.js Version:** ` + (stats.node || '(Unknown)') + `\n`;
-			md += `- **Run Mode:** ` + (stats.foreground ? 'Foreground' : 'Daemon') + `\n`;
-			md += `- **Memory Usage:** ` + get_text_from_bytes(stats.mem) + `\n`;
+			md += `- **${report.fields.xyops_version}:** ` + (stats.xyops || report.unknown) + `\n`;
+			md += `- **${report.fields.node_js_version}:** ` + (stats.node || report.unknown) + `\n`;
+			md += `- **${report.fields.run_mode}:** ` + (stats.foreground ? report.foreground : report.daemon) + `\n`;
+			md += `- **${report.fields.memory_usage}:** ` + get_text_from_bytes(stats.mem) + `\n`;
 			
-			md += `- **OS Platform:** ` + (os.platform || '(Unknown)') + `\n`;
-			md += `- **OS Release:** ` + (os.release || '(Unknown)') + `\n`;
-			md += `- **OS Arch:** ` + (os.arch || '(Unknown)') + `\n`;
+			md += `- **${report.fields.os_platform}:** ` + (os.platform || report.unknown) + `\n`;
+			md += `- **${report.fields.os_release}:** ` + (os.release || report.unknown) + `\n`;
+			md += `- **${report.fields.os_arch}:** ` + (os.arch || report.unknown) + `\n`;
 			
-			md += `- **CPU Cores:** ` + commify(os.cpus || 0) + `\n`;
-			md += `- **Total Memory:** ` + get_text_from_bytes(os.totalmem || 0) + `\n`;
-			md += `- **Free Memory:** ` + get_text_from_bytes(os.freemem || 0) + `\n`;
-			md += `- **Load Averages:** ` + (os.loadavg || ['0']).map( avg => short_float(avg) ).join(' ') + `\n`;
+			md += `- **${report.fields.cpu_cores}:** ` + commify(os.cpus || 0) + `\n`;
+			md += `- **${report.fields.total_memory}:** ` + get_text_from_bytes(os.totalmem || 0) + `\n`;
+			md += `- **${report.fields.free_memory}:** ` + get_text_from_bytes(os.freemem || 0) + `\n`;
+			md += `- **${report.fields.load_averages}:** ` + (os.loadavg || ['0']).map( avg => short_float(avg) ).join(' ') + `\n`;
 			
 			redacts.push( item.id );
 		} ); // foreach master
 		
 		// servers
-		md += `\n## Servers\n`;
+		md += "\n## " + report.servers + "\n";
 		
 		Object.values(app.servers).forEach( function(item, idx) {
 			var num = idx + 1;
@@ -1264,58 +1219,58 @@ Page.System = class System extends Page.PageUtils {
 			var os = info.os;
 			if (!info.process) info.process = {};
 			
-			md += `\n### Server #${num}\n`;
+			md += "\n### " + substitute(report.server_heading, { number: num }) + "\n";
 			
 			md += `\n`;
-			md += `- **Server ID:** \`` + item.id + `\`\n`;
-			md += `- **Hostname:** \`` + item.hostname.substring(0, 4) + `...\` (Redacted)\n`;
-			md += `- **xySat Version:** ` + (info.satellite || '(Unknown)') + `\n`;
-			md += `- **Node.js Version:** ` + (info.node || '(Unknown)') + `\n`;
-			md += `- **Virtualization:** ` + self.getNiceVirtText(info.virt) + `\n`;
-			md += `- **Memory Usage:** ` + get_text_from_bytes(info.process.mem || 0) + `\n`;
+			md += `- **${report.fields.server_id}:** \`` + item.id + `\`\n`;
+			md += `- **${report.fields.hostname}:** ` + substitute(report.redacted_id, { id: item.hostname.substring(0, 4) }) + "\n";
+			md += `- **${report.fields.xysat_version}:** ` + (info.satellite || report.unknown) + `\n`;
+			md += `- **${report.fields.node_js_version}:** ` + (info.node || report.unknown) + `\n`;
+			md += `- **${report.fields.virtualization}:** ` + self.getNiceVirtText(info.virt) + `\n`;
+			md += `- **${report.fields.memory_usage}:** ` + get_text_from_bytes(info.process.mem || 0) + `\n`;
 			
-			md += `- **OS Platform:** ` + (os.platform || '(Unknown)') + `\n`;
-			md += `- **OS Release:** ` + (os.release || '(Unknown)') + `\n`;
-			md += `- **OS Arch:** ` + (os.arch || '(Unknown)') + `\n`;
+			md += `- **${report.fields.os_platform}:** ` + (os.platform || report.unknown) + `\n`;
+			md += `- **${report.fields.os_release}:** ` + (os.release || report.unknown) + `\n`;
+			md += `- **${report.fields.os_arch}:** ` + (os.arch || report.unknown) + `\n`;
 			
-			md += `- **CPU Cores:** ` + commify(info.cpu.cores || 0) + `\n`;
-			md += `- **Total Memory:** ` + get_text_from_bytes(info.memory.total || 0) + `\n`;
-			md += `- **Free Memory:** ` + get_text_from_bytes(info.memory.free || 0) + `\n`;
-			md += `- **Load Average:** ` + (info.cpu.avgLoad ? short_float(info.cpu.avgLoad) : '(Unknown)') + `\n`;
+			md += `- **${report.fields.cpu_cores}:** ` + commify(info.cpu.cores || 0) + `\n`;
+			md += `- **${report.fields.total_memory}:** ` + get_text_from_bytes(info.memory.total || 0) + `\n`;
+			md += `- **${report.fields.free_memory}:** ` + get_text_from_bytes(info.memory.free || 0) + `\n`;
+			md += `- **${report.fields.load_average}:** ` + (info.cpu.avgLoad ? short_float(info.cpu.avgLoad) : report.unknown) + `\n`;
 			
 			redacts.push( item.hostname );
 			redacts.push( item.ip );
 		}); // foreach server
 		
-		if (!num_keys(app.servers)) md += `\n(No servers are online.)\n`;
+		if (!num_keys(app.servers)) md += "\n" + report.no_servers + "\n";
 		
 		// storage config
 		var data = this.data;
 		var stats = app.stats;
 		
-		md += `\n## Storage\n`;
+		md += "\n## " + report.storage + "\n";
 		
 		md += `\n`;
-		md += `- **Storage Engine:** ` + data.storage_engine + `\n`;
+		md += `- **${report.fields.storage_engine}:** ` + data.storage_engine + `\n`;
 		if (data.storage_engine == 'Hybrid') {
-			md += `- **Hybrid Config:** ` + data.hybrid_config.docEngine + ' / ' + data.hybrid_config.binaryEngine + `\n`;
+			md += `- **${report.fields.hybrid_config}:** ` + data.hybrid_config.docEngine + ' / ' + data.hybrid_config.binaryEngine + `\n`;
 		}
 		
 		if (data.db.sqlite) {
-			md += `- **DB Memory Usage:** ` + get_text_from_bytes(stats.memoryUsage.external || 0) + `\n`;
-			md += `- **DB Disk Size:** ` + get_text_from_bytes(data.db.sqlite) + `\n`;
+			md += `- **${report.fields.db_memory_usage}:** ` + get_text_from_bytes(stats.memoryUsage.external || 0) + `\n`;
+			md += `- **${report.fields.db_disk_size}:** ` + get_text_from_bytes(data.db.sqlite) + `\n`;
 		}
 		
 		if (data.cache) {
-			md += `- **Cache Memory:** ` + get_text_from_bytes(data.cache.bytes) + `\n`;
-			md += `- **Cache Objects:** ` + commify(data.cache.count) + `\n`;
-			md += `- **Cache Utilization:** ` + data.cache.full + `\n`;
+			md += `- **${report.fields.cache_memory}:** ` + get_text_from_bytes(data.cache.bytes) + `\n`;
+			md += `- **${report.fields.cache_objects}:** ` + commify(data.cache.count) + `\n`;
+			md += `- **${report.fields.cache_utilization}:** ` + data.cache.full + `\n`;
 		}
 		
-		md += `- **Jobs DB Rows:** ` + commify(data.db.records.jobs || 0) + `\n`;
+		md += `- **${report.fields.jobs_db_rows}:** ` + commify(data.db.records.jobs || 0) + `\n`;
 		
 		// fetch warnings / errors / critical from activity
-		Dialog.showProgress( 1.0, "Generating report..." );
+		Dialog.showProgress( 1.0, 'system_diagnostic_report' );
 		
 		var dargs = this.getDateArgsTZ( time_now() );
 		var cur_month = this.parseDateTZ( dargs.year + '-' + dargs.month + '-01 00:00:00' ); // get epoch of midnight on first month day
@@ -1330,64 +1285,65 @@ Page.System = class System extends Page.PageUtils {
 			Dialog.hide();
 			
 			// summary table
-			md += `\n## Recent Activity\n`;
+			md += "\n## " + report.recent_activity + "\n";
 			
 			if (resp.rows.length) {
 				md += `\n`;
-				md += `| Date/Time | Severity | Description |\n`;
-				md += `|-----------|----------|-------------|\n`;
+				md += report.activity_table_header;
 				
 				resp.rows.forEach( function(item) {
 					var cols = [
 						self.getShortDateTimeText(item.epoch),
-						ucfirst( item.action ),
-						item.description || '(No description provided)'
+						report.severity[item.action] || ucfirst(item.action),
+						item.description || config.ui.labels.no_description
 					];
 					md += "| " + cols.join(' | ') + " |\n";
 				} );
 			}
 			else {
-				md += `\n(None found)\n`;
+				md += "\n" + report.none_found + "\n";
 			}
 			
 			// crash reports
-			md += `\n## Critical Reports\n`;
+			md += "\n## " + report.critical_reports + "\n";
 			
 			var crits = resp.rows.filter( row => row.action == 'critical' && row.details );
 			if (crits.length) {
 				crits.forEach( function(item, idx) {
 					var num = idx + 1;
-					md += `\n### Report #${num}\n`;
+					md += "\n### " + substitute(report.report_heading, { number: num }) + "\n";
 					
 					md += `\n`;
-					md += `- **Report ID:** \`` + item.id + `\`\n`;
-					md += `- **Date/Time:** ` + self.getNiceDateTimeText(item.epoch) + `\n`;
-					md += `- **Description:** ` + item.description + `\n`;
+					md += `- **${report.fields.report_id}:** \`` + item.id + `\`\n`;
+					md += `- **${report.fields.date_time}:** ` + self.getNiceDateTimeText(item.epoch) + `\n`;
+					md += `- **${report.fields.description}:** ` + item.description + `\n`;
 					
 					md += `\n`;
 					md += item.details.trim() + `\n`;
 				} );
 			}
 			else {
-				md += `\n(None found)\n`;
+				md += "\n" + report.none_found + "\n";
 			}
 			
-			md += `\n(End of Report)\n`;
+			md += "\n" + report.end + "\n";
 			
-			md += `\n**Note to User:** Please redact any sensitive information before copying and pasting into a public forum or issue tracker.\n`;
+			md += "\n" + report.user_note + "\n";
+			
+			var redacted = config.ui.labels.redacted_parens;
 			
 			// apply reacts to regexp
 			try { 
 				var re = new RegExp( '(' + redacts.map( str => escape_regexp(str) ).join('|') + ')', 'ig' );
-				md = md.replace( re, '(Redacted)' );
+				md = md.replace( re, () => redacted );
 			}
 			catch (e) {;}
 			
 			// redact all ip-looking strings
-			md = md.replace( /\b(::ffff:)?(\d+\.\d+\.\d+\.\d+)\b/g, '(Redacted)' );
-			md = md.replace( /\b(?:[0-9a-f]{1,4}:){2,7}[0-9a-f]{1,4}\b/g, '(Redacted)' );
+			md = md.replace( /\b(::ffff:)?(\d+\.\d+\.\d+\.\d+)\b/g, () => redacted );
+			md = md.replace( /\b(?:[0-9a-f]{1,4}:){2,7}[0-9a-f]{1,4}\b/g, () => redacted );
 			
-			self.viewMarkdownAuto('View Report', md);
+			self.viewMarkdownAuto(config.ui.titles.view_diagnostic_report, md);
 		} ); // api.get
 	}
 	
@@ -1409,68 +1365,56 @@ Page.System = class System extends Page.PageUtils {
 		var self = this;
 		var html = '';
 		
-		html += `<div class="dialog_intro">Send a custom notification message to all connected users, with optional sound effect.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.broadcast_message}</div>`;
 		html += '<div class="dialog_box_content maximize scroll">';
 		
 		// type
 		html += this.getFormRow({
-			label: 'Notification Style:',
+			id: 'd_bm_type',
 			content: this.getFormMenuSingle({
 				id: 'fe_bm_type',
-				title: 'Select Style',
-				options: [
-					{ id: 'info', title: "Information", icon: 'information-outline', class: 'clr_blue' },
-					{ id: 'success', title: "Success", icon: 'check-circle', class: 'clr_green' },
-					{ id: 'warning', title: "Warning", icon: 'alert-rhombus', class: 'clr_yellow' },
-					{ id: 'error', title: "Error", icon: 'alert-decagram', class: 'clr_red' },
-					{ id: 'critical', title: "Critical", icon: 'fire-alert', class: 'clr_purple' }
-				],
 				value: '',
 				default_icon: '',
-			}),
-			caption: 'Select the style of notification to send.'
+			})
 		});
 		
 		// message
 		html += this.getFormRow({
-			label: 'Message Content:',
+			id: 'd_bm_message',
 			content: this.getFormTextarea({
 				id: 'fe_bm_message',
 				rows: 5,
 				value: ''
-			}),
-			caption: 'Enter your custom message text here.  Plain text only.'
+			})
 		});
 		
 		// play sound
 		html += this.getFormRow({
-			label: 'Play Sound:',
+			id: 'd_bm_sound',
 			content: this.getFormMenuSingle({
 				id: 'fe_bm_sound',
-				title: 'Select Sound',
-				options: [ ['', "(None)"] ].concat( this.getNiceSounds() ),
+				options: [ { id: '', title: config.ui.menu_bits.generic_none } ].concat( this.getNiceSounds() ),
 				value: '',
 				default_icon: 'volume-high',
 				onChange: '$P().playCurrentSound()'
 			}),
-			suffix: '<div class="form_suffix_icon mdi mdi-play-circle-outline" title="Preview Sound..." onClick="$P().playCurrentSound()" onMouseDown="event.preventDefault();"></div>',
-			caption: 'Optionally select a sound effect to play with your mesage.'
+			suffix: `<div class="form_suffix_icon mdi mdi-play-circle-outline" title="${encode_attrib_entities(config.ui.tooltips.preview_sound)}" onClick="$P().playCurrentSound()" onMouseDown="event.preventDefault();"></div>`
 		});
 		
 		html += '</div>';
-		Dialog.confirm( "Broadcast Message", html, ['bullhorn', "Send Now"], function(result) {
+		Dialog.confirm( 'broadcast_message', html, ['bullhorn', config.ui.buttons.send_now], function(result) {
 			if (!result) return;
 			app.clearError();
 			
 			var type = $('#fe_bm_type').val();
 			var sound = $('#fe_bm_sound').val();
 			var message = strip_html( $('#fe_bm_message').val().trim() );
-			if (!message.length) return app.badField('#fe_bm_message', "Please enter text for your custom message.");
+			if (!message.length) return app.badField('#fe_bm_message');
 			
-			message = "Message from " + app.user.full_name + ": " + message;
+			message = substitute(config.ui.messages.system_broadcast_from, { sender: app.user.full_name, message });
 			
 			Dialog.hide();
-			Dialog.showProgress( 1.0, "Broadcasting message..." );
+			Dialog.showProgress( 1.0, 'system_broadcast_message' );
 			
 			// send it
 			app.api.post( 'app/admin_broadcast_message', { type, message, sound }, function(resp) {
@@ -1492,11 +1436,14 @@ Page.System = class System extends Page.PageUtils {
 			commands: cmds
 		};
 		
-		Dialog.confirmDanger( '<span style="">' + ucfirst(cmds[0]) + ' Conductor</span>', "Are you sure you want to " + cmds[0] + " the conductor server &ldquo;" + item.id + "&rdquo;?", ['alert-decagram', 'Confirm'], function(result) {
+		var title_key = 'system_' + cmds[0] + '_conductor';
+		var message = substitute(config.ui.messages[cmds[0] + '_conductor_confirm'], { host: encode_entities(item.id) });
+		
+		Dialog.confirmDanger( title_key, message, ['alert-decagram', config.ui.buttons.confirm], function(result) {
 			if (result) {
 				Dialog.hide();
 				app.api.post( 'app/master_command', params, function(resp) {
-					app.showMessage('success', "Your request was successfully sent to the target server.");
+					app.showMessage('success', 'server_command_sent');
 				} ); // api resp
 			}
 		} ); // confirm

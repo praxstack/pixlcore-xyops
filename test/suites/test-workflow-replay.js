@@ -4,6 +4,7 @@ const API = require('../../lib/api');
 const Workflows = require('../../lib/workflow');
 const Jobs = require('../../lib/job');
 const Util = require('../../lib/util');
+const ui = require('../../internal/ui.json');
 
 // Let completion callbacks tick the workflow without starting a server or satellite.
 async function settleWorkflow() {
@@ -52,7 +53,11 @@ function createReplayFixture(opts = {}) {
 		plugins: [{ id: 'plugin', title: 'Plugin' }],
 		events: [{ id: 'child_event', title: 'Child', plugin: 'plugin', params: {}, triggers: [], targets }],
 		servers: Object.fromEntries(targets.map(id => [id, { id, enabled: true, groups: [] }])),
-		config: { get() { return 1000; } },
+		config: { get() { return 1000; }, getPath: path => Tools.getPath({ ui }, path) },
+		getErrorMessage: Util.prototype.getErrorMessage,
+		getJobMetaMessage: Util.prototype.getJobMetaMessage,
+		smartSub: Util.prototype.smartSub,
+		messageSub: Util.prototype.messageSub,
 		getCompletedJobConditions: Jobs.prototype.getCompletedJobConditions,
 		abortJob: Jobs.prototype.abortJob,
 		mergeConcatInto: Util.prototype.mergeConcatInto,
@@ -234,6 +239,10 @@ exports.tests = [
 			assert.ok(first.job.complete && first.job.code, 'first workflow failed');
 			let retry;
 			const jobs = Object.assign(new Jobs(), {
+				config: this.xy.config,
+				getJobMetaMessage: Util.prototype.getJobMetaMessage,
+				smartSub: Util.prototype.smartSub,
+				messageSub: Util.prototype.messageSub,
 				jobDetails: first.engine.jobDetails, appendMetaLog() {}, logJob() {},
 				launchJob(job, callback) { retry = job; callback(null, 'retry'); }
 			});
@@ -276,7 +285,8 @@ exports.tests = [
 			const loaded = [];
 			const api = Object.assign(new API(), {
 				events, storage: { concurrency: 2 }, getComputedUser(user) { return user; },
-				config: { getPath() { return []; } }, // no universal job actions in this fixture
+				getErrorMessage: Util.prototype.getErrorMessage,
+				config: { getPath(path) { return Tools.getPath({ ui }, path) ?? []; } },
 				unbase: { get(index, id, callback) {
 					loaded.push(id);
 					setImmediate(() => callback(null, records[id]));

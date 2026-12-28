@@ -62,15 +62,16 @@ Page.Magic = class Magic extends Page.PageUtils {
 		this.files = [];
 		
 		var ok_show_params = !!(this.fields && this.fields.length);
+		var body = this.body;
 		
-		if (!this.body.trim().length) {
-			this.body = `You are about to manually launch a job for the event &ldquo;<b>${this.title}</b>&rdquo;.`;
-			if (ok_show_params) this.body += `Please enter values for all the event-defined parameters below.`
+		if (!body.trim().length) {
+			body = substitute(config.ui.intros.run_event, { title: encode_entities(this.title) });
+			if (ok_show_params) body += '  ' + config.ui.intros.run_event_params;
 		}
 		
-		// extract html comment variables from markdown body (e.g. button)
+		// Keep the original body so resetting the form can read its directives again.
 		this.bodyArgs = {};
-		this.body = this.body.replace( /<\!--\s*(\w+)\:\s*(.*?)\s*-->\s*/g, function(m_all, m_g1, m_g2) {
+		body = body.replace( /<\!--\s*(\w+)\:\s*(.*?)\s*-->\s*/g, function(m_all, m_g1, m_g2) {
 			var value = m_g2.trim();
 			
 			// massage value into various types
@@ -84,15 +85,15 @@ Page.Magic = class Magic extends Page.PageUtils {
 		} ).trim();
 		
 		var btn_icon = this.bodyArgs.icon || 'run-fast';
-		var btn_label = this.bodyArgs.button || 'Start Job';
+		var btn_label = this.bodyArgs.button || config.ui.buttons.start_job;
 		
 		html += '<div class="dialog inline wider">';
-			if (!this.body.match(/^\s*\#/)) html += '<div class="dialog_title">' + strip_html(this.title) + '</div>';
+			if (!body.match(/^\s*\#/)) html += '<div class="dialog_title">' + strip_html(this.title) + '</div>';
 			html += '<div class="dialog_content">';
 			// html += '<div class="box_content">';
 			
 			html += '<div class="markdown-body" style="margin-top:20px; margin-bottom:20px;">';
-				html += marked.parse(this.body, config.ui.marked_config);
+				html += marked.parse(body, config.ui.marked_config);
 			html += '</div>'; // markdown-body
 			
 			html += '<div class="dialog_box_content maximize" id="d_form" style="width:auto; margin:0;">';
@@ -104,31 +105,35 @@ Page.Magic = class Magic extends Page.PageUtils {
 			
 			if (ok_show_files) {
 				// user files
-				var upload_btn = '<div class="button small secondary" onClick="$P().selectFiles()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i>Select Files...</div>';
-				var { max_files, max_size, file_types } = this.getFileLimits();
-				var multiple = (max_files > 1) ? 'multiple="multiple"' : '';
+				var upload_btn = `<div class="button small secondary" onClick="$P().selectFiles()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i>${config.ui.buttons.select_files}</div>`;
+				var { max_files, file_types } = this.getFileLimits();
 				
-				var cap_suffix = '';
+				var caption = config.ui.pages.Magic.d_m_files.caption;
 				if (limit) {
 					var limit_args = this.getResLimitDisplayArgs(limit);
-					if (limit_args.nice_desc) cap_suffix += "  " + limit_args.nice_desc + " allowed.";
+					if (limit_args.nice_desc) caption = substitute(config.ui.intros.run_event_upload_limited, { limit: limit_args.nice_desc });
 				}
 				
-				var file_elem = `<input type="file" id="fe_m_files" accept="${file_types}" ${multiple} style="display:none" onChange="$P().userSelectedFiles(this)">`;
+				var file_elem = this.getFormFile({
+					id: 'fe_m_files',
+					accept: file_types,
+					multiple: (max_files > 1) ? 'multiple' : undefined,
+					style: 'display:none',
+					onChange: '$P().userSelectedFiles(this)'
+				});
 				
 				html += this.getFormRow({
-					label: 'Input Files:',
+					id: 'd_m_files',
 					content: file_elem + `<div id="d_upload_btn">${upload_btn}</div>`,
-					caption: 'Optionally upload and attach files to the job.' + cap_suffix
+					caption: caption
 				});
 			} // files
 			
 			if (ok_show_params) {
 				// user form fields
 				html += this.getFormRow({
-					label: 'Parameters:',
-					content: '<div class="plugin_param_editor_cont">' + this.getParamEditor(this.fields, {}) + '</div>',
-					// caption: 'Enter values for all the event-defined parameters here.'
+					id: 'd_m_params',
+					content: '<div class="plugin_param_editor_cont">' + this.getParamEditor(this.fields, {}) + '</div>'
 				});
 			}
 			
@@ -138,7 +143,7 @@ Page.Magic = class Magic extends Page.PageUtils {
 		html += '</div>'; // dialog_content
 		
 		html += '<div class="dialog_buttons">';
-			html += '<div class="button danger mobile_hide" onClick="$P().resetForm()"><i class="mdi mdi-undo-variant">&nbsp;</i><span>Reset</span></div>';
+			html += `<div class="button danger mobile_hide" onClick="$P().resetForm()"><i class="mdi mdi-undo-variant">&nbsp;</i><span>${config.ui.buttons.reset}</span></div>`;
 			html += `<div class="button primary" id="btn_start" onClick="$P().doRunEvent()"><i class="mdi mdi-${btn_icon}">&nbsp;</i><span>${btn_label}</span></div>`;
 		html += '</div>';
 		
@@ -171,17 +176,15 @@ Page.Magic = class Magic extends Page.PageUtils {
 	
 	updateFileButton() {
 		// update file button after user selected or dropped files
-		var num_files = this.files.length;
 		var total_size = 0;
 		
 		this.files.forEach( function(file) { total_size += file.size; } );
 		
 		// pre-check limits here
-		var { max_files, max_size, file_types } = this.getFileLimits();
+		var { max_files, max_size } = this.getFileLimits();
 		
 		if (this.files.length > max_files) {
-			if (max_files == 1) app.doError("Only 1 file is allowed.");
-			else app.doError("Only " + max_files + " files are allowed.");
+			app.doError(max_files == 1 ? 'upload_max_files_one' : 'upload_max_files_many', { count: commify(max_files) });
 			
 			while (this.files.length > max_files) {
 				var file = this.files.pop();
@@ -190,7 +193,7 @@ Page.Magic = class Magic extends Page.PageUtils {
 		}
 		
 		if (total_size > max_size) {
-			app.doError("Your files exceed the maximum allowed size of " + get_text_from_bytes(max_size) + ".");
+			app.doError('upload_max_size', { size: get_text_from_bytes(max_size) });
 			
 			while (total_size > max_size) {
 				var file = this.files.pop();
@@ -199,18 +202,21 @@ Page.Magic = class Magic extends Page.PageUtils {
 		}
 		
 		if (!this.files.length) {
-			this.div.find('#d_upload_btn').html( '<div class="button small" onClick="$P().selectFiles()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i>Select Files...</div>' );
-			this.div.find('#btn_start > span').html('Start Job');
+			this.div.find('#d_upload_btn').html( `<div class="button small" onClick="$P().selectFiles()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i>${config.ui.buttons.select_files}</div>` );
+			this.div.find('#btn_start > span').html( this.bodyArgs.button || config.ui.buttons.start_job );
 			return;
 		}
 		
+		// Report the files left after applying both limits.
+		var num_files = this.files.length;
+		var summary = (num_files == 1) ? config.ui.buttons.files_selected_one : config.ui.buttons.files_selected_many;
 		this.div.find('#d_upload_btn').html(
 			'<div class="button small loaded absorb" onClick="$P().selectFiles()">' + 
-				'<i class="mdi mdi-check-circle-outline">&nbsp;</i>' + commify(num_files) + ' ' + pluralize('file', num_files) + ' selected (' + get_text_from_bytes(total_size) + ')' + 
+				'<i class="mdi mdi-check-circle-outline">&nbsp;</i>' + substitute(summary, { count: commify(num_files), size: get_text_from_bytes(total_size) }) +
 			'</div>'
 		);
 		
-		this.div.find('#btn_start > span').html('Upload &amp; Start');
+		this.div.find('#btn_start > span').html( this.bodyArgs.button || config.ui.buttons.upload_and_start_job );
 	}
 	
 	resetForm() {
@@ -268,20 +274,20 @@ Page.Magic = class Magic extends Page.PageUtils {
 			self.updateProgressBar( progress.amount, $('#d_upload_btn .progress_bar_container') );
 		} );
 		
-		var handleUploadError = function(err) {
+		var handleUploadError = function(key, error) {
 			self.updateFileButton();
 			self.div.find('.button').removeClass('disabled');
-			app.doError("Upload Failed: JSON Parse Error: " + err);
+			app.doError(key, { error: encode_entities(String(error)) });
 		};
 		
 		ZeroUpload.on('complete', function(response, userData) {
 			var data = null;
 			try { data = JSON.parse( response.data ); }
 			catch (err) {
-				return handleUploadError(err);
+				return handleUploadError('upload_json_parse_error', err);
 			}
 			if (data && (data.code != 0)) {
-				return handleUploadError("Upload Failed: " + data.description);
+				return handleUploadError('upload_failed', data.description);
 			}
 			
 			// grab stream token and start streaming updates
@@ -289,7 +295,7 @@ Page.Magic = class Magic extends Page.PageUtils {
 		} );
 		
 		ZeroUpload.on('error', function(type, message, userData) {
-			return handleUploadError("Upload Failed: " + message);
+			return handleUploadError('upload_failed', message);
 		} );
 		
 		ZeroUpload.init();
@@ -302,10 +308,11 @@ Page.Magic = class Magic extends Page.PageUtils {
 		var bwidth = 200;
 		var html = '';
 		var last_state = '';
+		var summary = config.ui.labels.job_summary;
 		
 		// progress bar
 		html += '<div style="padding:15px;">';
-		html += '<div id="d_progress_title" class="dialog_title" style="text-align:center; margin-bottom:15px;">Starting Job...</div>';
+		html += `<div id="d_progress_title" class="dialog_title" style="text-align:center; margin-bottom:15px;">${config.ui.progress.launch_job}</div>`;
 		
 		html += '<div class="progress_bar_container indeterminate" id="d_live_progress_bar_cont" style="width:' + bwidth + 'px; margin:0 auto 0 auto;" role="progressbar">' + 
 					'<div class="progress_bar_label first_half" style="width:' + bwidth + 'px;"></div>' + 
@@ -321,37 +328,37 @@ Page.Magic = class Magic extends Page.PageUtils {
 		
 		// id
 		html += '<div>';
-			html += '<div class="info_label">Job ID</div>';
+			html += `<div class="info_label">${summary.job_id}</div>`;
 			html += '<div class="info_value monospace">' + this.getNiceCopyableID(job_id) + '</div>';
 		html += '</div>';
 		
 		// state
 		html += '<div>';
-			html += '<div class="info_label">Job State</div>';
+			html += `<div class="info_label">${summary.state}</div>`;
 			html += '<div class="info_value" id="d_live_state">...</div>';
 		html += '</div>';
 		
 		// elapsed?
 		html += '<div>';
-			html += '<div class="info_label">Elapsed Time</div>';
+			html += `<div class="info_label">${summary.elapsed_time}</div>`;
 			html += '<div class="info_value" id="d_live_elapsed">...</div>';
 		html += '</div>';
 		
 		// remain?
 		html += '<div>';
-			html += '<div class="info_label">Remaining Time</div>';
+			html += `<div class="info_label">${summary.remaining_time}</div>`;
 			html += '<div class="info_value" id="d_live_remain">...</div>';
 		html += '</div>';
 		
 		// cpu
 		html += '<div>';
-			html += '<div class="info_label">Avg CPU</div>';
+			html += `<div class="info_label">${summary.avg_cpu}</div>`;
 			html += '<div class="info_value" id="d_live_cpu">...</div>';
 		html += '</div>';
 		
 		// mem
 		html += '<div>';
-			html += '<div class="info_label">Avg Mem</div>';
+			html += `<div class="info_label">${summary.avg_mem}</div>`;
 			html += '<div class="info_value" id="d_live_mem">...</div>';
 		html += '</div>';
 		
@@ -409,7 +416,7 @@ Page.Magic = class Magic extends Page.PageUtils {
 			if (job.state != last_state) {
 				last_state = job.state;
 				self.div.find('#d_live_state').html( self.getNiceJobState(job) );
-				self.div.find('#d_progress_title').html( (job.state == 'queued') ? 'Job queued...' : 'Job in progress...' );
+				self.div.find('#d_progress_title').html( (job.state == 'queued') ? config.ui.progress.job_queued : config.ui.progress.job_in_progress );
 			}
 		});
 		
@@ -428,34 +435,33 @@ Page.Magic = class Magic extends Page.PageUtils {
 		
 		// banner
 		var banner_class = 'success';
+		var banner = config.ui.labels.job_banner;
 		if (job.code) {
 			banner_class = 'error';
 			if (job.code == 'warning') banner_class = 'warning';
 			else if (job.code == 'critical') banner_class = 'critical';
 			else if (job.code == 'abort') banner_class = 'abort';
-			if (!job.description) job.description = 'Unknown Error (no description provided).';
-		}
-		else {
-			if (!job.description) job.description = 'Job completed successfully.';
 		}
 		
 		// icon for banner
 		var banner_icon = '';
-		var prefix = '';
 		switch (banner_class) {
 			case 'success': banner_icon = 'check-circle'; break;
-			case 'warning': banner_icon = 'alert-rhombus'; prefix = 'Warning: '; break;
-			case 'error': banner_icon = 'alert-decagram'; prefix = 'Error (' + job.code + '): '; break;
-			case 'critical': banner_icon = 'fire-alert'; prefix = 'Critical: '; break;
-			case 'abort': banner_icon = 'cancel'; prefix = 'Job Aborted: '; break;
+			case 'warning': banner_icon = 'alert-rhombus'; break;
+			case 'error': banner_icon = 'alert-decagram'; break;
+			case 'critical': banner_icon = 'fire-alert'; break;
+			case 'abort': banner_icon = 'cancel'; break;
 		}
+		
+		var description = job.description ? encode_entities(job.description) : (job.code ? banner.unknown_error : banner.success);
+		if (job.code) description = substitute(banner[banner_class], { description, code: encode_entities(String(job.code)) });
 		
 		// render inline banner
 		html += '<div class="box message inline ' + banner_class + '" style="margin:0 0 30px 0">';
 			html += '<div class="message_inner">';
 				// html += '<div id="d_job_banner_tags" class="monospace right">' + this.getNiceCopyableID(job.id) + '</div>';
 				html += '<i class="mdi mdi-' + banner_icon + '">&nbsp;&nbsp;&nbsp;</i>';
-				html += prefix + encode_entities( job.description );
+				html += description;
 			html += '</div>';
 		html += '</div>';
 		
@@ -466,6 +472,7 @@ Page.Magic = class Magic extends Page.PageUtils {
 				html += '<div class="dialog_title">' + encode_entities(job.table.title) + '</div>';
 			}
 			html += this.getBasicTable({
+				id: 't_job_custom_output',
 				attribs: { class: 'data_table' },
 				compact: true,
 				cols: job.table.header.map( encode_entities ),
@@ -493,12 +500,11 @@ Page.Magic = class Magic extends Page.PageUtils {
 		// file table
 		if (job.files && job.files.length) {
 			html += '<div class="magic_section">';
-			html += '<div class="dialog_title">Job Output Files</div>';
+			html += `<div class="dialog_title">${config.ui.titles.job_output_files}</div>`;
 			
 			var targs = {
+				id: 't_m_output_files',
 				rows: job.files,
-				cols: ['Filename', 'Size', 'Actions'],
-				data_type: 'file',
 				class: 'data_grid c_file_grid',
 				grid_template_columns: 'auto auto auto'
 			};
@@ -508,7 +514,7 @@ Page.Magic = class Magic extends Page.PageUtils {
 				return [
 					'<b>' + self.getNiceFile(file.filename, url) + '</b>',
 					'<i class="mdi mdi-floppy">&nbsp;</i>' + get_text_from_bytes( file.size || 0 ),
-					'<a href="' + url + '?download=' + encodeURIComponent(file.filename) + '"><b>Download</b></a>'
+					'<a href="' + url + '?download=' + encodeURIComponent(file.filename) + '"><b>' + config.ui.links.download + '</b></a>'
 				];
 			} ); // getCompactGrid
 			html += '</div>';
@@ -517,15 +523,15 @@ Page.Magic = class Magic extends Page.PageUtils {
 		// data
 		if (job.data && first_key(job.data)) {
 			html += '<div class="magic_section">';
-			html += '<div class="dialog_title" style="margin-bottom:5px">Job Output Data</div>';
-			html += '<div class="button small secondary" onClick="$P().viewJobOutputData()"><i class="mdi mdi-code-json">&nbsp;</i>View JSON Data...</div>';
+			html += `<div class="dialog_title" style="margin-bottom:5px">${config.ui.titles.job_output_data}</div>`;
+			html += `<div class="button small secondary" onClick="$P().viewJobOutputData()"><i class="mdi mdi-code-json">&nbsp;</i>${config.ui.buttons.view_json_data}</div>`;
 			html += '</div>';
 		}
 		
 		this.div.find('#d_form').html(html);
 		
 		this.div.find('.dialog_buttons').show().html(
-			'<div class="button" onClick="$P().resetForm()"><i class="mdi mdi-undo-variant">&nbsp;</i><span>Start Over</span></div>'
+			`<div class="button" onClick="$P().resetForm()"><i class="mdi mdi-undo-variant">&nbsp;</i><span>${config.ui.buttons.start_over}</span></div>`
 		);
 		
 		// create fake user so confetti works
@@ -535,7 +541,7 @@ Page.Magic = class Magic extends Page.PageUtils {
 	
 	viewJobOutputData() {
 		// show job output data in dialog
-		this.viewCodeAuto("Job Data JSON", JSON.stringify(this.job.data, null, "\t"));
+		this.viewCodeAuto(config.ui.titles.view_job_data_json, JSON.stringify(this.job.data, null, "\t"));
 	}
 	
 	onDeactivate() {

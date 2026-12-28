@@ -14,7 +14,7 @@ Page.Base = class Base extends Page {
 	getNiceAPIKey(item, link) {
 		// overriding method in xyops-theme page.js
 		if (item && (typeof(item) == 'string')) item = find_object( app.api_keys, { id: item } );
-		if (!item) return 'n/a';
+		if (!item) return config.ui.labels.not_available;
 		
 		var key = item.api_key || item.key;
 		var title = item.title;
@@ -39,7 +39,7 @@ Page.Base = class Base extends Page {
 	
 	getNiceMaster(item) {
 		// get formatted master with icon, plus optional link
-		if (!item) return '(None)';
+		if (!item) return config.ui.labels.none_parens;
 		if (typeof(item) == 'string') item = { id: item };
 		
 		var html = '<span class="nowrap" data-private>';
@@ -63,7 +63,7 @@ Page.Base = class Base extends Page {
 			} );
 		}
 		
-		if (!groups || !groups.length) return none || '(None)';
+		if (!groups || !groups.length) return none || config.ui.labels.none_parens;
 		return groups.map( function(group) { return self.getNiceGroup(group, false, icon_override); } ).join(', ');
 	}
 	
@@ -77,7 +77,7 @@ Page.Base = class Base extends Page {
 				link = false;
 			}
 		}
-		if (!item) return '(None)';
+		if (!item) return config.ui.labels.none_parens;
 		
 		var html = '<span class="nowrap" title="' + encode_attrib_entities(item.title) + '">';
 		var icon = '<i class="mdi mdi-' + (icon_override || item.icon || 'server-network') + '"></i>';
@@ -97,7 +97,7 @@ Page.Base = class Base extends Page {
 	getNiceCategory(item, link) {
 		// get formatted category with icon, plus optional link
 		if (typeof(item) == 'string') item = find_object(app.categories, { id: item });
-		if (!item) return '(None)';
+		if (!item) return config.ui.labels.none_parens;
 		
 		// if user cannot edit categories, no linky!
 		if (!app.hasPrivilege('edit_categories')) link = false;
@@ -124,7 +124,7 @@ Page.Base = class Base extends Page {
 		// get formatted cat list
 		var self = this;
 		if (!glue) glue = ', ';
-		if (!cats || !cats.length) return '(None)';
+		if (!cats || !cats.length) return config.ui.labels.none_parens;
 		if (typeof(cats) == 'string') cats = cats.split(/\,\s*/);
 		return cats.map( function(cat) { return self.getNiceCategory(cat, link); } ).join(glue);
 	}
@@ -132,7 +132,7 @@ Page.Base = class Base extends Page {
 	getNiceMonitor(item, link) {
 		// get formatted monitor with icon, plus optional link
 		if (typeof(item) == 'string') item = find_object(app.monitors, { id: item });
-		if (!item) return '(None)';
+		if (!item) return config.ui.labels.none_parens;
 		
 		var html = '<span class="nowrap" title="' + encode_attrib_entities(item.title) + '">';
 		var icon = '<i class="mdi mdi-' + (item.icon || 'chart-line') + '"></i>';
@@ -151,7 +151,7 @@ Page.Base = class Base extends Page {
 	getNiceAlert(item, link) {
 		// get formatted alert with icon, plus optional link
 		if (typeof(item) == 'string') item = find_object(app.alerts, { id: item });
-		if (!item) return '(None)';
+		if (!item) return config.ui.labels.none_parens;
 		
 		var html = '<span class="nowrap" title="' + encode_attrib_entities(item.title) + '">';
 		var icon = '<i class="mdi mdi-' + (item.icon ? item.icon : (item.enabled ? 'bell-outline' : 'bell-off-outline')) + '"></i>';
@@ -176,7 +176,9 @@ Page.Base = class Base extends Page {
 	
 	getNiceAlertStatus(alert) {
 		// render nice alert status
-		return alert.active ? '<span class="color_label red"><i class="mdi mdi-alert-circle">&nbsp;</i>Active</span>' : '<span class="color_label gray"><i class="mdi mdi-check-circle">&nbsp;</i>Cleared</span>';
+		return alert.active
+			? `<span class="color_label red"><i class="mdi mdi-alert-circle">&nbsp;</i>${config.ui.labels.active}</span>`
+			: `<span class="color_label gray"><i class="mdi mdi-check-circle">&nbsp;</i>${config.ui.labels.cleared}</span>`;
 	}
 	
 	getNiceAlertID(item, link) {
@@ -214,23 +216,18 @@ Page.Base = class Base extends Page {
 	getNiceSnapshotSource(item) {
 		// get formatted snap source
 		// sources: alert, user, watch, job
-		var icon = 'palette-swatch-outline';
-		switch (item.source) {
-			case 'alert': icon = 'bell-outline'; break;
-			case 'user': icon = 'account'; break;
-			case 'watch': icon = 'bullseye-arrow'; break;
-			case 'job': icon = 'timer-outline'; break;
-		}
-		var html = '<i class="mdi mdi-' + icon + '">&nbsp;</i>';
-		html += ucfirst(item.source);
-		if ((item.source == 'user') && item.username) html += ' (' + item.username + ')';
-		return html;
+		if (item.source == 'user') return this.getNiceUser(item.username, true);
+		var source = find_object(config.ui.menus.snapshot_source_menu, { id: item.source });
+		var icon = source ? source.icon : 'palette-swatch-outline';
+		var title = source ? source.title : ucfirst(item.source);
+		
+		return `<i class="mdi mdi-${icon}">&nbsp;</i>${title}`;
 	}
 	
 	getNiceCopyableID(id, icon = 'clipboard-text-outline') {
 		// show nice ID with copy-to-clipboard
 		var html = '<span class="nowrap">';
-		html += '<button class="link" onClick="$P().copyID(this)" title="Copy ID to Clipboard">';
+		html += `<button class="link" onClick="$P().copyID(this)" title="${encode_attrib_entities(config.ui.tooltips.copy_id)}">`;
 		html += '<i class="mdi mdi-' + icon + '"></i><span>' + id + '</span></button>';
 		html += '</span>';
 		return html;
@@ -241,7 +238,7 @@ Page.Base = class Base extends Page {
 		copyToClipboard( $(elem).find('span').text() );
 		$(elem).find('i.mdi').removeClass().addClass([ 'mdi', 'mdi-clipboard-check-outline' ]);
 		// $(elem).css('color', 'var(--green)');
-		app.showMessage('info', "The ID was copied to your clipboard.");
+		app.showMessage('info', 'id_copied');
 	}
 	
 	copyFormID(elem) {
@@ -250,7 +247,7 @@ Page.Base = class Base extends Page {
 		var $row = $elem.closest('.form_row');
 		copyToClipboard( $row.find('.fr_content input').val() );
 		$elem.removeClass().addClass([ 'form_suffix_icon', 'mdi', 'mdi-clipboard-check-outline' ]).css('color', 'var(--green)');
-		app.showMessage('info', "The ID was copied to your clipboard.");
+		app.showMessage('info', 'id_copied');
 	}
 	
 	getNiceProcessText(item) {
@@ -310,10 +307,24 @@ Page.Base = class Base extends Page {
 		return html;
 	}
 	
+	getNiceMonitoringLabel(value, labels, key) {
+		// Look up known IDs and keep unfamiliar values as reported.
+		var text = String(value ?? '');
+		key = key || text.toLowerCase() || 'unknown';
+		if (Object.hasOwn(labels, key)) return labels[key];
+		return key === 'unknown' ? config.ui.labels.unknown : encode_entities(text);
+	}
+	
+	getNiceConnectionState(state) {
+		// Normalize connection state spellings used by different platforms.
+		var key = String(state ?? '').toLowerCase().replace(/-/g, '_').replace(/^fin_wait([12])$/, 'fin_wait_$1');
+		return this.getNiceMonitoringLabel(state, config.ui.labels.connection_states, key);
+	}
+	
 	getNiceChannel(item, link) {
 		// get formatted channel with icon, plus optional link
 		if (typeof(item) == 'string') item = find_object(app.channels, { id: item });
-		if (!item) return '(None)';
+		if (!item) return config.ui.labels.none_parens;
 		
 		var html = '<span class="nowrap" title="' + encode_attrib_entities(item.title) + '">';
 		var icon = '<i class="mdi mdi-' + (item.icon || 'bullhorn-outline') + '"></i>';
@@ -332,7 +343,7 @@ Page.Base = class Base extends Page {
 	getNiceWebHook(item, link) {
 		// get formatted web hook with icon, plus optional link
 		if (typeof(item) == 'string') item = find_object(app.web_hooks, { id: item });
-		if (!item) return '(None)';
+		if (!item) return config.ui.labels.none_parens;
 		
 		var html = '<span class="nowrap" title="' + encode_attrib_entities(item.title) + '">';
 		var icon = '<i class="mdi mdi-' + (item.icon || 'webhook') + '"></i>';
@@ -351,7 +362,7 @@ Page.Base = class Base extends Page {
 	getNiceBucket(item, link) {
 		// get formatted bucket with icon, plus optional link
 		if (typeof(item) == 'string') item = find_object(app.buckets, { id: item });
-		if (!item) return '(None)';
+		if (!item) return config.ui.labels.none_parens;
 		
 		var html = '<span class="nowrap" title="' + encode_attrib_entities(item.title) + '">';
 		var icon = '<i class="mdi mdi-' + (item.icon || 'pail-outline') + '"></i>';
@@ -370,7 +381,7 @@ Page.Base = class Base extends Page {
 	getNiceSecret(item, link) {
 		// get formatted secret with icon, plus optional link
 		if (typeof(item) == 'string') item = find_object(app.secrets, { id: item });
-		if (!item) return '(None)';
+		if (!item) return config.ui.labels.none_parens;
 		
 		var html = '<span class="nowrap" title="' + encode_attrib_entities(item.title) + '">';
 		var icon = '<i class="mdi mdi-' + (item.icon || 'shield-lock-outline') + '"></i>';
@@ -389,7 +400,7 @@ Page.Base = class Base extends Page {
 	getNicePlugin(item, link) {
 		// get formatted plugin with icon, plus optional link
 		if (typeof(item) == 'string') item = find_object(app.plugins, { id: item });
-		if (!item) return '(None)';
+		if (!item) return config.ui.labels.none_parens;
 		
 		var html = '<span class="nowrap" title="' + encode_attrib_entities(item.title) + '">';
 		var icon = '<i class="mdi mdi-' + (item.icon || 'power-plug-outline') + '"></i>';
@@ -410,25 +421,19 @@ Page.Base = class Base extends Page {
 		// get formatted plugin list
 		var self = this;
 		if (!glue) glue = ', ';
-		if (!plugins || !plugins.length) return '(None)';
+		if (!plugins || !plugins.length) return config.ui.labels.none_parens;
 		if (typeof(plugins) == 'string') plugins = plugins.split(/\,\s*/);
 		return plugins.map( function(plugin) { return self.getNicePlugin(plugin, link); } ).join(glue);
 	}
 	
 	getNicePluginType(type) {
 		// get formatted plugin type
-		var icon = '';
-		var title = '';
-		
-		switch (type) {
-			case 'event': icon = 'calendar-clock'; title = 'Event'; break;
-			case 'monitor': icon = 'console'; title = 'Monitor'; break;
-			case 'action': icon = 'gesture-tap'; title = 'Action'; break;
-			case 'scheduler': icon = 'rocket-launch-outline'; title = 'Trigger'; break;
-		}
+		var option = find_object(config.ui.dom.fe_ep_type.options, { id: type });
+		var icon = option ? option.icon : '';
+		var title = option ? option.title : ' ' + config.ui.labels.plugin;
 		
 		var html = '<span class="nowrap">';
-		html += '<i class="mdi mdi-' + icon + '"></i><span>' + title + ' Plugin</span>';
+		html += '<i class="mdi mdi-' + icon + '"></i><span>' + title + '</span>';
 		html += '</span>';
 		return html;
 	}
@@ -436,7 +441,7 @@ Page.Base = class Base extends Page {
 	getNiceEvent(item, link, opts = {}) {
 		// get formatted event with icon, plus optional link
 		if (typeof(item) == 'string') item = find_object(app.events, { id: item });
-		if (!item) return '(None)';
+		if (!item) return config.ui.labels.none_parens;
 		
 		var default_icon = 'file-clock-outline';
 		var loc = '#Events';
@@ -479,14 +484,14 @@ Page.Base = class Base extends Page {
 		// get formatted event list
 		var self = this;
 		if (!glue) glue = ', ';
-		if (!events || !events.length) return '(None)';
+		if (!events || !events.length) return config.ui.labels.none_parens;
 		if (typeof(events) == 'string') events = events.split(/\,\s*/);
 		return events.map( function(event) { return self.getNiceEvent(event, link); } ).join(glue);
 	}
 	
 	getNiceWorkflowJob(workflow, link) {
 		// get formatted workflow job ID with icon, plus optional link
-		if (!workflow || !workflow.job) return '(None)';
+		if (!workflow || !workflow.job) return config.ui.labels.none_parens;
 		
 		var html = '<span class="nowrap">';
 		var icon = '<i class="mdi mdi-clipboard-play-outline"></i>';
@@ -504,8 +509,8 @@ Page.Base = class Base extends Page {
 	
 	getNiceWorkflowNodeType(node) {
 		// get formatted workflow node type with suitable icon
-		if (!node) return 'n/a';
-		var info = find_object( config.ui.workflow_node_types, { id: node.type } );
+		if (!node) return config.ui.labels.not_available;
+		var info = find_object( config.ui.menus.workflow_node_types, { id: node.type } );
 		if (!info) return '(' + node.type + ')';
 		return '<i class="mdi mdi-' + info.icon +'">&nbsp;</i>' + info.title;
 	}
@@ -514,7 +519,7 @@ Page.Base = class Base extends Page {
 		// get nice event formatted as running job, supporting workflows etc.
 		if (job.type == 'adhoc') {
 			var plugin = find_object( app.plugins, { id: job.plugin } );
-			if (!plugin) return 'n/a'; // sanity
+			if (!plugin) return config.ui.labels.not_available; // sanity
 			
 			var title = '';
 			var icon_id = '';
@@ -545,14 +550,14 @@ Page.Base = class Base extends Page {
 		}
 		else if (job.event_revision) {
 			var event = find_object(app.events, { id: job.event });
-			if (!event) return '(None)';
+			if (!event) return config.ui.labels.none_parens;
 			
 			// check for current revision, display normally
 			if (event.revision == job.event_revision) return this.getNiceEvent(job.event, link);
 			
 			// show previous title and rev with different icons
 			var icon = '<i class="mdi mdi-' + ((event.type == 'workflow') ? 'clipboard-outline' : 'file-outline') + '"></i>';
-			var nice_title = job.event_title + " (v" + job.event_revision + ")";
+			var nice_title = substitute(config.ui.labels.event_title_with_revision, { title: String(job.event_title), revision: job.event_revision });
 			
 			var html = '<span class="nowrap" title="' + encode_attrib_entities(nice_title) + '">';
 			html += '<a href="#Events?id=' + event.id + '&rev=' + job.event_revision + '">';
@@ -572,23 +577,23 @@ Page.Base = class Base extends Page {
 	
 	getNiceTicketStatus(status) {
 		// get formatted ticket status with suitable icon
-		if (!status) return 'n/a';
-		var info = find_object( config.ui.ticket_statuses, { id: status } );
+		if (!status) return config.ui.labels.not_available;
+		var info = find_object( config.ui.menus.ticket_statuses, { id: status } );
 		if (!info) return '(' + status + ')';
 		return '<i class="mdi mdi-' + info.icon +'">&nbsp;</i>' + info.title;
 	}
 	
 	getNiceTicketType(type) {
 		// get formatted ticket type with suitable icon
-		if (!type) return 'n/a';
-		var info = find_object( config.ui.ticket_types, { id: type } );
+		if (!type) return config.ui.labels.not_available;
+		var info = find_object( config.ui.menus.ticket_types, { id: type } );
 		if (!info) return '(' + type + ')';
 		return '<i class="mdi mdi-' + info.icon +'">&nbsp;</i>' + info.title;
 	}
 	
 	getNiceServer(item, link) {
 		// get formatted server with icon, plus optional link
-		if (!item) return '(None)';
+		if (!item) return config.ui.labels.none_parens;
 		if (typeof(item) == 'string') {
 			// assume id (fallback to hostname, then fallback to "offline" server)
 			var orig_item = item;
@@ -602,7 +607,7 @@ Page.Base = class Base extends Page {
 				item = { id: orig_item, hostname: orig_item, icon: 'close-network-outline' };
 			}
 		}
-		if (!item) return '(None)';
+		if (!item) return config.ui.labels.none_parens;
 		
 		var text = item.title || app.formatHostname(item.hostname);
 		var sicon = this.getNiceServerIcon(item);
@@ -626,11 +631,11 @@ Page.Base = class Base extends Page {
 			var server_id = $(elem).data('server');
 			var server = find_object(app.servers, { id: server_id });
 			if (!server) {
-				app.doError("Cannot open terminal: Server is not online.");
+				app.doError('terminal_server_offline');
 				return false;
 			}
 			if (!server.info?.features?.terminal) {
-				app.doError("Server does not support live terminal access.");
+				app.doError('terminal_live_access_unsupported');
 				return false;
 			}
 			window.open( app.base_api_url + '/app/term?server=' + server_id );
@@ -642,8 +647,8 @@ Page.Base = class Base extends Page {
 	
 	getNiceServerText(item) {
 		// get server label or hostname in plain text (no HTML markup)
-		if (!item) return '(None)';
-		if (app.privacyMode()) return '(Redacted)';
+		if (!item) return config.ui.labels.none_parens;
+		if (app.privacyMode()) return config.ui.labels.redacted_parens;
 		
 		if (typeof(item) == 'string') {
 			// assume id (fallback to hostname, then fallback to "offline" server)
@@ -654,7 +659,7 @@ Page.Base = class Base extends Page {
 				item = { id: orig_item, hostname: orig_item, icon: 'close-network-outline' };
 			}
 		}
-		if (!item) return '(None)';
+		if (!item) return config.ui.labels.none_parens;
 		
 		return item.title || app.formatHostname(item.hostname);
 	}
@@ -673,7 +678,7 @@ Page.Base = class Base extends Page {
 		// get formatted target list
 		var self = this;
 		if (!glue) glue = ', ';
-		if (!targets || !targets.length) return '(None)';
+		if (!targets || !targets.length) return config.ui.labels.none_parens;
 		if (typeof(targets) == 'string') targets = targets.split(/\,\s*/);
 		return targets.map( function(target) { return self.getNiceTarget(target, link); } ).join(glue);
 	}
@@ -683,24 +688,24 @@ Page.Base = class Base extends Page {
 		var self = this;
 		if (!glue) glue = ', ';
 		if (typeof(tags) == 'string') tags = tags.split(/\,\s*/);
-		if (!tags || !Array.isArray(tags)) return '(None)';
+		if (!tags || !Array.isArray(tags)) return config.ui.labels.none_parens;
 		tags = tags.filter( function(tag) { return !String(tag).match(/^_/); } ); // filter out system tags
-		if (!tags.length) return '(None)';
+		if (!tags.length) return config.ui.labels.none_parens;
 		return tags.map( function(tag) { return self.getNiceTag(tag, link); } ).join(glue);
 	}
 	
 	getNiceTagListText(tags) {
 		// just the text, ma'am
-		if (!tags || !Array.isArray(tags)) return '(None)';
+		if (!tags || !Array.isArray(tags)) return config.ui.labels.none_parens;
 		return (tags || []).map( function(tag) {
 			var tag_def = find_object( app.tags, { id: tag } );
 			return tag_def ? tag_def.title : `(${tag})`;
-		} ).join(', ') || '(None)';
+		} ).join(', ') || config.ui.labels.none_parens;
 	}
 	
 	getNiceTag(tag, link) {
 		// get formatted tag with icon, plus optional link
-		if (!tag) return '(None)';
+		if (!tag) return config.ui.labels.none_parens;
 		if (typeof(tag) == 'string') {
 			var tag_def = find_object( app.tags, { id: tag } );
 			if (tag_def) tag = tag_def;
@@ -710,7 +715,7 @@ Page.Base = class Base extends Page {
 				link = false;
 			}
 		}
-		else if (!isa_hash(tag)) return '(None)';
+		else if (!isa_hash(tag)) return config.ui.labels.none_parens;
 		
 		var html = '<span class="nowrap" title="' + encode_attrib_entities(tag.title) + '">';
 		var icon = '<i class="mdi mdi-' + (tag.icon || 'tag-outline') + '"></i>';
@@ -732,15 +737,15 @@ Page.Base = class Base extends Page {
 	
 	getNiceAlgo(id) {
 		// get nice event target algorithm
-		if (!id) return '(None)';
+		if (!id) return config.ui.labels.none_parens;
 		var default_icon = 'arrow-decision';
-		var algo = find_object( config.ui.event_target_algo_menu, { id: id } );
+		var algo = find_object( config.ui.menus.event_target_algo_menu, { id: id } );
 		if (!algo && id.match(/^monitor\:(\w+)$/)) {
 			var mon_id = RegExp.$1;
 			var mon_def = find_object( app.monitors, { id: mon_id } );
 			if (mon_def) algo = mon_def;
 		}
-		if (!algo) return 'n/a';
+		if (!algo) return config.ui.labels.not_available;
 		
 		var html = '<span class="nowrap" title="' + encode_attrib_entities(algo.title) + '">';
 		var icon = '<i class="mdi mdi-' + (algo.icon || default_icon) + '"></i>';
@@ -752,7 +757,7 @@ Page.Base = class Base extends Page {
 	
 	getNiceRole(role, link) {
 		// get formatted role with icon, plus optional link
-		if (!role) return '(None)';
+		if (!role) return config.ui.labels.none_parens;
 		if (typeof(role) == 'string') {
 			var role_def = find_object( app.roles, { id: role } );
 			if (role_def) role = role_def;
@@ -817,13 +822,13 @@ Page.Base = class Base extends Page {
 	
 	getNiceIP(ip) {
 		// get nice ip address for display
-		if (!ip) return 'n/a';
+		if (!ip) return config.ui.labels.not_available;
 		return '<i class="mdi mdi-earth">&nbsp;</i><span data-private>' + app.formatIPAddress(ip) + '</span>';
 	}
 	
 	getNiceArch(arch) {
 		// get nice server architecture for display
-		if (!arch) arch = 'Unknown';
+		if (!arch) arch = config.ui.labels.unknown;
 		var icon = arch.match(/64/) ? 'cpu-64-bit' : 'chip';
 		return '<i class="mdi mdi-' + icon + '">&nbsp;</i>' + arch;
 	}
@@ -840,7 +845,7 @@ Page.Base = class Base extends Page {
 	
 	getNiceVirtText(virt) {
 		// get plain text virtualization summary
-		if (!virt || !virt.vendor) return 'None';
+		if (!virt || !virt.vendor) return config.ui.labels.none;
 		var html = virt.vendor;
 		if (virt.type || virt.location) {
 			html += '(';
@@ -854,7 +859,7 @@ Page.Base = class Base extends Page {
 	
 	getNiceVirtualization(virt) {
 		// get nice virtualization summary
-		if (!virt || !virt.vendor) return 'None';
+		if (!virt || !virt.vendor) return config.ui.labels.none;
 		var icon = virt.cloud ? 'cloud-outline' : 'layers-outline';
 		var html = this.getNiceVirtText(virt);
 		return '<i class="mdi mdi-' + icon + '">&nbsp;</i>' + html;
@@ -882,12 +887,12 @@ Page.Base = class Base extends Page {
 		var html = '<span class="nowrap">';
 		
 		switch (type) {
-			case 'storage': html += '<i class="mdi mdi-harddisk"></i><span>Storage</span>'; break;
-			case 'timeline': html += '<i class="mdi mdi-chart-areaspline"></i><span>Timeline</span>'; break;
-			case 'logs': html += '<i class="mdi mdi-script-text-outline"></i><span>Logs</span>'; break;
-			case 'db': html += '<i class="mdi mdi-database"></i><span>Database</span>'; break;
-			case 'maint': html += '<i class="mdi mdi-hammer-wrench"></i><span>Maintenance</span>'; break;
-			case 'user': html += '<i class="mdi mdi-account"></i><span>User</span>'; break;
+			case 'storage': html += '<i class="mdi mdi-harddisk"></i><span>' + config.ui.labels.internal_job_types.storage + '</span>'; break;
+			case 'timeline': html += '<i class="mdi mdi-chart-areaspline"></i><span>' + config.ui.labels.internal_job_types.timeline + '</span>'; break;
+			case 'logs': html += '<i class="mdi mdi-script-text-outline"></i><span>' + config.ui.labels.internal_job_types.logs + '</span>'; break;
+			case 'db': html += '<i class="mdi mdi-database"></i><span>' + config.ui.labels.internal_job_types.db + '</span>'; break;
+			case 'maint': html += '<i class="mdi mdi-hammer-wrench"></i><span>' + config.ui.labels.internal_job_types.maint + '</span>'; break;
+			case 'user': html += '<i class="mdi mdi-account"></i><span>' + config.ui.labels.internal_job_types.user + '</span>'; break;
 		}
 		
 		html += '</span>';
@@ -917,7 +922,7 @@ Page.Base = class Base extends Page {
 		
 		if (nargs.yyyy_mm_dd == dargs.yyyy_mm_dd) {
 			// today
-			result += 'Today at ' + this.getNiceTimeText(epoch, secs);
+			result += substitute(config.ui.labels.relative_time.today_at, { time: this.getNiceTimeText(epoch, secs) });
 		}
 		else {
 			// some other day
@@ -965,15 +970,15 @@ Page.Base = class Base extends Page {
 		
 		if (nargs.yyyy_mm_dd == dargs.yyyy_mm_dd) {
 			// today
-			result += 'Today at ' + this.getNiceTimeText(epoch, secs);
+			result += substitute(config.ui.labels.relative_time.today_at, { time: this.getNiceTimeText(epoch, secs) });
 		}
 		else if ((dargs.yyyy_mm == nargs.yyyy_mm) && (dargs.mday == nargs.mday + 1)) {
 			// tomorrow (in same month)
-			result += 'Tomorrow at ' + this.getNiceTimeText(epoch, secs);
+			result += substitute(config.ui.labels.relative_time.tomorrow_at, { time: this.getNiceTimeText(epoch, secs) });
 		}
 		else if ((dargs.yyyy_mm == nargs.yyyy_mm) && (dargs.mday == nargs.mday - 1)) {
 			// yesterday (in same month)
-			result += 'Yesterday at ' + this.getNiceTimeText(epoch, secs);
+			result += substitute(config.ui.labels.relative_time.yesterday_at, { time: this.getNiceTimeText(epoch, secs) });
 		}
 		else if (nargs.yyyy == dargs.yyyy) {
 			// some other day in same year
@@ -1021,8 +1026,8 @@ Page.Base = class Base extends Page {
 	}
 	
 	commify(number) {
-		// add localized commas to integer, e.g. 1,234,567 for US
-		return (new Intl.NumberFormat( this.getUserLocale() )).format(number || 0);
+		// Use the same formatter as shared pagination and picker counts.
+		return commify(number);
 	}
 	
 	getNiceDashNumber(value) {
@@ -1031,24 +1036,24 @@ Page.Base = class Base extends Page {
 		value = Math.round(value);
 		
 		if (value >= 1000000000) {
-			return '' + short_float(value / 1000000000, 1) + 'B';
+			return substitute(config.ui.labels.compact_number.billions, { count: short_float(value / 1000000000, 1) });
 		}
 		else if (value >= 1000000) {
-			return '' + short_float(value / 1000000, 1) + 'M';
+			return substitute(config.ui.labels.compact_number.millions, { count: short_float(value / 1000000, 1) });
 		}
 		else if (value >= 1000) {
-			return '' + short_float(value / 1000, 1) + 'K';
+			return substitute(config.ui.labels.compact_number.thousands, { count: short_float(value / 1000, 1) });
 		}
 		else return value;
 	}
 	
 	getTextFromSecondsShort(sec) {
-		if (sec >= 31536000) return '' + Math.floor(sec / 31536000) + 'y';
-		if (sec >= 2592000) return '' + Math.floor(sec / 2592000) + 'mo';
-		if (sec >= 86400) return '' + Math.floor(sec / 86400) + 'd';
-		if (sec >= 3600) return '' + Math.floor(sec / 3600) + 'h';
-		if (sec >= 60) return '' + Math.floor(sec / 60) + 'm';
-		return '' + Math.floor(sec / 1) + 's';
+		if (sec >= 31536000) return substitute(config.ui.labels.relative_time.short_units.years, { count: Math.floor(sec / 31536000) });
+		if (sec >= 2592000) return substitute(config.ui.labels.relative_time.short_units.months, { count: Math.floor(sec / 2592000) });
+		if (sec >= 86400) return substitute(config.ui.labels.relative_time.short_units.days, { count: Math.floor(sec / 86400) });
+		if (sec >= 3600) return substitute(config.ui.labels.relative_time.short_units.hours, { count: Math.floor(sec / 3600) });
+		if (sec >= 60) return substitute(config.ui.labels.relative_time.short_units.minutes, { count: Math.floor(sec / 60) });
+		return substitute(config.ui.labels.relative_time.short_units.seconds, { count: Math.floor(sec / 1) });
 	}
 	
 	getUserLocale() {
@@ -1194,49 +1199,46 @@ Page.Base = class Base extends Page {
 		// show dialog for picking a date range
 		var self = this;
 		var args = this.args;
-		var title = "Select Date Range";
-		var btn = ['check-circle', "Accept"];
+		var btn = ['check-circle', config.ui.buttons.accept];
 		
 		var html = '<div class="dialog_box_content scroll">';
 		
 		// start
 		html += this.getFormRow({
-			label: 'Start Date:',
+			id: 'd_edr_start',
 			content: this.getFormText({
 				id: 'fe_edr_start',
 				type: 'date',
 				value: args.start || yyyy_mm_dd(0, '-'),
 				'data-shrinkwrap': 1
-			}),
-			caption: 'Select the starting date for your range (inclusive).'
+			})
 		});
 		
 		// end
 		html += this.getFormRow({
-			label: 'End Date:',
+			id: 'd_edr_end',
 			content: this.getFormText({
 				id: 'fe_edr_end',
 				type: 'date',
 				value: args.end || yyyy_mm_dd(0, '-'),
 				'data-shrinkwrap': 1
-			}),
-			caption: 'Select the ending date for your range (inclusive).'
+			})
 		});
 		
 		html += '</div>';
-		Dialog.confirm( title, html, btn, function(result) {
+		Dialog.confirm( 'select_date_range', html, btn, function(result) {
 			if (!result) return;
 			app.clearError();
 			
-			if (!$('#fe_edr_start')[0].checkValidity()) return app.badField('#fe_edr_start', "Please enter a valid start date.");
-			if (!$('#fe_edr_end')[0].checkValidity()) return app.badField('#fe_edr_end', "Please enter a valid end date.");
+			if (!$('#fe_edr_start')[0].checkValidity()) return app.badField('#fe_edr_start');
+			if (!$('#fe_edr_end')[0].checkValidity()) return app.badField('#fe_edr_end');
 			
 			args.start = $('#fe_edr_start').val();
 			args.end = $('#fe_edr_end').val();
 			
 			var start = new Date( args.start + " 00:00:00" );
 			var end = new Date( args.end + " 00:00:00" );
-			if (start > end) return app.doError("Invalid date range. Please try again.");
+			if (start > end) return app.doError('invalid_date_range');
 			
 			Dialog.hide();
 			callback();
@@ -1326,12 +1328,12 @@ Page.Base = class Base extends Page {
 		var self = this;
 		if (!glue) glue = ', ';
 		if (typeof(users) == 'string') users = users.split(/\,\s*/);
-		if (!users.length) return '(None)';
+		if (!users.length) return config.ui.labels.none_parens;
 		return users.map( function(user) { return self.getNiceUser(user, link); } ).join(glue);
 	}
 	
 	getNiceUser(user, link) {
-		if (!user) return 'n/a';
+		if (!user) return config.ui.labels.not_available;
 		if (typeof(user) == 'string') {
 			user = find_object( app.users, { username: user } ) || find_object( app.api_keys, { id: user } ) || user;
 		}
@@ -1339,7 +1341,7 @@ Page.Base = class Base extends Page {
 			return this.getNiceAPIKey(user, link);
 		}
 		var username = user.username ? user.username : user;
-		if (!username || (typeof(username) != 'string')) return 'n/a';
+		if (!username || (typeof(username) != 'string')) return config.ui.labels.not_available;
 		
 		if (!user.full_name && find_object(app.users, { username })) {
 			user = find_object(app.users, { username });
@@ -1366,7 +1368,7 @@ Page.Base = class Base extends Page {
 	
 	getJobDisplayArgs(job) {
 		// get nice display args for job
-		var event_title = 'n/a';
+		var event_title = config.ui.labels.not_available;
 		var event_icon = '';
 		
 		var event = find_object( app.events, { id: job.event } );
@@ -1394,17 +1396,21 @@ Page.Base = class Base extends Page {
 		else if (job.type == 'workflow') icon = 'clipboard-play-outline';
 		else if (job.workflow) icon = 'clipboard-clock-outline';
 		
-		var state = toTitleCase((job.state || 'unknown').replace(/_/g, ' '));
-		if (state == 'Complete') state = get_text_from_seconds( app.epoch - job.completed, true, true ) + ' ago';
+		var state_code = (job.state || 'unknown').toLowerCase();
+		var state = Object.hasOwn(config.ui.labels.job_states, state_code)
+			? config.ui.labels.job_states[state_code] : toTitleCase(state_code.replace(/_/g, ' '));
+		if (state_code == 'complete') state = substitute(config.ui.labels.relative_time.ago, {
+			duration: get_text_from_seconds(app.epoch - job.completed, true, true)
+		});
 		
-		var title = `${job.id} (${event_title} &mdash; ${state})`;
+		var title = substitute(config.ui.labels.job_display_title, { id: String(job.id), event: String(event_title), state });
 		
 		return { icon, title, state, event_title, event_icon };
 	}
 	
 	getNiceJob(job, link) {
 		// get formatted job ID with icon, plus optional link
-		if (!job) return '(None)';
+		if (!job) return config.ui.labels.none_parens;
 		if (typeof(job) == 'string') {
 			if (app.activeJobs[job]) job = app.activeJobs[job];
 			else job = { id: job };
@@ -1423,7 +1429,7 @@ Page.Base = class Base extends Page {
 		else if (job.workflow) icon = '<i class="mdi mdi-clipboard-clock-outline"></i>';
 		
 		var html = '<span class="nowrap">';
-		if (job.workflow && job.workflow.job) html += '<i class="mdi mdi-arrow-right-bottom-bold" title="Workflow Sub-Job"></i>';
+		if (job.workflow && job.workflow.job) html += '<i class="mdi mdi-arrow-right-bottom-bold" title="' + encode_attrib_entities(config.ui.tooltips.workflow_sub_job) + '"></i>';
 		if (link) {
 			html += '<a href="#Job?id=' + job.id + '">';
 			html += icon + '<span>' + nice_id + '</span></a>';
@@ -1444,7 +1450,7 @@ Page.Base = class Base extends Page {
 		var nice_time = '';
 		
 		if (elapsed < 1.0) {
-			nice_time = short_float(elapsed) + ' ' + (abbrev ? 'sec' : 'seconds');
+			nice_time = substitute(abbrev ? config.ui.labels.relative_time.seconds_abbrev : config.ui.labels.relative_time.seconds, { count: short_float(elapsed) });
 		}
 		else {
 			nice_time = get_text_from_seconds( elapsed, abbrev, no_secondary );
@@ -1460,7 +1466,7 @@ Page.Base = class Base extends Page {
 		var bar_width = this.bar_width || 100;
 		var bar_units = 'px';
 		var cx = Math.floor( counter * bar_width );
-		var label = '' + Math.floor( (counter / 1.0) * 100 ) + '%';
+		var label = substitute(config.ui.labels.percent, { value: Math.floor((counter / 1.0) * 100) });
 		var status_label = '';
 		
 		if (job.suspended) {
@@ -1518,7 +1524,7 @@ Page.Base = class Base extends Page {
 		var counter = Math.min(1, Math.max(0, job.progress || 1));
 		var bar_width = this.bar_width || 100;
 		var cx = Math.floor( counter * bar_width );
-		var label = '' + Math.floor( (counter / 1.0) * 100 ) + '%';
+		var label = substitute(config.ui.labels.percent, { value: Math.floor((counter / 1.0) * 100) });
 		var indeterminate = !!(counter == 1.0);
 		var status = !!job.status;
 		
@@ -1558,8 +1564,8 @@ Page.Base = class Base extends Page {
 		var bar_width = this.bar_width || 100;
 		if (extra_classes.match(/\b(wider)\b/)) bar_width = 150;
 		var cx = Math.floor( counter * bar_width );
-		var label = '' + Math.floor( (counter / 1.0) * 100 ) + '%';
-		var extra_attribs = show_label ? '' : ('title="' + label + '"');
+		var label = substitute(config.ui.labels.percent, { value: Math.floor((counter / 1.0) * 100) });
+		var extra_attribs = show_label ? '' : ('title="' + encode_attrib_entities(label) + '"');
 		var indeterminate = !!(counter == 1.0);
 		if (indeterminate && !extra_classes.match(/\b(static)\b/)) extra_classes += ' indeterminate';
 		
@@ -1581,7 +1587,7 @@ Page.Base = class Base extends Page {
 		var bar_width = this.bar_width || 100;
 		if ($cont.hasClass('wider')) bar_width = 150;
 		var cx = Math.floor( counter * bar_width );
-		var label = '' + Math.floor( (counter / 1.0) * 100 ) + '%';
+		var label = substitute(config.ui.labels.percent, { value: Math.floor((counter / 1.0) * 100) });
 		var indeterminate = !!(counter == 1.0);
 		
 		$cont.toggleClass('indeterminate', indeterminate);
@@ -1597,13 +1603,15 @@ Page.Base = class Base extends Page {
 			var sec_remain = Math.floor(((1.0 - progress) * elapsed) / progress);
 			return '<i class="mdi mdi-update">&nbsp;</i>' + get_text_from_seconds( sec_remain, abbrev, true );
 		}
-		else return 'n/a';
+		else return config.ui.labels.not_available;
 	}
 	
 	getNiceJobState(job) {
 		// get nice job state given job
 		// (states: queued, start_delay, retry_delay, ready, starting, active, finishing, complete)
-		var nice_state = ucfirst(job.state || 'unknown');
+		var states = config.ui.labels.job_states;
+		var state_code = job.state || 'unknown';
+		var nice_state = Object.hasOwn(states, state_code) ? states[state_code] : ucfirst(state_code);
 		var now = app.epoch;
 		var icon = 'progress-question';
 		var clicky = '';
@@ -1611,22 +1619,17 @@ Page.Base = class Base extends Page {
 		switch (job.state) {
 			case 'queued': 
 				icon = 'tray-full'; 
-				if (job.position && job.priority) nice_state += ` (#${job.position} - Priority)`;
-				else if (job.position) nice_state += ` (#${job.position})`;
-				else if (job.priority) nice_state += ` (Priority)`;
+				if (job.position && job.priority) nice_state = substitute(states.queued_position_priority, { position: job.position });
+				else if (job.position) nice_state = substitute(states.queued_position, { position: job.position });
+				else if (job.priority) nice_state = states.queued_priority;
 			break;
 			
-			case 'start_delay': 
-				icon = 'clock-fast';
-				nice_state = 'Start Delay';
-				if (job.until && (job.until > now)) nice_state += ' (' + get_text_from_seconds(job.until - now, true, true) + ')';
-				if (app.hasPrivilege('run_jobs')) clicky = `$P().doSkipJobDelay('${job.id}')`;
-			break;
-			
-			case 'retry_delay': 
-				icon = 'update';
-				nice_state = 'Retry Delay';
-				if (job.until && (job.until > now)) nice_state += ' (' + get_text_from_seconds(job.until - now, true, true) + ')';
+			case 'start_delay':
+			case 'retry_delay':
+				icon = (job.state == 'start_delay') ? 'clock-fast' : 'update';
+				if (job.until && (job.until > now)) {
+					nice_state = substitute(states.delay_remaining, { state: nice_state, duration: get_text_from_seconds(job.until - now, true, true) });
+				}
 				if (app.hasPrivilege('run_jobs')) clicky = `$P().doSkipJobDelay('${job.id}')`;
 			break;
 			
@@ -1638,10 +1641,10 @@ Page.Base = class Base extends Page {
 		}
 		
 		// special case: If job is complete but not final, it's actually still finishing
-		if ((job.state == 'complete') && !job.final) { icon = 'progress-check'; nice_state = 'Finishing'; clicky = ''; }
+		if ((job.state == 'complete') && !job.final) { icon = 'progress-check'; nice_state = states.finishing; clicky = ''; }
 		
 		// special case for suspended job
-		if (job.suspended && !job.final) { icon = 'motion-pause-outline'; nice_state = 'Suspended'; clicky = ''; }
+		if (job.suspended && !job.final) { icon = 'motion-pause-outline'; nice_state = config.ui.labels.suspended; clicky = ''; }
 		
 		if (clicky) return `<span class="nowrap link danger" onClick="${clicky}"><i class="mdi mdi-${icon}"></i>${nice_state}</span>`;
 		else return '<i class="mdi mdi-' + icon + '">&nbsp;</i>' + nice_state;
@@ -1654,7 +1657,7 @@ Page.Base = class Base extends Page {
 		if (job.cpu.total && job.cpu.count) {
 			cpu_avg = Math.round( job.cpu.total / job.cpu.count );
 		}
-		return cpu_avg + '%';
+		return substitute(config.ui.labels.percent, { value: cpu_avg });
 	}
 	
 	getNiceJobAvgMem(job) {
@@ -1667,54 +1670,47 @@ Page.Base = class Base extends Page {
 		return get_text_from_bytes(mem_avg);
 	}
 	
-	getTextJobResult(job) {
-		// human-friendly job result
-		var text = ucfirst( '' + job.code );
-		if (!job.code) text = 'Success';
-		else if (!text.match(/^(Warning|Critical|Abort)$/)) text = 'Error';
-		return text;
-	}
-	
 	getJobResultArgs(job) {
 		var icon = '';
 		var ocon = ''; // ocon == "outline icon"
 		var color = '';
-		var text = ucfirst( '' + job.code );
+		var results = config.ui.labels.job_results;
+		var text = '';
 		
 		if (!job.final) {
 			icon = 'progress-clock';
 			ocon = icon;
 			color = 'blue';
-			text = 'In Progress';
+			text = results.in_progress;
 		}
 		else if (job.replay) {
 			icon = 'replay';
 			ocon = icon;
 			color = 'cyan';
-			text = 'Replay';
+			text = results.replay;
 		}
 		else if (!job.code) {
 			icon = 'check-circle';
 			ocon = icon + '-outline';
 			color = 'green';
-			text = 'Success';
+			text = results.success;
 		}
 		else if (job.retried) {
 			icon = 'redo-variant';
 			ocon = icon;
 			color = 'orange';
-			text = 'Retried';
+			text = results.retried;
 		}
 		else switch(job.code) {
-			case 'warning': icon = 'alert-rhombus'; ocon = icon + '-outline'; color = 'yellow'; break;
-			case 'critical': icon = ocon = 'fire-alert'; color = 'purple'; break;
-			case 'abort': icon = ocon = 'cancel'; color = 'gray'; text = 'Aborted'; break;
+			case 'warning': icon = 'alert-rhombus'; ocon = icon + '-outline'; color = 'yellow'; text = results.warning; break;
+			case 'critical': icon = ocon = 'fire-alert'; color = 'purple'; text = results.critical; break;
+			case 'abort': icon = ocon = 'cancel'; color = 'gray'; text = results.aborted; break;
 			
 			default:
 				icon = 'alert-decagram';
 				ocon = icon + '-outline';
 				color = 'red';
-				text = 'Error';
+				text = results.error;
 			break;
 		}
 		
@@ -1731,12 +1727,12 @@ Page.Base = class Base extends Page {
 		// color label + icon for action result
 		var icon = 'check-circle';
 		var color = 'green';
-		var text = 'Success';
+		var text = config.ui.labels.job_results.success;
 		
 		if (action.code) {
 			icon = 'alert-decagram';
 			color = 'red';
-			text = 'Error';
+			text = config.ui.labels.job_results.error;
 		}
 		
 		return '<span class="color_label ' + color + ' nowrap"><i class="mdi mdi-' + icon + '"></i>' + text + '</span>';
@@ -1744,13 +1740,15 @@ Page.Base = class Base extends Page {
 	
 	getNiceJobSource(job) {
 		// get nice job source
+		var source_id = '';
+		
 		if (job.source.match(/scheduler/i)) {
 			if (job.stype) {
-				var stype = find_object( config.ui.event_trigger_type_menu, { id: job.stype } );
+				var stype = find_object( config.ui.menus.event_trigger_type_menu, { id: job.stype } );
 				if (stype) return `<i class="mdi mdi-${stype.icon}">&nbsp;</i>${stype.title}`;
 			}
 			if (job.splugin) return this.getNicePlugin(job.splugin, true);
-			else return '<i class="mdi mdi-update">&nbsp;</i>Scheduler';
+			else source_id = 'scheduler';
 		}
 		else if (job.source.match(/(plugin)/i)) {
 			return '' + this.getNicePlugin(job.splugin, true) + '';
@@ -1762,30 +1760,32 @@ Page.Base = class Base extends Page {
 			return '' + this.getNiceAPIKey(job.username, true) + '';
 		}
 		else if (job.source.match(/action/i)) {
-			return '<i class="mdi mdi-gesture-tap">&nbsp;</i>Action';
+			source_id = 'action';
 		}
 		else if (job.source.match(/alert/i)) {
-			return '<i class="mdi mdi-bell-outline">&nbsp;</i>Alert';
+			source_id = 'alert';
 		}
 		else if (job.source.match(/workflow/i)) {
-			return '<i class="mdi mdi-clipboard-flow-outline">&nbsp;</i>Workflow';
+			source_id = 'workflow';
 		}
 		else if (job.source.match(/magic/i)) {
-			return '<i class="mdi mdi-link-variant">&nbsp;</i>Magic Link';
+			source_id = 'magic';
 		}
 		else if (job.source.match(/startup/i)) {
-			return '<i class="mdi mdi-desktop-classic">&nbsp;</i>Startup';
+			source_id = 'startup';
 		}
 		else if (job.source.match(/activity/i)) {
-			return '<i class="mdi mdi-history">&nbsp;</i>System Activity';
+			return '<i class="mdi mdi-history">&nbsp;</i>' + config.ui.labels.system_activity;
 		}
-		else return '(Unknown)';
+		var source = find_object(config.ui.job_source_types, { id: source_id });
+		if (source) return `<i class="mdi mdi-${source.icon}">&nbsp;</i>${source.title}`;
+		return config.ui.labels.unknown_parens;
 	}
 	
 	getNiceJobSourceList(sources) {
 		// get formatted (generic) source list from array of strings
 		var self = this;
-		if (!sources || !sources.length) return '(None)';
+		if (!sources || !sources.length) return config.ui.labels.none_parens;
 		
 		return sources.map( function(source) {
 			var source_def = find_object( config.ui.job_source_types, { id: source } );
@@ -1799,14 +1799,15 @@ Page.Base = class Base extends Page {
 		var args = this.getJobResultArgs(job);
 		var url = '#Job?id=' + job.id;
 		var tooltip = job.completed ? this.getNiceDateTimeText(job.completed, true) : "";
-		var suffix = '';
+		var text = args.text;
 		
 		if (job.completed && ((app.epoch - job.completed) >= 60)) {
-			suffix = ' ' + this.getTextFromSecondsShort( app.epoch - job.completed ) + ' ago';
+			var age = substitute(config.ui.labels.relative_time.ago, { duration: this.getTextFromSecondsShort(app.epoch - job.completed) });
+			text = substitute(config.ui.labels.job_result_with_age, { result: text, age });
 		}
 		
 		return '<span class="color_label ' + args.color + ' nowrap linky" onClick="Nav.go(\'' + url + '\')" title="' + tooltip + '">' + 
-			'<i class="mdi mdi-' + args.icon + '"></i>' + args.text + suffix + '</span>';
+			'<i class="mdi mdi-' + args.icon + '"></i>' + text + '</span>';
 	}
 	
 	getUsersEditingEvent(event) {
@@ -1840,17 +1841,17 @@ Page.Base = class Base extends Page {
 			var job = app.activeJobs[job_id];
 			if (job.event == event.id) { num_jobs++; last_job_id = job.id; }
 		}
-		var nice_status = 'Idle';
+		var nice_status = config.ui.labels.idle;
 		var event_state = get_path( app.state, 'events/' + event.id );
 		
 		var users = this.getUsersEditingEvent(event);
 		if (users.length) {
-			var tooltip = 'Being edited by: ' + users.map( user => user.full_name ).join(', ');
-			nice_status = '<span class="color_label cyan nowrap" title="' + encode_attrib_entities(tooltip) + '"><i class="mdi mdi-account-edit"></i>Editing...</span>';
+			var tooltip = substitute(config.ui.tooltips.event_being_edited_by, { users: users.map(user => user.full_name).join(', ') });
+			nice_status = '<span class="color_label cyan nowrap" title="' + encode_attrib_entities(tooltip) + '"><i class="mdi mdi-account-edit"></i>' + config.ui.labels.event_editing + '</span>';
 		}
 		else if (num_jobs) {
 			var url = (num_jobs > 1) ? ('#Events?sub=view&id=' + event.id) : ('#Job?id=' + last_job_id);
-			nice_status = '<span class="color_label blue nowrap linky" onClick="Nav.go(\'' + url + '\')"><i class="mdi mdi-autorenew mdi-spin"></i>' + num_jobs + ' Active</span>';
+			nice_status = '<span class="color_label blue nowrap linky" onClick="Nav.go(\'' + url + '\')"><i class="mdi mdi-autorenew mdi-spin"></i>' + substitute(config.ui.labels.event_active_jobs, { count: num_jobs }) + '</span>';
 		}
 		else if (!num_jobs && event_state && event_state.last_job) {
 			nice_status = this.getNiceJobResultLink({ 
@@ -1867,7 +1868,8 @@ Page.Base = class Base extends Page {
 	getNiceLimitSource(source) {
 		// get formatted limit source
 		var icon = '';
-		var title = ucfirst(source);
+		var labels = config.ui.labels.action_sources;
+		var title = Object.hasOwn(labels, source) ? labels[source] : ucfirst(source);
 		
 		switch (source) {
 			case 'event': icon = 'file-clock-outline'; break;
@@ -1882,7 +1884,8 @@ Page.Base = class Base extends Page {
 	getNiceActionSource(source) {
 		// get formatted action source
 		var icon = '';
-		var title = ucfirst(source);
+		var labels = config.ui.labels.action_sources;
+		var title = Object.hasOwn(labels, source) ? labels[source] : ucfirst(source);
 		
 		switch (source) {
 			case 'job': icon = 'timer-outline'; break;
@@ -2046,7 +2049,7 @@ Page.Base = class Base extends Page {
 	}
 	
 	getFormIDCopier() {
-		return `<div class="form_suffix_icon mdi mdi-clipboard-text-outline" title="${config.ui.tooltips.copy_id}" onClick="$P().copyFormID(this)"></div>`;
+		return `<div class="form_suffix_icon mdi mdi-clipboard-text-outline" title="${encode_attrib_entities(config.ui.tooltips.copy_id)}" onClick="$P().copyFormID(this)"></div>`;
 	}
 	
 	// Utilities for working with CSV lists in database records
@@ -2169,23 +2172,10 @@ Page.Base = class Base extends Page {
 	}
 	
 	buildJobFilterOpts() {
-		// get list of common job filter options for quick-search menus
-		return [
-			{ id: '', title: 'All Jobs', icon: 'calendar-search' },
-			{ id: 'z_success', title: 'Successes', icon: 'check-circle-outline' },
-			{ id: 'z_error', title: 'Errors', icon: 'alert-decagram-outline' },
-			{ id: 'z_warning', title: 'Warnings', icon: 'alert-outline' },
-			{ id: 'z_critical', title: 'Criticals', icon: 'fire-alert' },
-			{ id: 'z_abort', title: 'Aborts', icon: 'cancel' }
-		].concat(
-			this.buildOptGroup( app.tags, "Tags:", 'tag-outline', 't_' )
-		).concat(
-			{ id: 'z_retried', title: "Retried", icon: 'refresh', group: "System Tags:" },
-			{ id: 'z_last', title: "Last in Set", icon: 'page-last' },
-			{ id: 'z_files', title: "Has Files", icon: 'file-multiple-outline' },
-			{ id: 'z_alerted', title: "Alerted", icon: 'bell-outline' },
-			{ id: 'z_limited', title: "Limited", icon: 'gauge' },
-			{ id: 'z_test', title: "Test Job", icon: 'test-tube' }
+		// Insert user tags between the stock result filters and system tags.
+		return deep_copy_object(config.ui.menus.job_filter_results).concat(
+			this.buildOptGroup(app.tags, config.ui.menu_bits.job_filter_tags, 'tag-outline', 't_'),
+			deep_copy_object(config.ui.menus.job_filter_system_tags)
 		);
 	}
 	
@@ -2201,12 +2191,12 @@ Page.Base = class Base extends Page {
 			function(server) {
 				var title = server.title || app.formatHostname(server.hostname);
 				var icon = self.getNiceServerIcon(server);
-				if (inc_versions) title += ' (v' + server.info.satellite + ')';
+				if (inc_versions) title = substitute(config.ui.menu_bits.server_with_version, { title, version: String(server.info.satellite) });
 				return merge_objects( server, { title, icon } );
 			}
 		);
 		
-		return this.buildOptGroup( servers, title || "Servers:", default_icon || 'router-network' );
+		return this.buildOptGroup( servers, title || config.ui.menu_bits.server_group_heading, default_icon || 'router-network' );
 	}
 	
 	getNiceServerIcon(server, default_icon = 'router-network') {
@@ -2235,21 +2225,20 @@ Page.Base = class Base extends Page {
 		// show dialog to skip job delay
 		var self = this;
 		var job = app.activeJobs[job_id];
-		if (!job) return app.doError("Could not find the job, or it is no longer active: #" + job_id);
+		if (!job) return app.doError('active_job_not_found', { id: encode_entities(job_id) });
 		
 		var args = this.getJobDisplayArgs(job);
-		var title = "Skip Job Delay";
-		var btn = ['clock-fast', 'Skip Delay'];
-		var html = `Are you sure you want to skip the delay for job #${args.title}?`;
+		var btn = ['clock-fast', config.ui.buttons.skip_delay];
+		var html = substitute(config.ui.messages.skip_job_delay_confirm, { job: encode_entities(args.title) });
 		
-		Dialog.confirmDanger( title, html, btn, function(result) {
+		Dialog.confirmDanger( 'skip_job_delay', html, btn, function(result) {
 			if (!result) return;
 			app.clearError();
-			Dialog.showProgress( 1.0, "Skipping Job Delay..." );
+			Dialog.showProgress( 1.0, 'skip_job_delay' );
 			
 			app.api.post( 'app/job_skip_delay', { id: job_id }, function(resp) {
 				Dialog.hideProgress();
-				app.showMessage('success', "The job delay was successfully skipped.");
+				app.showMessage('success', 'job_delay_skipped');
 			} ); // api.post
 		} ); // confirm
 	}
@@ -2258,21 +2247,20 @@ Page.Base = class Base extends Page {
 		// abort any active job in any state
 		var self = this;
 		var job = app.activeJobs[job_id];
-		if (!job) return app.doError("Could not find the job, or it is no longer active: #" + job_id);
+		if (!job) return app.doError('active_job_not_found', { id: encode_entities(job_id) });
 		
 		var args = this.getJobDisplayArgs(job);
-		var title = "Abort Job";
-		var btn = ['alert-decagram', 'Abort'];
-		var html = `Are you sure you want to abort the job #${args.title}?`;
+		var btn = ['alert-decagram', config.ui.buttons.abort];
+		var html = substitute(config.ui.messages.abort_job_confirm, { job: encode_entities(args.title) });
 		
-		Dialog.confirmDanger( title, html, btn, function(result) {
+		Dialog.confirmDanger( 'abort_job', html, btn, function(result) {
 			if (!result) return;
 			app.clearError();
-			Dialog.showProgress( 1.0, "Aborting Job..." );
+			Dialog.showProgress( 1.0, 'abort_job' );
 			
 			app.api.post( 'app/abort_job', { id: job_id }, function(resp) {
 				Dialog.hideProgress();
-				app.showMessage('success', config.ui.messages.job_aborted);
+				app.showMessage('success', 'job_aborted');
 			} ); // api.post
 		} ); // confirm
 	}
@@ -2521,9 +2509,13 @@ Page.Base = class Base extends Page {
 	// Chart Utils
 	
 	createChart(opts) {
-		// merge opts with overrides and add user locale, return new chart
-		opts.locale = this.getUserLocale();
-		opts.timeZone = this.getUserTimezone();
+		// Use the same date and time preferences as the rest of the UI.
+		var date_opts = app.getDateOptions();
+		opts.locale = date_opts.locale;
+		opts.timeZone = date_opts.timeZone;
+		opts.numberingSystem = date_opts.numberingSystem;
+		opts.hourCycle = date_opts.hourCycle || null;
+		opts.formatBytes = (bytes, precision) => format_display_bytes(bytes, precision, true);
 		opts.reducedMotion = true; // app.reducedMotion();
 		return new Chart( Object.assign({ dirty: true }, config.ui.chart_defaults, config.chart_defaults, opts) );
 	}
@@ -2539,18 +2531,18 @@ Page.Base = class Base extends Page {
 			var zoom_html = '';
 			
 			if (chart._allow_flatten) {
-				menu_html = '<div class="chart_icon ci_fl" title="Change Graph Type"><i class="mdi mdi-cog"></i><select onChange="$P().setChartFlattenMode(\'' + key + '\',this)">' + render_menu_options(config.ui.chart_flatten_menu, app.getPref('charts.' + key)) + '</select></div>';
+				menu_html = '<div class="chart_icon ci_fl" title="' + encode_attrib_entities(config.ui.tooltips.change_graph_type) + '"><i class="mdi mdi-cog"></i><select onChange="$P().setChartFlattenMode(\'' + key + '\',this)">' + render_menu_options(config.ui.menus.chart_flatten_menu, app.getPref('charts.' + key)) + '</select></div>';
 			}
 			
 			if (chart._allow_zoom) {
-				zoom_html = '<div class="chart_icon ci_zo ' + (self.chartZoom ? 'selected' : '') + '" title="Disable Zoom Mode" onClick="$P().chartDisableZoom(\'' + key + '\',this)"><i class="mdi mdi-magnify"></i></div>';
+				zoom_html = '<div class="chart_icon ci_zo ' + (self.chartZoom ? 'selected' : '') + '" title="' + encode_attrib_entities(config.ui.tooltips.disable_zoom_mode) + '" onClick="$P().chartDisableZoom(\'' + key + '\',this)"><i class="mdi mdi-magnify"></i></div>';
 				$('.pxc_tt_overlay').css('cursor', 'zoom-in');
 			}
 			
 			$('.pxc_tt_overlay').html(
 				'<div class="chart_toolbar ct_' + key + '">' + menu_html + 
-					'<div class="chart_icon ci_di" title="Download Image" onClick="$P().chartDownload(\'' + key + '\')"><i class="mdi mdi-cloud-download-outline"></i></div>' + 
-					'<div class="chart_icon ci_cl" title="Copy Image Link" onClick="$P().chartCopyLink(\'' + key + '\',this,event)"><i class="mdi mdi-clipboard-pulse-outline"></i></div>' + zoom_html + 
+					'<div class="chart_icon ci_di" title="' + encode_attrib_entities(config.ui.tooltips.download_image) + '" onClick="$P().chartDownload(\'' + key + '\')"><i class="mdi mdi-cloud-download-outline"></i></div>' + 
+					'<div class="chart_icon ci_cl" title="' + encode_attrib_entities(config.ui.tooltips.copy_image_link) + '" onClick="$P().chartCopyLink(\'' + key + '\',this,event)"><i class="mdi mdi-clipboard-pulse-outline"></i></div>' + zoom_html + 
 				'</div>' 
 			);
 		}); // mouseover
@@ -2718,7 +2710,7 @@ Page.Base = class Base extends Page {
 		
 		var flatten_mode = app.getPref('charts.' + id);
 		if (flatten_mode) {
-			var menu_item = find_object( config.ui.chart_flatten_menu, { id: flatten_mode } );
+			var menu_item = find_object( config.ui.menus.chart_flatten_menu, { id: flatten_mode } );
 			chart.flatten = {
 				type: flatten_mode,
 				tooltipTitle: menu_item.title,
@@ -2842,7 +2834,7 @@ Page.Base = class Base extends Page {
 					for (var alert_id in row.alerts) {
 						var alert_def = find_object( app.alerts, { id: alert_id } );
 						if (alert_def && alert_def.monitor_id && (alert_def.monitor_id == id)) {
-							item.label = { "text": "Alert", "color": "red", "tooltip": true };
+							item.label = { "text": config.ui.labels.alert, "color": "red", "tooltip": true };
 						}
 					}
 				} // row.alerts
@@ -2888,7 +2880,7 @@ Page.Base = class Base extends Page {
 		// (for plugin params or event params)
 		var self = this;
 		var html = '';
-		var none = '<span>(None)</span>';
+		var none = '<span>' + config.ui.labels.none_parens + '</span>';
 		
 		fields.forEach( function(param, idx) {
 			var elem_value = (param.id in params) ? params[param.id] : param.value;
@@ -2914,15 +2906,15 @@ Page.Base = class Base extends Page {
 						if (param.variant) {
 							var variant_def = find_object( config.ui.text_field_variants, { id: param.variant } );
 							if (variant_def) elem_icon = variant_def.icon;
-							if ((param.variant == 'number') && (elem_value === null)) elem_value = '(None)';
+							if ((param.variant == 'number') && (elem_value === null)) elem_value = config.ui.labels.none_parens;
 						}
 						if (param.variant === 'password') {
-							html += '<i class="link mdi mdi-' + elem_icon + '" onClick="$P().copyPluginParamValue(this)" title="Copy to Clipboard">&nbsp;</i>';
-							html += '<button class="link" onClick="$P().viewPluginParamValue(this)">Click to View...</button>';
+							html += '<i class="link mdi mdi-' + elem_icon + '" onClick="$P().copyPluginParamValue(this)" title="' + encode_attrib_entities(config.ui.tooltips.copy_to_clipboard) + '">&nbsp;</i>';
+							html += '<button class="link" onClick="$P().viewPluginParamValue(this)">' + config.ui.links.click_to_view + '</button>';
 							html += '<span class="data_value" style="display:none" data-title="' + encode_attrib_entities(param.title) + '">' + encode_entities(elem_value) + '</span>';
 						}
 						else {
-							html += '<i class="link mdi mdi-' + elem_icon + '" onClick="$P().copyPluginParamValue(this)" title="Copy to Clipboard">&nbsp;</i>';
+							html += '<i class="link mdi mdi-' + elem_icon + '" onClick="$P().copyPluginParamValue(this)" title="' + encode_attrib_entities(config.ui.tooltips.copy_to_clipboard) + '">&nbsp;</i>';
 							html += '<span class="data_value">' + encode_entities(elem_value) + '</span>';
 						}
 					}
@@ -2932,42 +2924,41 @@ Page.Base = class Base extends Page {
 				case 'textarea':
 				case 'code':
 					if (param.id in params) {
-						html += '<i class="link mdi mdi-' + elem_icon + '" onClick="$P().copyPluginParamValue(this)" title="Copy to Clipboard">&nbsp;</i>';
-						html += '<button class="link" onClick="$P().viewPluginParamValue(this)">Click to View...</button>';
+						html += '<i class="link mdi mdi-' + elem_icon + '" onClick="$P().copyPluginParamValue(this)" title="' + encode_attrib_entities(config.ui.tooltips.copy_to_clipboard) + '">&nbsp;</i>';
+						html += '<button class="link" onClick="$P().viewPluginParamValue(this)">' + config.ui.links.click_to_view + '</button>';
 						html += '<span class="data_value" style="display:none" data-title="' + encode_attrib_entities(param.title) + '">' + encode_entities(elem_value) + '</span>';
 					}
 					else html += none;
 				break;
 				
 				case 'json':
-					html += '<i class="link mdi mdi-' + elem_icon + '" onClick="$P().copyPluginParamValue(this)" title="Copy to Clipboard">&nbsp;</i>';
-					html += '<button class="link" onClick="$P().viewPluginParamValue(this)">Click to View...</button>';
+					html += '<i class="link mdi mdi-' + elem_icon + '" onClick="$P().copyPluginParamValue(this)" title="' + encode_attrib_entities(config.ui.tooltips.copy_to_clipboard) + '">&nbsp;</i>';
+					html += '<button class="link" onClick="$P().viewPluginParamValue(this)">' + config.ui.links.click_to_view + '</button>';
 					html += '<span class="data_value" style="display:none" data-title="' + encode_attrib_entities(param.title) + '">' + encode_entities(JSON.stringify(elem_value, null, "\t")) + '</span>';
 				break;
 				
 				case 'checkbox':
 					elem_icon = elem_value ? 'checkbox-marked-outline' : 'checkbox-blank-outline';
 					html += '<i class="mdi mdi-' + elem_icon + '">&nbsp;</i>';
-					if (elem_value) html += 'Yes';
-					else html += '<span>No</span>'; 
+					html += elem_value ? config.ui.labels.yes : config.ui.labels.no;
 				break;
 				
 				case 'select':
-					html += '<i class="link mdi mdi-' + elem_icon + '" onClick="$P().copyPluginParamValue(this)" title="Copy to Clipboard">&nbsp;</i>';
-					html += '<span class="data_value">' + encode_entities( str_value(elem_value) || '(None)') + '</span>';
+					html += '<i class="link mdi mdi-' + elem_icon + '" onClick="$P().copyPluginParamValue(this)" title="' + encode_attrib_entities(config.ui.tooltips.copy_to_clipboard) + '">&nbsp;</i>';
+					html += '<span class="data_value">' + (encode_entities(str_value(elem_value)) || config.ui.labels.none_parens) + '</span>';
 				break;
 				
 				case 'bucket':
 					if (elem_value.toString().length) {
-						html += '<i class="link mdi mdi-' + elem_icon + '" onClick="$P().copyPluginParamValue(this)" title="Copy to Clipboard">&nbsp;</i>';
-						html += '<span class="data_value">' + encode_entities( str_value(elem_value) || '(None)' ) + '</span>';
+						html += '<i class="link mdi mdi-' + elem_icon + '" onClick="$P().copyPluginParamValue(this)" title="' + encode_attrib_entities(config.ui.tooltips.copy_to_clipboard) + '">&nbsp;</i>';
+						html += '<span class="data_value">' + (encode_entities(str_value(elem_value)) || config.ui.labels.none_parens) + '</span>';
 					}
 					else html += self.getNiceBucket(param.bucket_id);
 				break;
 				
 				case 'system':
-					html += '<i class="link mdi mdi-' + elem_icon + '" onClick="$P().copyPluginParamValue(this)" title="Copy to Clipboard">&nbsp;</i>';
-					html += '<span class="data_value">' + encode_entities( str_value(elem_value) || '(None)' ) + '</span>';
+					html += '<i class="link mdi mdi-' + elem_icon + '" onClick="$P().copyPluginParamValue(this)" title="' + encode_attrib_entities(config.ui.tooltips.copy_to_clipboard) + '">&nbsp;</i>';
+					html += '<span class="data_value">' + (encode_entities(str_value(elem_value)) || config.ui.labels.none_parens) + '</span>';
 				break;
 				
 				case 'toolset':
@@ -2997,7 +2988,7 @@ Page.Base = class Base extends Page {
 		
 		copyToClipboard( $data_value.text() );
 		
-		app.showMessage('info', "Parameter value copied to your clipboard.");
+		app.showMessage('info', 'parameter_value_copied');
 	}
 	
 	viewPluginParamValue(elem) {
@@ -3025,8 +3016,8 @@ Page.Base = class Base extends Page {
 		html += '</div>';
 		
 		var buttons_html = "";
-		buttons_html += '<div class="button" title="Copy to Clipboard" onClick="$P().copyCodeToClipboard()"><i class="mdi mdi-clipboard-text-outline">&nbsp;</i>Copy to Clipboard</div>';
-		buttons_html += '<div class="button primary" onClick="CodeEditor.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i>Close</div>';
+		buttons_html += '<div class="button" title="' + encode_attrib_entities(config.ui.tooltips.copy_to_clipboard) + '" onClick="$P().copyCodeToClipboard()"><i class="mdi mdi-clipboard-text-outline">&nbsp;</i>' + config.ui.buttons.copy_to_clipboard + '</div>';
+		buttons_html += '<div class="button primary" onClick="CodeEditor.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i>' + config.ui.buttons.close + '</div>';
 		
 		CodeEditor.showSimpleDialog(title, html, buttons_html);
 		
@@ -3052,8 +3043,8 @@ Page.Base = class Base extends Page {
 		
 		var buttons_html = "";
 		if (btn) buttons_html += btn;
-		else buttons_html += '<div class="button" title="Copy to Clipboard" onClick="$P().copyMarkdownToClipboard()"><i class="mdi mdi-clipboard-text-outline">&nbsp;</i>Copy to Clipboard</div>';
-		buttons_html += '<div class="button primary" onClick="CodeEditor.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i>Close</div>';
+		else buttons_html += '<div class="button" title="' + encode_attrib_entities(config.ui.tooltips.copy_to_clipboard) + '" onClick="$P().copyMarkdownToClipboard()"><i class="mdi mdi-clipboard-text-outline">&nbsp;</i>' + config.ui.buttons.copy_to_clipboard + '</div>';
+		buttons_html += '<div class="button primary" onClick="CodeEditor.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i>' + config.ui.buttons.close + '</div>';
 		
 		CodeEditor.showSimpleDialog(title, html, buttons_html);
 		
@@ -3070,7 +3061,7 @@ Page.Base = class Base extends Page {
 		if (this._temp_code) {
 			// Clipboard text is not HTML; retain code samples and angle brackets.
 			copyToClipboard(this._temp_code);
-			app.showMessage('info', "The markdown was copied to your clipboard.");
+			app.showMessage('info', 'markdown_copied');
 		}
 	}
 	
@@ -3078,11 +3069,11 @@ Page.Base = class Base extends Page {
 		// copy code currently being displayed in dialog to clipboard
 		if (this._temp_code) {
 			copyToClipboard(this._temp_code);
-			app.showMessage('info', "The data was copied to your clipboard.");
+			app.showMessage('info', 'data_copied');
 		}
 		else if (this.editor) {
 			copyToClipboard(this.editor.getValue());
-			app.showMessage('info', "The data was copied to your clipboard.");
+			app.showMessage('info', 'data_copied');
 		}
 	}
 	
@@ -3366,23 +3357,23 @@ Page.Base = class Base extends Page {
 		var html = '';
 		
 		html += '<div class="editor_toolbar">';
-			html += '<button class="editor_toolbar_button" title="Header 1" onClick="$P().editInsertHeader(1)"><i class="mdi mdi-format-header-1"></i></button>';
-			html += '<button class="editor_toolbar_button" title="Header 2" onClick="$P().editInsertHeader(2)"><i class="mdi mdi-format-header-2"></i></button>';
-			html += '<button class="editor_toolbar_button" title="Header 3" onClick="$P().editInsertHeader(3)"><i class="mdi mdi-format-header-3"></i></button>';
-			html += '<button class="editor_toolbar_button" title="Header 4" onClick="$P().editInsertHeader(4)"><i class="mdi mdi-format-header-4"></i></button>';
+			for (var level = 1; level <= 4; level++) {
+				var title = substitute(config.ui.tooltips.editor.header, { level });
+				html += `<button class="editor_toolbar_button" title="${encode_attrib_entities(title)}" onClick="$P().editInsertHeader(${level})"><i class="mdi mdi-format-header-${level}"></i></button>`;
+			}
 			
 			html += '<div class="editor_toolbar_divider"></div>';
 			
-			html += '<button class="editor_toolbar_button" title="Bold" onClick="$P().editToggleBold()"><i class="mdi mdi-format-bold"></i></button>';
-			html += '<button class="editor_toolbar_button" title="Italic" onClick="$P().editToggleItalic()"><i class="mdi mdi-format-italic"></i></button>';
-			html += '<button class="editor_toolbar_button" title="Strikethrough" onClick="$P().editToggleStrike()"><i class="mdi mdi-format-strikethrough"></i></button>';
-			html += '<button class="editor_toolbar_button" title="Code" onClick="$P().editToggleCode()"><i class="mdi mdi-code-braces"></i></button>';
+			html += '<button class="editor_toolbar_button" title="' + encode_attrib_entities(config.ui.tooltips.editor.bold) + '" onClick="$P().editToggleBold()"><i class="mdi mdi-format-bold"></i></button>';
+			html += '<button class="editor_toolbar_button" title="' + encode_attrib_entities(config.ui.tooltips.editor.italic) + '" onClick="$P().editToggleItalic()"><i class="mdi mdi-format-italic"></i></button>';
+			html += '<button class="editor_toolbar_button" title="' + encode_attrib_entities(config.ui.tooltips.editor.strikethrough) + '" onClick="$P().editToggleStrike()"><i class="mdi mdi-format-strikethrough"></i></button>';
+			html += '<button class="editor_toolbar_button" title="' + encode_attrib_entities(config.ui.tooltips.editor.code) + '" onClick="$P().editToggleCode()"><i class="mdi mdi-code-braces"></i></button>';
 			
 			html += '<div class="editor_toolbar_divider"></div>';
 			
-			html += '<button class="editor_toolbar_button" title="Insert Bullet List" onClick="$P().editInsertList()"><i class="mdi mdi-format-list-bulleted-square"></i></button>';
-			html += '<button class="editor_toolbar_button" title="Insert Numbered List" onClick="$P().editInsertNumList()"><i class="mdi mdi-format-list-numbered"></i></button>';
-			html += '<button class="editor_toolbar_button" title="Insert Blockquote" onClick="$P().editInsertQuote()"><i class="mdi mdi-format-quote-open"></i></button>';
+			html += '<button class="editor_toolbar_button" title="' + encode_attrib_entities(config.ui.tooltips.editor.insert_bullet_list) + '" onClick="$P().editInsertList()"><i class="mdi mdi-format-list-bulleted-square"></i></button>';
+			html += '<button class="editor_toolbar_button" title="' + encode_attrib_entities(config.ui.tooltips.editor.insert_numbered_list) + '" onClick="$P().editInsertNumList()"><i class="mdi mdi-format-list-numbered"></i></button>';
+			html += '<button class="editor_toolbar_button" title="' + encode_attrib_entities(config.ui.tooltips.editor.insert_blockquote) + '" onClick="$P().editInsertQuote()"><i class="mdi mdi-format-quote-open"></i></button>';
 			
 			// html += '<button class="editor_toolbar_button" title="Upload Files..." onClick="$P().editUploadFiles()"><i class="mdi mdi-cloud-upload-outline"></i></button>';
 			
@@ -3408,23 +3399,23 @@ Page.Base = class Base extends Page {
 		delete this.editor;
 		
 		// start with a "fake" codemirror element so the dialog can auto-size itself
-		html += '<div id="fe_dialog_editor" aria-label="' + config.ui.labels.code_editor + '">';
+		html += '<div id="fe_dialog_editor" aria-label="' + encode_attrib_entities(config.ui.labels.code_editor) + '">';
 			if (format == 'gfm') html += this.getEditToolbar();
 			html += '<div class="CodeMirror ' + (is_maxed ? 'maximize' : '') + '"></div>';
 		html += '</div>';
 		
-		var btn = opts.button || ['check-circle', 'Accept'];
+		var btn = opts.button || ['check-circle', config.ui.buttons.accept];
 		var buttons_html = "";
-		buttons_html += '<div class="button phone_collapse" onClick="CodeEditor.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
-		buttons_html += '<div class="button phone_collapse" title="Copy to Clipboard" onClick="$P().copyCodeToClipboard()"><i class="mdi mdi-clipboard-text-outline">&nbsp;</i><span>Copy</span></div>';
-		buttons_html += '<div class="button phone_collapse" title="Upload File..." onClick="$P().uploadCodeFile()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>Upload...</span></div>';
+		buttons_html += '<div class="button phone_collapse" onClick="CodeEditor.hide()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>' + config.ui.buttons.cancel + '</span></div>';
+		buttons_html += '<div class="button phone_collapse" title="' + encode_attrib_entities(config.ui.tooltips.copy_to_clipboard) + '" onClick="$P().copyCodeToClipboard()"><i class="mdi mdi-clipboard-text-outline">&nbsp;</i><span>' + config.ui.buttons.copy + '</span></div>';
+		buttons_html += '<div class="button phone_collapse" title="' + encode_attrib_entities(config.ui.tooltips.upload) + '" onClick="$P().uploadCodeFile()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>' + config.ui.buttons.upload + '</span></div>';
 		buttons_html += `<div id="btn_ceditor_confirm" class="button primary"><i class="mdi mdi-${btn[0]}">&nbsp;</i><span>${btn[1]}</span></div>`;
 				
-		title += '<div class="dialog_title_widget icon"><button class="link" title="' + (is_maxed ? 'Minimize' : 'Maximize') + '" onClick="$P().toggleDialogCodeEditorSize(this)">';
+		title += '<div class="dialog_title_widget icon"><button class="link" title="' + encode_attrib_entities(is_maxed ? config.ui.tooltips.editor.minimize : config.ui.tooltips.editor.maximize) + '" onClick="$P().toggleDialogCodeEditorSize(this)">';
 		if (is_maxed) title += '<i class="mdi mdi-arrow-bottom-left-thick"></i></button></div>';
 		else title += '<i class="mdi mdi-arrow-top-right-thick"></i></button></div>';
 		
-		title += '<div class="dialog_title_widget icon"><button id="btn_eca_find" class="link" title="Find..." onClick="$P().toggleDialogCodeEditorSearch()" data-popoverlay="hide"><i class="mdi mdi-magnify"></i></button></div>';
+		title += '<div class="dialog_title_widget icon"><button id="btn_eca_find" class="link" title="' + encode_attrib_entities(config.ui.tooltips.editor.find) + '" onClick="$P().toggleDialogCodeEditorSearch()" data-popoverlay="hide"><i class="mdi mdi-magnify"></i></button></div>';
 		
 		CodeEditor.showSimpleDialog(title, html, buttons_html);
 		
@@ -3564,7 +3555,7 @@ Page.Base = class Base extends Page {
 				// let's validate the json for the user, and why not
 				try { JSON.parse(value); }
 				catch (err) {
-					app.doError( 'JSON Validation Failed: ' + err );
+					app.doError('editor_json_validation_failed', { error: encode_entities(String(err)) });
 					
 					// if the error contains a line number (i.e. chrome / firefox) mark it
 					if (err.toString().match(/\bline\s+(\d+)\s+column\s+(\d+)/)) {
@@ -3596,7 +3587,7 @@ Page.Base = class Base extends Page {
 		}
 		
 		var html = '';
-		html += '<div class="sel_dialog_label">Find Inside Editor</div>';
+		html += '<div class="sel_dialog_label">' + config.ui.labels.editor_find_inside + '</div>';
 		html += '<div class="sel_dialog_search_container">';
 			html += '<input type="text" id="fe_sel_dialog_text" class="sel_dialog_search" style="border-radius:2px;" autocomplete="off" value=""/>';
 			html += '<div class="sel_dialog_search_icon"><i class="mdi mdi-magnify"></i></div>';
@@ -3605,8 +3596,8 @@ Page.Base = class Base extends Page {
 		html += '<div id="d_sel_dialog_caption" class="sel_dialog_caption" style="display:none"></div>';
 		
 		html += '<div class="sel_dialog_button_container">';
-			html += '<div class="button" id="btn_sel_dialog_close">Close</div>';
-			html += '<div class="button primary" id="btn_sel_dialog_find">Find Next</div>';
+			html += '<div class="button" id="btn_sel_dialog_close">' + config.ui.buttons.close + '</div>';
+			html += '<div class="button primary" id="btn_sel_dialog_find">' + config.ui.buttons.find_next + '</div>';
 		html += '</div>';
 		
 		Popover.attach( $elem, '<div style="padding:15px;">' + html + '</div>', true );
@@ -3643,7 +3634,7 @@ Page.Base = class Base extends Page {
 			}
 			
 			if (!matches.length) {
-				$caption.show().text("No results found.");
+				$caption.show().text(config.ui.labels.editor_no_results);
 				clearMatch();
 				return;
 			}
@@ -3669,7 +3660,10 @@ Page.Base = class Base extends Page {
 			
 			var match = matches[matchIdx];
 			cm.setSelection( match.from, match.to );
-			$caption.show().text( '' + Math.floor(matchIdx + 1) + ' of ' + commify(matches.length) + ' ' + pluralize('result', matches.length) );
+			$caption.show().text( substitute(matches.length == 1 ? config.ui.labels.editor_result_one : config.ui.labels.editor_result_many, {
+				current: matchIdx + 1,
+				count: commify(matches.length)
+			}) );
 			
 			clearMatch();
 			line = cm.addLineClass(match.from.line, 'background', 'cm-find-line');
@@ -3729,12 +3723,12 @@ Page.Base = class Base extends Page {
 		
 		if ($cm.hasClass('maximize')) {
 			$cm.removeClass('maximize');
-			$(span).attr('title', 'Maximize').html( '<i class="mdi mdi-arrow-top-right-thick"></i>' );
+			$(span).attr('title', config.ui.tooltips.editor.maximize).html( '<i class="mdi mdi-arrow-top-right-thick"></i>' );
 			app.setPref('code_editor_max', false);
 		}
 		else {
 			$cm.addClass('maximize');
-			$(span).attr('title', 'Minimize').html( '<i class="mdi mdi-arrow-bottom-left-thick"></i>' );
+			$(span).attr('title', config.ui.tooltips.editor.minimize).html( '<i class="mdi mdi-arrow-bottom-left-thick"></i>' );
 			app.setPref('code_editor_max', true);
 		}
 		
@@ -4021,23 +4015,27 @@ Page.Base = class Base extends Page {
 		);
 	}
 	
+	getTableItemLabel(opts, count) {
+		// Use the table's plural label when supplied, or derive it for legacy callers.
+		if (count == 1) return opts.item_name;
+		return opts.item_name_plural ?? pluralize(opts.item_name);
+	}
+	
 	getTableHeaderInfo(id, disp_rows) {
 		// construct HTML for sortable table header info widget
 		var opts = this.tables[id];
-		var rows = opts.rows;
-		var html = '';
+		var labels = config.ui.labels.sortable_table;
+		var total = opts.rows.length;
+		var column = String(opts.column_labels[opts.column_ids.indexOf(opts.sort_by)]);
+		var filtered = disp_rows.length < total;
 		
-		if (disp_rows.length < rows.length) {
-			html += commify(disp_rows.length) + ' of ' + commify(rows.length) + ' ' + pluralize(opts.item_name, rows.length) + '';
-		}
-		else {
-			html += commify(rows.length) + ' ' + pluralize(opts.item_name, rows.length) + '';
-		}
-		
-		var bold_idx = opts.column_ids.indexOf( opts.sort_by );
-		html += ', sorted by ' + opts.column_labels[bold_idx] + '';
+		var html = substitute(filtered ? labels.filtered_sorted : labels.sorted, {
+			shown: commify(disp_rows.length),
+			total: commify(total),
+			items: this.getTableItemLabel(opts, total),
+			column
+		});
 		html += ' <i class="mdi mdi-menu-' + ((opts.sort_dir == 1) ? 'up' : 'down') + '"></i>';
-		// html += ((opts.sort_dir == 1) ? ' ascending' : ' descending');
 		
 		return html;
 	}
@@ -4095,12 +4093,14 @@ Page.Base = class Base extends Page {
 		
 		if (!disp_rows.length) {
 			html += '<ul class="grid_row_empty"><div style="grid-column: 1 / -1;">';
-			html += 'No ' + pluralize(opts.item_name) + ' found.';
+			html += substitute(config.ui.labels.sortable_table.empty, { items: this.getTableItemLabel(opts, 0) });
 			html += '</div></ul>';
 		}
 		else if (chopped) {
 			html += '<ul class="grid_row_more"><div style="grid-column: 1 / -1;">';
-			html += `(${commify(chopped)} more ${pluralize(opts.item_name, chopped)} not shown)`;
+			html += substitute(config.ui.labels.sortable_table.truncated, {
+				count: commify(chopped), items: this.getTableItemLabel(opts, chopped)
+			});
 			html += '</div></ul>';
 		}
 		
@@ -4142,10 +4142,16 @@ Page.Base = class Base extends Page {
 	
 	getSortableTable(rows, opts, callback) {
 		// get HTML for sortable and filterable table
-		// opts: { id, item_name, sort_by, sort_dir, filter, column_ids, column_labels }
+		// opts: { id, item_name, item_name_plural, sort_by, sort_dir, filter, column_ids, column_labels }
 		var self = this;
 		var html = '';
 		if (!this.tables) this.tables = {};
+		
+		// pull in args from localized ui config
+		if (opts.id) {
+			if (config.ui.dom[opts.id]) merge_hash_into( opts, config.ui.dom[opts.id] );
+			else if (config.ui.pages[this.ID] && config.ui.pages[this.ID][opts.id]) merge_hash_into( opts, config.ui.pages[this.ID][opts.id] );
+		}
 		
 		opts.sort_by = app.getPref(`tables.${opts.id}.sort_by`) || get_path(config, `tables.${opts.id}.sort_by`) || opts.sort_by;
 		opts.sort_dir = app.getPref(`tables.${opts.id}.sort_dir`) || get_path(config, `tables.${opts.id}.sort_dir`) || opts.sort_dir;
@@ -4177,7 +4183,7 @@ Page.Base = class Base extends Page {
 				html += '</div>';
 				
 				html += '<div style="text-align:right">';
-					html += 'Page 1 of 1';
+					html += this.getTablePageLabel(1, 1);
 				html += '</div>';
 			
 			html += '</div>';

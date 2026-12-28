@@ -2,15 +2,19 @@
 const assert = require('node:assert/strict');
 const { Writable } = require('node:stream');
 const API = require('../../lib/api.js');
+const Util = require('../../lib/util.js');
 const Engine = require('../../lib/engine.js');
 const Indexer = require('pixl-server-storage/indexer');
 const Config = require('pixl-config');
+const ui = require('../../internal/ui.json');
 
 exports.tests = [
 	
 	async function test_search_simple_query_validation() {
 		var api = new API();
-		api.doError = function(code, description, callback) { callback({ code, description }); return false; };
+		api.config = this.xy.config;
+		api.getErrorMessage = Util.prototype.getErrorMessage;
+		api.api = { logError() {} };
 		
 		// Match the storage dispatch rule, while allowing ordinary parentheses
 		// in field values and quoted text. Limited-user search APIs accept strings.
@@ -68,7 +72,7 @@ exports.tests = [
 		var captured = null;
 		var user = { username: 'privileged', active: 1, privileges: { admin: true } };
 		Object.assign(handler, {
-			master: true, roles: [], config: new Config({}),
+			master: true, roles: [], config: new Config({ ui }, false, true),
 			requireSimpleSearchQuery() { assert.fail('privileged API invoked the simple-query gate'); },
 			loadSession(args, callback) { callback(null, {}, user); },
 			doError(code, description, callback) { callback({ code, description }); return false; },
@@ -93,14 +97,20 @@ exports.tests = [
 		
 		// Search export requires an unrestricted account, rather than admin.
 		user.privileges = {};
-		var stream = new Writable({ write(chunk, encoding, callback) { callback(); } });
-		stream.setHeader = stream.writeHead = function() {};
-		captured = null;
-		handler.api_bulk_search_export({
-			params: { index: 'jobs', query, columns: ['id'], format: 'ndjson' }, query: {}, response: stream
-		}, function() {});
-		assert.equal(captured, query, 'unrestricted export preserves PxQL');
-		stream.end();
+		for (var index of ['jobs', 'tickets', 'servers', 'alerts', 'snapshots']) {
+			handler.unbase.indexes[index] = { fields: [] };
+			for (var format of ['csv', 'tsv', 'ndjson']) {
+				var stream = new Writable({ write(chunk, encoding, callback) { callback(); } });
+				stream.setHeader = stream.writeHead = function() {};
+				captured = null;
+				
+				handler.api_bulk_search_export({
+					params: { index, query, columns: ['id'], format }, query: {}, response: stream
+				}, function() {});
+				assert.equal(captured, query, index + '/' + format + ': unrestricted export preserves PxQL');
+				stream.end();
+			}
+		}
 		
 		// Stop administrative data deletion at job creation, after authorization
 		// and before it changes scheduler state or starts deleting any records.
@@ -114,9 +124,42 @@ exports.tests = [
 		assert.equal(captured, query, 'admin data deletion preserves item PxQL');
 	},
 	
+	async function test_bulk_search_export_rejects_activity() {
+		// Even admins cannot export the activity index or start streaming its private records.
+		var handler = Object.create(Engine.prototype);
+		var user = { username: 'export_test', active: 1, privileges: {} };
+		var indexes = {};
+		Object.defineProperty(indexes, 'activity', { get() { assert.fail('activity index should not be read'); } });
+		Object.assign(handler, {
+			master: true, roles: [], config: new Config({ ui }, false, true),
+			api: { logError() {} }, unbase: { indexes },
+			loadSession(args, callback) { callback(null, {}, user); },
+			dbSearchUpdate() { assert.fail('activity export should not start a background search'); }
+		});
+		
+		for (var admin of [false, true]) {
+			user.privileges = { admin };
+			for (var transport of ['params', 'query']) {
+				for (var format of ['csv', 'tsv', 'ndjson']) {
+					for (var compress of [false, true]) {
+						var params = { index: 'activity', query: 'action:user_login', columns: ['username', 'session_id'], format, compress };
+						var response;
+						handler.api_bulk_search_export({
+							params: transport == 'params' ? params : {}, query: transport == 'query' ? params : {},
+							response: { setHeader() { assert.fail('activity export should not set streaming headers'); } }
+						}, function(data) { response = data; });
+						assert.equal(response.code, 'api', [admin, transport, format, compress].join('/') + ': activity rejected');
+						assert.equal(response.description, 'Unbase index not found: activity');
+					}
+				}
+			}
+		}
+	},
+	
 	async function test_search_websocket_query_validation() {
 		var handler = Object.create(Engine.prototype);
-		handler.doError = function(code, description, callback) { callback({ code, description }); return false; };
+		handler.config = new Config({ ui }, false, true);
+		handler.api = { logError() {} };
 		handler.dbSearchUpdate = function() { assert.fail('rejected query started a background search'); };
 		
 		for (var options of [
@@ -264,12 +307,12 @@ exports.tests = [
 		var captured = null;
 		Object.assign(handler, {
 			roles: [],
-			config: new Config({}),
+			config: new Config({ ui }, false, true),
 			unbase: { indexes: { jobs: index } },
 			requireMaster() { return true; },
 			requireValidUser() { return true; },
 			logAPI() {},
-			doError(code, description, callback) { callback({ code, description }); return false; },
+			api: { logError() {} },
 			forceNoCacheResponse() {},
 			dbSearchUpdate(opts) { captured = opts.query; return {}; }
 		});

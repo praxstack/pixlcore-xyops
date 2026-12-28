@@ -40,8 +40,8 @@ Page.Groups = class Groups extends Page.ServerUtils {
 	
 	gosub_list(args) {
 		// show group list
-		app.setWindowTitle( "Server Groups" );
-		app.setHeaderTitle( '<i class="mdi mdi-lan">&nbsp;</i>Server Groups' );
+		app.setWindowTitle('group_list');
+		app.setHeaderTitle('group_list');
 		
 		// this.loading();
 		// app.api.post( 'app/get_groups', copy_object(args), this.receive_groups.bind(this) );
@@ -65,33 +65,30 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		if (!resp.rows) resp.rows = [];
 		this.groups = resp.rows;
 		
-		// NOTE: Don't change these columns without also changing the responsive css column collapse rules in style.css
-		var cols = ['<i class="mdi mdi-drag-horizontal" title="Use row drag handles to reorder"></i>', 'Group Title', 'Group ID', 'Servers', 'Hostname Pattern', 'Author', 'Created', 'Actions'];
-		// if (app.isGroupLimited()) cols.shift();
-		
 		var drag_handle = app.isGroupLimited() ? '<div class="td_drag_handle" style="cursor:default"><i class="mdi mdi-drag-horizontal"></i></div>' : 
-			'<div class="td_drag_handle" draggable="true" title="Drag to reorder"><i class="mdi mdi-drag-horizontal"></i></div>';
+			`<div class="td_drag_handle" draggable="true" title="${encode_attrib_entities(config.ui.tooltips.drag_to_reorder)}"><i class="mdi mdi-drag-horizontal"></i></div>`;
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'Server Groups';
+			html += config.ui.titles.server_groups;
 		html += '</div>';
 		html += '<div class="box_content table">';
 		
+		// Column order must match the collapse rules for .group_grid in responsive.css.
 		var grid_opts = {
+			id: 't_gl_groups',
 			rows: this.groups,
-			cols: cols,
-			data_type: 'group',
-			grid_template_columns: 'min-content' + ' auto'.repeat( cols.length - 1 )
+			class: 'data_grid group_grid',
+			grid_template_columns: 'min-content auto auto auto auto auto auto auto'
 		};
 		
 		html += this.getBasicGrid( grid_opts, function(item, idx) {
 			var actions = [];
-			if (app.hasPrivilege('edit_groups')) actions.push( '<button class="link" onClick="$P().edit_group('+idx+')"><b>Edit</b></button>' );
-			if (app.hasPrivilege('delete_groups')) actions.push( '<button class="link danger" onClick="$P().delete_group('+idx+')"><b>Delete</b></button>' );
+			if (app.hasPrivilege('edit_groups')) actions.push( `<button class="link" onClick="$P().edit_group(${idx})"><b>${config.ui.links.edit}</b></button>` );
+			if (app.hasPrivilege('delete_groups')) actions.push( `<button class="link danger" onClick="$P().delete_group(${idx})"><b>${config.ui.links.delete}</b></button>` );
 			
 			var nice_match = '';
-			if (item.hostname_match == '(?!)') nice_match = '(None)';
+			if (item.hostname_match == '(?!)') nice_match = config.ui.labels.no_hostname_match;
 			else nice_match = '<span class="regexp">/' + item.hostname_match + '/</span>';
 			
 			var servers = Object.values(app.servers).filter( function(server) {
@@ -116,10 +113,10 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		html += '</div>'; // box_content
 		
 		html += '<div class="box_buttons">';
-			if (app.hasAnyPrivilege('create_groups', 'edit_groups')) html += '<div class="button mobile_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>Import File...</span></div>';
-			html += '<div class="button mobile_collapse" onClick="$P().do_sort()"><i class="mdi mdi-sort">&nbsp;</i><span>Sort Items...</span></div>';
-			html += '<div class="button secondary mobile_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>Revision History...</span></div>';
-			if (app.hasPrivilege('create_groups')) html += '<div class="button default" id="btn_new" onClick="$P().do_new_from_list()"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>New Group...</span></div>';
+			if (app.hasAnyPrivilege('create_groups', 'edit_groups')) html += `<div class="button mobile_collapse" onClick="$P().doFileImportPrompt()"><i class="mdi mdi-cloud-upload-outline">&nbsp;</i><span>${config.ui.buttons.import_file}</span></div>`;
+			html += `<div class="button mobile_collapse" onClick="$P().do_sort()"><i class="mdi mdi-sort">&nbsp;</i><span>${config.ui.buttons.sort_items}</span></div>`;
+			html += `<div class="button secondary mobile_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>${config.ui.buttons.revision_history}</span></div>`;
+			if (app.hasPrivilege('create_groups')) html += `<div class="button default" id="btn_new" onClick="$P().do_new_from_list()"><i class="mdi mdi-plus-circle-outline">&nbsp;</i><span>${config.ui.buttons.new_group}</span></div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -171,39 +168,24 @@ Page.Groups = class Groups extends Page.ServerUtils {
 	do_sort() {
 		// pop dialog to allow the user to select a single-time sort
 		var self = this;
-		var title = "Sort Groups";
-		var btn = ['sort', 'Apply Sort'];
+		var btn = ['sort', config.ui.buttons.apply_sort];
 		var html = '';
 		
-		html += `<div class="dialog_intro">This allows you to perform a one-time full sort of all your groups.  Otherwise, drag controls are provided so you can custom sort them to your liking.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.sort_groups}</div>`;
 		html += '<div class="dialog_box_content scroll maximize">';
 		
 		// sort options
-		var sort_items = [
-			{ id: 'title_asc', title: 'Alphabetical', icon: 'sort-ascending', group: 'Title:' },
-			{ id: 'title_desc', title: 'Reverse Alphabetical', icon: 'sort-descending' },
-			
-			{ id: 'author_asc', title: 'Alphabetical', icon: 'sort-ascending', group: 'Author:' },
-			{ id: 'author_desc', title: 'Reverse Alphabetical', icon: 'sort-descending' },
-			
-			{ id: 'date_desc', title: 'Newest on Top', icon: 'sort-descending', group: 'Creation Date:' },
-			{ id: 'date_asc', title: 'Oldest on Top', icon: 'sort-ascending' }
-		];
 		html += this.getFormRow({
 			id: 'd_gl_sort',
-			label: "Sort Method:",
 			content: this.getFormMenuSingle({
 				id: 'fe_gl_sort',
-				title: "Select Sort Method",
-				options: sort_items,
 				value: ''
-			}),
-			caption: "Select the desired sort column and sort direction."
+			})
 		});
 		
 		html += '</div>';
 		
-		Dialog.confirm( title, html, btn, function(result) {
+		Dialog.confirm( 'sort_groups', html, btn, function(result) {
 			if (!result) return;
 			app.clearError();
 			
@@ -252,13 +234,13 @@ Page.Groups = class Groups extends Page.ServerUtils {
 				} )
 			};
 			
-			Dialog.showProgress( 1.0, "Sorting Groups..." );
+			Dialog.showProgress( 1.0, 'sort_groups' );
 			
 			app.api.post( 'app/multi_update_group', req, function(resp) {
 				Dialog.hideProgress();
 				if (!self.active) return; // sanity
 				
-				app.showMessage('success', "The groups were sorted successfully.");
+				app.showMessage('success', 'groups_sorted');
 			} ); // api.post
 		}); // Dialog.confirm
 		
@@ -289,20 +271,16 @@ Page.Groups = class Groups extends Page.ServerUtils {
 	
 	gosub_history(args) {
 		// show revision history sub-page
-		app.setHeaderNav([
-			{ icon: 'lan', loc: '#Groups?sub=list', title: 'Server Groups' },
-			{ icon: 'history', title: "Revision History" }
-		]);
-		app.setWindowTitle( "Group Revision History" );
+		app.setHeaderNav([ 'group_list', 'group_revision_history' ]);
+		app.setWindowTitle( config.ui.titles.group_revision_history );
 		
 		this.goRevisionHistory({
 			activityType: 'groups',
 			itemKey: 'group',
 			editPageID: 'Groups',
 			itemMenu: {
-				label: '<i class="icon mdi mdi-lan">&nbsp;</i>Group:',
-				title: 'Select Group',
-				options: [['', 'Any Group']].concat( app.groups ),
+				label: '<i class="icon mdi mdi-lan">&nbsp;</i>' + config.ui.labels.group_filter,
+				options: [['', config.ui.menu_bits.any_group]].concat( app.groups ),
 				default_icon: 'server-network'
 			}
 		});
@@ -311,17 +289,14 @@ Page.Groups = class Groups extends Page.ServerUtils {
 	gosub_new(args) {
 		// create new group
 		var html = '';
-		app.setWindowTitle( "New Group" );
+		app.setWindowTitle('new_group');
 		
-		app.setHeaderNav([
-			{ icon: 'lan', loc: '#Groups?sub=list', title: 'Server Groups' },
-			{ icon: 'server-network', title: "New Group" }
-		]);
+		app.setHeaderNav([ 'group_list', 'new_group' ]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'New Server Group';
-			html += '<div class="box_subtitle"><a href="#Groups?sub=list">&laquo; Back to Group List</a></div>';
+			html += config.ui.titles.new_server_group;
+			html += `<div class="box_subtitle"><a href="#Groups?sub=list">${config.ui.links.back_to_group_list}</a></div>`;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
@@ -339,9 +314,9 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button phone_collapse" onClick="$P().cancel_group_new()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
-			html += '<div class="button secondary phone_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
-			html += '<div class="button save" id="btn_save" onClick="$P().do_new_group()"><i class="mdi mdi-floppy">&nbsp;</i><span>Create Group</span></div>';
+			html += `<div class="button phone_collapse" onClick="$P().cancel_group_new()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>${config.ui.buttons.cancel}</span></div>`;
+			html += `<div class="button secondary phone_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>${config.ui.buttons.export}</span></div>`;
+			html += `<div class="button save" id="btn_save" onClick="$P().do_new_group()"><i class="mdi mdi-floppy">&nbsp;</i><span>${config.ui.buttons.create_group}</span></div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -368,7 +343,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		
 		this.group = group;
 		
-		Dialog.showProgress( 1.0, "Creating Group..." );
+		Dialog.showProgress( 1.0, 'create_group' );
 		app.api.post( 'app/create_group', group, this.new_group_finish.bind(this) );
 	}
 	
@@ -380,7 +355,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		
 		$('.button.save').removeClass('primary');
 		Nav.go('Groups?sub=list');
-		app.showMessage('success', "The new group was created successfully.");
+		app.showMessage('success', 'group_created');
 	}
 	
 	gosub_edit(args) {
@@ -396,27 +371,27 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		if (this.args.rollback && this.rollbackData) {
 			resp.group = this.rollbackData;
 			delete this.rollbackData;
-			app.showMessage('info', `Revision ${resp.group.revision} has been loaded as a draft edit.  Click 'Save Changes' to complete the rollback.  Note that a new revision number will be assigned.`);
+			app.showMessage('info', substitute(config.ui.messages.rollback_draft, { revision: resp.group.revision }) );
 		}
 		
 		this.group = resp.group;
 		this.actions = this.group.alert_actions; // for action editor
 		if (!this.active) return; // sanity
 		
-		app.setWindowTitle( "Editing Group \"" + (this.group.title) + "\"" );
+		app.setWindowTitle( substitute(config.ui.titles.editing_group, { title: this.group.title }) );
 		
 		app.setHeaderNav([
-			{ icon: 'lan', loc: '#Groups?sub=list', title: 'Server Groups' },
-			{ icon: this.group.icon || 'server-network', loc: '#Groups?sub=view&id=' + this.group.id, title: this.group.title },
-			{ icon: 'file-edit-outline', title: "Edit Group" }
+			'group_list',
+			{ icon: this.group.icon || 'server-network', loc: '#Groups?sub=view&id=' + this.group.id, title: encode_entities(this.group.title) },
+			'edit_group'
 		]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += '<div class="button icon right secondary" title="Revision History..." onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>';
-			html += '<div class="button icon right secondary sm_hide" title="Job History..." onClick="$P().go_job_history()"><i class="mdi mdi-cloud-search-outline"></i></div>';
-			html += 'Edit Server Group Details';
-			html += '<div class="box_subtitle"><a href="#Groups?sub=view&id=' + this.group.id + '">&laquo; Back to Group View</a></div>';
+			html += `<div class="button icon right secondary" title="${encode_attrib_entities(config.ui.tooltips.revision_history)}" onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>`;
+			html += `<div class="button icon right secondary sm_hide" title="${encode_attrib_entities(config.ui.tooltips.job_history)}" onClick="$P().go_job_history()"><i class="mdi mdi-cloud-search-outline"></i></div>`;
+			html += config.ui.titles.edit_group_details;
+			html += `<div class="box_subtitle"><a href="#Groups?sub=view&id=${this.group.id}">${config.ui.links.back_to_group_view}</a></div>`;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
@@ -426,11 +401,11 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button cancel mobile_collapse" onClick="$P().cancel_group_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Close</span></div>';
-			html += '<div class="button danger mobile_collapse" onClick="$P().show_delete_group_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>Delete...</span></div>';
-			html += '<div class="button secondary mobile_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>Export...</span></div>';
+			html += `<div class="button cancel mobile_collapse" onClick="$P().cancel_group_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>${config.ui.buttons.close}</span></div>`;
+			html += `<div class="button danger mobile_collapse" onClick="$P().show_delete_group_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>${config.ui.buttons.delete}</span></div>`;
+			html += `<div class="button secondary mobile_collapse" onClick="$P().do_export()"><i class="mdi mdi-cloud-download-outline">&nbsp;</i><span>${config.ui.buttons.export}</span></div>`;
 			// html += '<div class="button secondary mobile_collapse" onClick="$P().go_edit_history()"><i class="mdi mdi-history">&nbsp;</i><span>History...</span></div>';
-			html += '<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_group()"><i class="mdi mdi-floppy">&nbsp;</i><span>Save Changes</span></div>';
+			html += `<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_group()"><i class="mdi mdi-floppy">&nbsp;</i><span>${config.ui.buttons.save_changes}</span></div>`;
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -455,7 +430,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		if (!group) return; // error
 		
 		this.showExportOptions({
-			name: 'group',
+			name: config.ui.data_types.group.name,
 			dataType: 'group',
 			api: this.args.id ? 'update_group' : 'create_group',
 			data: group
@@ -480,7 +455,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		
 		this.group = group;
 		
-		Dialog.showProgress( 1.0, "Saving Group..." );
+		Dialog.showProgress( 1.0, 'save_group' );
 		app.api.post( 'app/update_group', group, this.save_group_finish.bind(this) );
 	}
 	
@@ -500,16 +475,17 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		
 		// Nav.go( '#Groups?sub=view&id=' + this.group.id );
 		this.triggerSaveComplete();
-		app.showMessage('success', "The server group was saved successfully.");
+		app.showMessage('success', 'group_saved');
 	}
 	
 	show_delete_group_dialog() {
 		// show dialog confirming group delete action
 		var self = this;
 		
-		Dialog.confirmDanger( 'Delete Group', "Are you sure you want to <b>permanently delete</b> the server group &ldquo;" + this.group.title + "&rdquo;?  There is no way to undo this action.", ['trash-can', 'Delete'], function(result) {
+		var message = substitute(config.ui.messages.group_delete_confirm, { title: encode_entities(this.group.title) });
+		Dialog.confirmDanger( 'delete_group', message, ['trash-can', config.ui.buttons.delete_confirm], function(result) {
 			if (result) {
-				Dialog.showProgress( 1.0, "Deleting Group..." );
+				Dialog.showProgress( 1.0, 'delete_group' );
 				app.api.post( 'app/delete_group', self.group, self.delete_group_finish.bind(self) );
 			}
 		} );
@@ -523,7 +499,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		
 		$('.button.save').removeClass('primary');
 		Nav.go('Groups?sub=list', 'force');
-		app.showMessage('success', "The server group &ldquo;" + this.group.title + "&rdquo; was deleted successfully.");
+		app.showMessage('success', substitute(config.ui.messages.group_deleted, { title: encode_entities(this.group.title) }) );
 	}
 	
 	get_group_edit_html() {
@@ -534,7 +510,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		if (group.id) {
 			// group id
 			html += this.getFormRow({
-				label: 'Group ID:',
+				id: 'd_eg_id',
 				content: this.getFormText({
 					id: 'fe_eg_id',
 					class: 'monospace',
@@ -542,79 +518,70 @@ Page.Groups = class Groups extends Page.ServerUtils {
 					disabled: 'disabled',
 					value: group.id
 				}),
-				suffix: this.getFormIDCopier(),
-				caption: 'This is a unique ID for the group, used by the xyOps API.  It cannot be changed.'
+				suffix: this.getFormIDCopier()
 			});
 		}
 		
 		// title
 		html += this.getFormRow({
-			label: 'Group Title:',
+			id: 'd_eg_title',
 			content: this.getFormText({
 				id: 'fe_eg_title',
 				spellcheck: 'false',
 				value: group.title
-			}),
-			caption: 'Enter the title of the group, for display purposes.'
+			})
 		});
 		
 		// icon
 		html += this.getFormRow({
-			label: 'Custom Icon:',
+			id: 'd_eg_icon',
 			content: this.getFormMenuSingle({
 				id: 'fe_eg_icon',
-				title: 'Select icon for group',
-				placeholder: 'Select icon for group...',
-				options: [['', '(None)']].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
+				options: [['', config.ui.menu_bits.generic_none]].concat( iconFontNames.map( function(name) { return { id: name, title: name, icon: name }; } ) ),
 				value: group.icon || '',
 				// 'data-shrinkwrap': 1
-			}),
-			caption: 'Optionally choose an icon for the group.'
+			})
 		});
 		
 		// hostname_match
 		html += this.getFormRow({
-			label: 'Hostname Match:',
+			id: 'd_eg_match',
 			content: this.getFormText({
 				id: 'fe_eg_match',
 				class: 'regexp',
 				// style: 'font-family:monospace',
 				spellcheck: 'false',
 				value: (group.hostname_match == '(?!)') ? "" : group.hostname_match
-			}),
-			caption: 'Optionally enter a regular expression match to auto-include hostnames in the group.<br/>To match <b>all servers</b>, set this to <code>.+</code>'
+			})
 		});
 		
 		// max jobs per server
 		html += this.getFormRow({
-			label: 'Max Server Jobs:',
+			id: 'd_eg_max_jobs_per_server',
 			content: this.getFormText({
 				id: 'fe_eg_max_jobs_per_server',
 				type: 'number',
 				min: '0',
 				step: '1',
 				value: group.max_jobs_per_server || '0'
-			}),
-			caption: 'Optionally set a default for max concurrent jobs allowed to run on each server in the group.  Set to `0` for unlimited.  Note that individual servers may override this.'
+			})
 		});
 		
 		// actions
 		// (requires this.actions to be populated)
 		html += this.getFormRow({
-			label: 'Alert Actions:',
-			content: '<div id="d_eg_jobact_table">' + this.getJobActionTable() + '</div>',
-			caption: 'Optionally select default actions to perform when **any** alert fires and/or clears in this group.'
+			id: 'd_eg_alert_actions',
+			content: '<div id="d_eg_jobact_table">' + this.getJobActionTable() + '</div>'
 		});
 		
 		// notes
 		html += this.getFormRow({
-			label: 'Notes:',
+			id: 'd_eg_notes',
 			content: this.getFormTextarea({
 				id: 'fe_eg_notes',
 				rows: 5,
 				value: group.notes
-			}),
-			caption: 'Optionally enter any notes for the group, for your own use.'
+			})
 		});
 		
 		return html;
@@ -631,7 +598,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		group.notes = $('#fe_eg_notes').val();
 		
 		if (!group.title.length) {
-			return app.badField('#fe_eg_title', "Please enter a title for the group.");
+			return app.badField('#fe_eg_title');
 		}
 		if (!group.hostname_match) {
 			// default to never-match regexp
@@ -641,7 +608,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		// test regexp, as it was entered by a user
 		try { new RegExp(group.hostname_match); }
 		catch(err) {
-			return app.badField('fe_eg_match', "Invalid regular expression: " + err);
+			return app.badField('fe_eg_match', null, { error: encode_entities(String(err)) });
 		}
 		
 		return group;
@@ -652,15 +619,15 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		// action: { condition, type, email?, url? }
 		var self = this;
 		var action = (idx > -1) ? this.actions[idx] : { condition: 'alert_new', type: 'email', email: '', enabled: true };
-		var title = (idx > -1) ? "Editing Alert Action" : "New Alert Action";
-		var btn = (idx > -1) ? ['check-circle', "Accept"] : ['plus-circle', "Add Action"];
+		var title = (idx > -1) ? 'edit_alert_action' : 'new_alert_action';
+		var btn = (idx > -1) ? ['check-circle', config.ui.buttons.accept] : ['plus-circle', config.ui.buttons.add_action];
 		
 		this.showEditJobActionDialog({
 			action: action,
 			title: title,
 			btn: btn,
 			show_condition: true,
-			conditions: config.ui.alert_action_condition_menu,
+			conditions: config.ui.menus.alert_action_condition_menu,
 			alert: true,
 			
 			action_type_filter: function(item) { 
@@ -699,16 +666,16 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		
 		var group = this.group = find_object( app.groups, { id: args.id } );
 		if (!group) {
-			this.doFullPageError( "Cannot find group: " + args.id );
+			this.doFullPageError( substitute(config.ui.errors.group_not_found, { id: encode_entities(args.id) }) );
 			return true;
 		}
 		
 		app.showSidebar(true);
-		app.setWindowTitle( "Viewing Group \"" + (group.title) + "\"" );
+		app.setWindowTitle( substitute(config.ui.titles.view_group, { title: group.title }) );
 		
 		app.setHeaderNav([
-			{ icon: 'lan', loc: '#Groups?sub=list', title: 'Server Groups' },
-			{ icon: group.icon || 'server-network', title: group.title }
+			'group_list',
+			{ icon: group.icon || 'server-network', title: encode_entities(group.title) }
 		]);
 		
 		this.charts = {};
@@ -722,21 +689,21 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		this.setupServers();
 		
 		var nice_match = '';
-		if (group.hostname_match == '(?!)') nice_match = '(None)';
+		if (group.hostname_match == '(?!)') nice_match = config.ui.labels.no_hostname_match;
 		else nice_match = '<span class="regexp">/' + group.hostname_match + '/</span>';
 		
 		var html = '';
 		
 		html += '<div class="box" style="border:none;">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_left">Live &mdash; Real-Time View</div>';
-				html += '<div class="box_title_left"><div class="button secondary mobile_collapse" onClick="$P().chooseHistoricalView(true)"><i class="mdi mdi-calendar-cursor">&nbsp;</i><span>Change...</span></div></div>';
+				html += `<div class="box_title_left">${config.ui.titles.live_view}</div>`;
+				html += `<div class="box_title_left"><div class="button secondary mobile_collapse" onClick="$P().chooseHistoricalView(true)"><i class="mdi mdi-calendar-cursor">&nbsp;</i><span>${config.ui.buttons.change}</span></div></div>`;
 				
 				if (app.hasPrivilege('edit_groups')) {
-					html += '<div class="box_title_right"><div class="button default mobile_collapse" onClick="$P().goEditGroup()"><i class="mdi mdi-file-edit-outline">&nbsp;</i><span>Edit Group...</span></div></div>';
+					html += `<div class="box_title_right"><div class="button default mobile_collapse" onClick="$P().goEditGroup()"><i class="mdi mdi-file-edit-outline">&nbsp;</i><span>${config.ui.buttons.edit_group}</span></div></div>`;
 				}
 				if (app.hasPrivilege('create_snapshots')) {
-					html += '<div class="box_title_right"><div class="button mobile_collapse sm_hide" onClick="$P().createSnapshot()"><i class="mdi mdi-monitor-eye">&nbsp;</i><span>Snapshot</span></div></div>';
+					html += `<div class="box_title_right"><div class="button mobile_collapse sm_hide" onClick="$P().createSnapshot()"><i class="mdi mdi-monitor-eye">&nbsp;</i><span>${config.ui.buttons.snapshot}</span></div></div>`;
 					html += '<div class="box_title_right" id="d_vg_watch_btn">' + this.getWatchButton() + '</div>';
 				}
 			html += '</div>';
@@ -744,20 +711,20 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		
 		html += '<div class="box">';
 			html += '<div class="box_title">';
-				html += 'Group Summary';
+				html += config.ui.titles.group_summary;
 				
 				if (app.hasPrivilege('delete_groups')) {
-					html += '<div class="button icon right danger" title="Delete Group..." onClick="$P().show_delete_group_dialog()"><i class="mdi mdi-trash-can-outline"></i></div>';
+					html += `<div class="button icon right danger" title="${encode_attrib_entities(config.ui.tooltips.delete_group)}" onClick="$P().show_delete_group_dialog()"><i class="mdi mdi-trash-can-outline"></i></div>`;
 				}
 				
-				html += '<div class="button icon right secondary" id="btn_grp_popup_history" title="Group History..." onClick="$P().popupGroupHistory()"><i class="mdi mdi-history"></i></div>';
+				html += `<div class="button icon right secondary" id="btn_grp_popup_history" title="${encode_attrib_entities(config.ui.tooltips.group_history)}" onClick="$P().popupGroupHistory()"><i class="mdi mdi-history"></i></div>`;
 				
 				if (app.hasPrivilege('create_events') && app.hasPrivilege('delete_events') && app.hasPrivilege('run_jobs')) {
-					html += '<div class="button icon right secondary" title="Quick Run..." onClick="$P().quickRun()"><i class="mdi mdi-run-fast"></i></div>';
+					html += `<div class="button icon right secondary" title="${encode_attrib_entities(config.ui.tooltips.quick_run)}" onClick="$P().quickRun()"><i class="mdi mdi-run-fast"></i></div>`;
 				}
 				
 				if (app.hasPrivilege('add_servers')) {
-					html += '<div class="button icon right" title="Add Server..." onClick="$P().addServerToGroup()"><i class="mdi mdi-server-plus-outline"></i></div>';
+					html += `<div class="button icon right" title="${encode_attrib_entities(config.ui.tooltips.add_server)}" onClick="$P().addServerToGroup()"><i class="mdi mdi-server-plus-outline"></i></div>`;
 				}
 				
 				html += '<div class="clear"></div>';
@@ -768,85 +735,85 @@ Page.Groups = class Groups extends Page.ServerUtils {
 				
 					// row 1
 					html += '<div>';
-						html += '<div class="info_label">Group ID</div>';
+						html += `<div class="info_label">${config.ui.labels.group_id}</div>`;
 						html += '<div class="info_value monospace">' +this.getNiceCopyableID(group.id) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Group Title</div>';
+						html += `<div class="info_label">${config.ui.labels.group_title}</div>`;
 						html += '<div class="info_value">' + this.getNiceGroup(group) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Created</div>';
+						html += `<div class="info_label">${config.ui.labels.created}</div>`;
 						html += '<div class="info_value">' + this.getRelativeDateTime(group.created) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Modified</div>';
+						html += `<div class="info_label">${config.ui.labels.modified}</div>`;
 						html += '<div class="info_value">' + this.getRelativeDateTime(group.modified) + '</div>';
 					html += '</div>';
 					
 					// row 2
 					html += '<div>';
-						html += '<div class="info_label">Hostname Match</div>';
+						html += `<div class="info_label">${config.ui.labels.hostname_match}</div>`;
 						html += '<div class="info_value regexp">' + nice_match + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Servers</div>';
+						html += `<div class="info_label">${config.ui.labels.servers}</div>`;
 						html += '<div class="info_value" id="d_vg_stat_servers">' + commify(this.servers.length) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Alert Actions</div>';
+						html += `<div class="info_label">${config.ui.labels.alert_actions}</div>`;
 						html += '<div class="info_value">' + commify(group.alert_actions.length) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Author</div>';
+						html += `<div class="info_label">${config.ui.labels.author}</div>`;
 						html += '<div class="info_value">' + this.getNiceUser(group.username) + '</div>';
 					html += '</div>';
 					
 					// row 3
 					html += '<div>';
-						html += '<div class="info_label">Architectures</div>';
+						html += `<div class="info_label">${config.ui.labels.architectures}</div>`;
 						html += '<div class="info_value" id="d_vg_stat_arches">' + this.getNiceArches(this.servers) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Operating Systems</div>';
+						html += `<div class="info_label">${config.ui.labels.operating_systems}</div>`;
 						html += '<div class="info_value" id="d_vg_stat_oses">' + this.getNiceOSes(this.servers) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">CPU Types</div>';
+						html += `<div class="info_label">${config.ui.labels.cpu_types}</div>`;
 						html += '<div class="info_value" id="d_vg_stat_cputypes">' + this.getNiceCPUTypes(this.servers) + '</div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Virtualization</div>';
+						html += `<div class="info_label">${config.ui.labels.virtualization}</div>`;
 						html += '<div class="info_value" id="d_vg_stat_virts">' + this.getNiceVirts(this.servers) + '</div>';
 					html += '</div>';
 					
 					// row 4
 					html += '<div>';
-						html += '<div class="info_label">Alerts Today</div>';
+						html += `<div class="info_label">${config.ui.labels.alerts_today}</div>`;
 						html += '<div class="info_value" id="d_vg_stat_at"></div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Jobs Today</div>';
+						html += `<div class="info_label">${config.ui.labels.jobs_today}</div>`;
 						html += '<div class="info_value" id="d_vg_stat_jct"></div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Jobs Failed Today</div>';
+						html += `<div class="info_label">${config.ui.labels.jobs_failed_today}</div>`;
 						html += '<div class="info_value" id="d_vg_stat_jft"></div>';
 					html += '</div>';
 					
 					html += '<div>';
-						html += '<div class="info_label">Job Success Rate</div>';
+						html += `<div class="info_label">${config.ui.labels.job_success_rate}</div>`;
 						html += '<div class="info_value" id="d_vg_stat_jsr"></div>';
 					html += '</div>';
 					
@@ -860,7 +827,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		// alerts
 		html += '<div class="box" id="d_vg_alerts" style="display:none">';
 			html += '<div class="box_title">';
-				html += 'Group Alerts <span class="s_grp_filtered"></span>';
+				html += `${config.ui.titles.group_alerts} <span class="s_grp_filtered"></span>`;
 				// html += '<div class="button right secondary" onClick="$P().goAlertHistory()"><i class="mdi mdi-magnify">&nbsp;</i>Alert History...</div>';
 				html += '<div class="clear"></div>';
 			html += '</div>';
@@ -872,7 +839,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		// jobs
 		html += '<div class="box" id="d_vg_jobs" style="">';
 			html += '<div class="box_title">';
-				html += 'Group Jobs <span class="s_grp_filtered"></span>';
+				html += `${config.ui.titles.group_jobs} <span class="s_grp_filtered"></span>`;
 				// html += '<div class="button right secondary" onClick="$P().goJobHistory()"><i class="mdi mdi-magnify">&nbsp;</i>Job History...</div>';
 				html += '<div class="clear"></div>';
 			html += '</div>';
@@ -884,9 +851,9 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		// quickmon charts
 		html += '<div class="box charts" id="d_vg_quickmon" style="display:none">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" onInput="$P().applyQuickMonitorFilter(this)"></div>';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(config.ui.labels.filter)}" value="" onInput="$P().applyQuickMonitorFilter(this)"></div>`;
 				html += this.getChartSizeSelector('chart_size_quick');
-				html += 'Quick Look &mdash; Last Minute <span class="s_grp_filtered"></span>';
+				html += `${config.ui.titles.quick_look_minute} <span class="s_grp_filtered"></span>`;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -897,7 +864,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		html += '<div class="box" id="d_vg_mem">';
 			html += '<div class="box_title">';
 				html += this.getCPUMemMergeSelector('mem');
-				html += 'Group Memory Details <span class="s_grp_filtered"></span>';
+				html += `${config.ui.titles.group_memory_details} <span class="s_grp_filtered"></span>`;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += this.getGroupMemDetails();
@@ -908,7 +875,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		html += '<div class="box" id="d_vg_cpus">';
 			html += '<div class="box_title">';
 				html += this.getCPUMemMergeSelector('cpu');
-				html += 'Group CPU Details <span class="s_grp_filtered"></span>';
+				html += `${config.ui.titles.group_cpu_details} <span class="s_grp_filtered"></span>`;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += this.getGroupCPUDetails();
@@ -918,9 +885,9 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		// monitors
 		html += '<div class="box charts" id="d_vg_monitors">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" onInput="$P().applyMonitorFilter(this)"></div>';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(config.ui.labels.filter)}" value="" onInput="$P().applyMonitorFilter(this)"></div>`;
 				html += this.getChartSizeSelector();
-				html += 'Group Monitors &mdash; Last Hour <span class="s_grp_filtered"></span>';
+				html += `${config.ui.titles.group_monitors_last_hour} <span class="s_grp_filtered"></span>`;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -930,8 +897,8 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		// containers
 		html += '<div class="box" id="d_vg_conts" style="display:none">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" data-id="t_grp_conts" onInput="$P().applyTableFilter(this)"></div>';
-				html += 'Group Containers <span class="s_grp_filtered"></span>';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(config.ui.labels.filter)}" value="" data-id="t_grp_conts" onInput="$P().applyTableFilter(this)"></div>`;
+				html += `${config.ui.titles.group_containers} <span class="s_grp_filtered"></span>`;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -941,8 +908,8 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		// processes
 		html += '<div class="box" id="d_vg_procs">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" data-id="t_grp_procs" onInput="$P().applyTableFilter(this)"></div>';
-				html += 'Group Processes <span class="s_grp_filtered"></span>';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(config.ui.labels.filter)}" value="" data-id="t_grp_procs" onInput="$P().applyTableFilter(this)"></div>`;
+				html += `${config.ui.titles.group_processes} <span class="s_grp_filtered"></span>`;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -952,8 +919,8 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		// connections
 		html += '<div class="box" id="d_vg_conns">';
 			html += '<div class="box_title">';
-				html += '<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="Filter" value="" data-id="t_grp_conns" onInput="$P().applyTableFilter(this)"></div>';
-				html += 'Group Connections <span class="s_grp_filtered"></span>';
+				html += `<div class="box_title_widget" style="overflow:visible; margin-left:0;"><i class="mdi mdi-magnify" onClick="$(this).next().focus()">&nbsp;</i><input type="text" placeholder="${encode_attrib_entities(config.ui.labels.filter)}" value="" data-id="t_grp_conns" onInput="$P().applyTableFilter(this)"></div>`;
+				html += `${config.ui.titles.group_connections} <span class="s_grp_filtered"></span>`;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -963,7 +930,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		// upcoming jobs
 		html += '<div class="box" id="d_upcoming_jobs">';
 			html += '<div class="box_title">';
-				html += 'Upcoming Group Jobs';
+				html += config.ui.titles.upcoming_group_jobs;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -973,7 +940,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		// alert day graph
 		html += '<div class="box" id="d_alert_day_graph" style="display:none">';
 			html += '<div class="box_title">';
-				html += '<span>Alert History Day Graph</span>';
+				html += `<span>${config.ui.titles.alert_history_day_graph}</span>`;
 			html += '</div>';
 			html += '<div class="box_content table">';
 				html += '<div class="loading_container"><div class="loading"></div></div>';
@@ -1002,9 +969,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 	quickRun() {
 		// show dialog to run a quick multiplex workflow across entire group
 		var self = this;
-		var title = "Quick Multiplex Run";
-		var intro = `Use this to quickly run a multiplexed workflow with a custom job executing exactly once on every server in the group.  Configure the workflow and job below.`;
-		var btn = ['run-fast', 'Run Now'];
+		var btn = ['run-fast', config.ui.buttons.run_now];
 		
 		app.clearError();
 		
@@ -1015,23 +980,23 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		
 		// make sure group has online servers
 		if (!find_objects(this.servers, { offline: false }).length) {
-			return app.doError("Cannot quick run: Group has no online servers.");
+			return app.doError('quick_run_no_servers');
 		}
 		
 		// find default category
-		if (!app.categories.length) return app.doError("No categories found.  Please add a category before using quick run.");
+		if (!app.categories.length) return app.doError('quick_run_no_categories');
 		var cat_def = find_object( app.categories, { id: 'general' } ) || app.categories[0];
 		
 		// find default event plugin
 		var event_plugins = app.plugins.filter( function(plugin) { return plugin.type == 'event'; } );
-		if (!event_plugins.length) return app.doError("No event plugins found.  Please add an event plugin before using quick run.");
+		if (!event_plugins.length) return app.doError('quick_run_no_plugins');
 		var plug_def = find_object( event_plugins, { id: 'shellplug' } ) || event_plugins[0];
 		
 		// start creating event
 		var event = deep_copy_object( app.config.new_event_template );
 		delete event.plugin;
 		event.targets = [];
-		event.title = "Quick Run";
+		event.title = config.ui.titles.quick_run;
 		event.type = 'workflow';
 		event.icon = 'run-fast';
 		
@@ -1068,7 +1033,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 						"params": {},
 						"targets": [ this.group.id ],
 						"algo": "random",
-						"label": "Quick Job",
+						"label": config.ui.labels.quick_job,
 						"category": "",
 						"plugin": "",
 						"icon": ""
@@ -1141,70 +1106,60 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		var job_limit_node = find_object( workflow.nodes, { id: job_limit_node_id } );
 		
 		var html = '';
-		html += `<div class="dialog_intro">${intro}</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.quick_multiplex_run}</div>`;
 		html += '<div class="dialog_box_content scroll maximize">';
 		
 		// category
 		html += this.getFormRow({
-			label: "Category:",
+			id: 'd_gvd_cat',
 			content: this.getFormMenuSingle({
 				id: 'fe_gvd_cat',
-				title: "Select category for job",
 				options: this.getCategoriesForMenu(),
 				value: cat_def.id || '',
 				default_icon: 'folder-open-outline',
 				// 'data-shrinkwrap': 1
-			}),
-			caption: "Select a category for the multiplex workflow and job (category limits and actions will apply)."
+			})
 		});
 		
 		// tags
 		html += this.getFormRow({
-			label: "Tags:",
+			id: 'd_gvd_tags',
 			content: this.getFormMenuMulti({
 				id: 'fe_gvd_tags',
-				title: "Select tags for workflow",
-				placeholder: "Select tags for workflow...",
 				options: app.tags,
 				values: event.tags || [],
 				default_icon: 'tag-outline',
 				// 'data-shrinkwrap': 1
-			}),
-			caption: "Optionally select tags to apply to the workflow job."
+			})
 		});
 		
 		// plugin
 		html += this.getFormRow({
-			label: "Plugin:",
+			id: 'd_gvd_plugin',
 			content: this.getFormMenuSingle({
 				id: 'fe_gvd_plugin',
-				title: "Select Plugin for job",
 				options: event_plugins,
 				value: plug_def.id || '',
 				default_icon: 'power-plug-outline'
 				// 'data-shrinkwrap': 1
-			}),
-			caption: "Select the desired Plugin for the job.  Plugin parameters will appear below."
+			})
 		});
 		
 		// params
 		html += this.getFormRow({
 			id: 'd_gvd_user_params',
-			label: "Plugin Parameters:",
-			content: '<div id="d_wfdj_param_editor" class="plugin_param_editor_cont"></div>',
-			caption: "Enter values for all the Plugin-defined parameters here."
+			content: '<div id="d_wfdj_param_editor" class="plugin_param_editor_cont"></div>'
 		});
 		
 		// files
 		html += this.getFormRow({
-			label: 'User Files:',
-			content: this.getDialogFileUploader(),
-			caption: 'Optionally upload and attach files to the workflow.'
+			id: 'd_gvd_files',
+			content: this.getDialogFileUploader()
 		});
 		
 		// concurrency
 		html += this.getFormRow({
-			label: "Job Concurrency:",
+			id: 'd_gvd_concurrency',
 			content: this.getFormText({
 				id: 'fe_gvd_concurrency',
 				type: 'number',
@@ -1212,24 +1167,21 @@ Page.Groups = class Groups extends Page.ServerUtils {
 				maxlength: 5,
 				min: 1,
 				value: 1
-			}),
-			caption: "Select the desired concurrently for the multiplexed jobs.  Set to `1` to run them in series."
+			})
 		});
 		
 		// first_abort
 		html += this.getFormRow({
-			label: 'Workflow Options:',
+			id: 'd_gvd_first_abort',
 			content: this.getFormCheckbox({
 				id: 'fe_gvd_first_abort',
-				label: 'First Fail Aborts',
 				checked: false
-			}),
-			caption: 'This will abort the workflow when one of its sub-jobs completes with a nonzero result.'
+			})
 		});
 		
 		html += '</div>';
 		
-		Dialog.confirm( title, html, btn, function(result) {
+		Dialog.confirm( 'quick_multiplex_run', html, btn, function(result) {
 			if (!result) return;
 			app.clearError();
 			
@@ -1245,7 +1197,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 			if (!job_node.data.params) return; // invalid
 			
 			var job = deep_copy_object(event);
-			job.label = "Quick Run";
+			job.label = config.ui.titles.quick_run;
 			job.icon = 'run-fast';
 			
 			// add files if user uploaded
@@ -1256,7 +1208,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 			}
 			
 			Dialog.hide();
-			Dialog.showProgress( 1.0, "Preparing Quick Run..." );
+			Dialog.showProgress( 1.0, 'prepare_quick_run' );
 			
 			app.api.post( 'app/create_event', event, function(resp) {
 				// now run the job
@@ -1269,12 +1221,12 @@ Page.Groups = class Groups extends Page.ServerUtils {
 				}, 
 				function(err) {
 					Dialog.hideProgress();
-					app.doError("API Error: " + err.description);
+					app.doError('api_error', { err: { description: encode_entities(err.description) } });
 					app.api.post( 'app/delete_event', { id: event_id }, function(resp) {} );
 				}); // run_event error
 			},
 			function(err) {
-				app.doError("API Error: " + err.description);
+				app.doError('api_error', { err: { description: encode_entities(err.description) } });
 			} ); // create_event error
 		}); // Dialog.confirm
 		
@@ -1321,15 +1273,13 @@ Page.Groups = class Groups extends Page.ServerUtils {
 	popupGroupHistory() {
 		// show quick menu for group history jump
 		var self = this;
-		var items = [
-			{ id: 'goAlertHistory', title: "Alert History", icon: 'restore-alert' },
-			{ id: 'goJobHistory', title: "Job History", icon: 'cloud-search-outline' }
-		];
-		if (app.isAdmin()) items.unshift({ id: 'goGroupHistory', title: "Group History", icon: 'history' });
+		var items = config.ui.menus.popup_group_history.filter( function(item) {
+			return (item.id != 'goGroupHistory') || app.isAdmin();
+		} );
 		
 		SingleSelect.popupQuickMenu({
 			elem: '#btn_grp_popup_history',
-			title: "Jump To...",
+			title: config.ui.menu_bits.jump_to,
 			items: items,
 			value: '',
 			nocheck: true,
@@ -1674,13 +1624,12 @@ Page.Groups = class Groups extends Page.ServerUtils {
 			return;
 		}
 		
-		var cols = ["Alert ID", "Title", "Message", "Server", "Status", "Started", "Duration"];
 		var html = '';
 		
 		var grid_args = {
+			id: 't_vg_alerts',
 			rows: rows,
-			cols: cols,
-			data_type: 'alert'
+			class: 'data_grid alert_grid'
 		};
 		
 		html += this.getBasicGrid( grid_args, function(item, idx) {
@@ -1725,14 +1674,12 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		};
 		
 		var grid_args = {
+			id: 't_vg_jobs',
 			resp: resp,
-			cols: ['Job ID', 'Event', 'Category', 'Server', 'State', 'Elapsed', 'Progress', 'Remaining', 'Actions'],
-			data_type: 'job',
 			offset: this.activeOffset,
 			limit: config.alt_items_per_page,
 			class: 'data_grid dash_active_grid',
-			pagination_link: '$P().jobActiveNav',
-			empty_msg: 'No active jobs in this group.'
+			pagination_link: '$P().jobActiveNav'
 		};
 		
 		html += this.getPaginatedGrid( grid_args, function(job, idx) {
@@ -1748,7 +1695,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 				'<div id="d_vg_jt_progress_' + job.id + '">' + self.getNiceJobProgressBar(job) + '</div>',
 				'<div id="d_vg_jt_remaining_' + job.id + '">' + self.getNiceJobRemainingTime(job, true, true) + '</div>',
 				
-				'<button class="link danger" onClick="$P().doAbortJob(\'' + job.id + '\')"><b>Abort Job</b></button>'
+				`<button class="link danger" onClick="$P().doAbortJob('${job.id}')"><b>${config.ui.links.abort_job}</b></button>`
 			];
 			
 			if (job.suspended) tds.className = 'suspended';
@@ -1774,13 +1721,13 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		// get dynamic watch button html based on current group watch status
 		var group = this.group;
 		var icon = 'bullseye';
-		var label = 'Watch...';
+		var label = config.ui.buttons.watch;
 		var extra_classes = '';
 		
 		if (app.state && app.state.watches && app.state.watches.groups && app.state.watches.groups[group.id] && (app.state.watches.groups[group.id] > app.epoch)) {
 			// currently watching this group
 			icon = 'bullseye-arrow';
-			label = 'Watching...';
+			label = config.ui.buttons.watching;
 			extra_classes = 'marquee';
 		}
 		
@@ -1830,7 +1777,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 			var item = { x: x, y: y || 0 };
 			
 			// check for flag (label)
-			if (flagged_monitors[def.id]) item.label = { "text": "Alert", "color": "red", "tooltip": true };
+			if (flagged_monitors[def.id]) item.label = { "text": config.ui.labels.alert, "color": "red", "tooltip": true };
 			
 			chart.addLayerSample(layer_idx, item, 60);
 		}); // foreach monitor
@@ -1856,7 +1803,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		
 		// uptime
 		var now = app.epoch;
-		var nice_uptime = (!server.offline && server.info.booted) ? this.getNiceUptime( now - server.info.booted ) : 'n/a';
+		var nice_uptime = (!server.offline && server.info.booted) ? this.getNiceUptime( now - server.info.booted ) : config.ui.labels.not_available;
 		this.div.find('#d_vg_server_uptime_' + id).html( nice_uptime );
 		
 		// update pixl-charts
@@ -1956,7 +1903,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		this.renderUpcomingJobs();
 		
 		this.servers.forEach( function(item, idx) {
-			var nice_jobs = 'Idle';
+			var nice_jobs = config.ui.labels.idle;
 			var num_jobs = find_objects( app.activeJobs, { server: item.id } ).length;
 			if (num_jobs > 0) nice_jobs = '<i class="mdi mdi-autorenew mdi-spin">&nbsp;</i><b>' + num_jobs + '</b>';
 			
@@ -2013,7 +1960,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		this.div.find('#d_vg_stat_jft').html( commify(stats.job_error || 0) );
 		
 		// job success rate
-		this.div.find('#d_vg_stat_jsr').html( stats.job_complete ? pct( stats.job_success || 0, stats.job_complete || 1 ) : 'n/a' );
+		this.div.find('#d_vg_stat_jsr').html( stats.job_complete ? pct( stats.job_success || 0, stats.job_complete || 1 ) : config.ui.labels.not_available );
 		
 		// alerts today
 		this.div.find('#d_vg_stat_at').html( commify(stats.alert_new || 0) );
@@ -2102,8 +2049,7 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		// show dialog for setting or removing group watch
 		var self = this;
 		var group = this.group;
-		var title = "Set Group Watch";
-		var btn = ['check-circle', "Accept"];
+		var btn = ['check-circle', config.ui.buttons.accept];
 		var cur_value = 300;
 		
 		if (app.state && app.state.watches && app.state.watches.groups && app.state.watches.groups[group.id] && (app.state.watches.groups[group.id] > app.epoch)) {
@@ -2115,30 +2061,29 @@ Page.Groups = class Groups extends Page.ServerUtils {
 		}
 		
 		var html = '';
-		html += `<div class="dialog_intro">This allows you to set a "watch" on a server group, which means that xyOps will take snapshots of it every minute until the watch duration elapses.</div>`;
+		html += `<div class="dialog_intro">${config.ui.intros.set_group_watch}</div>`;
 		html += '<div class="dialog_box_content">';
 		
 		html += this.getFormRow({
-			label: 'Watch Duration:',
+			id: 'd_vgw_duration',
 			content: this.getFormRelativeTime({
 				id: 'fe_vgw_duration',
 				value: cur_value
-			}),
-			caption: 'Enter the desired duration for the watch.  Set to 0 to disable.'
+			})
 		});
 		
 		html += '</div>';
-		Dialog.confirm( title, html, btn, function(result) {
+		Dialog.confirm( 'set_group_watch', html, btn, function(result) {
 			if (!result) return;
 			app.clearError();
 			
 			var duration = parseInt( $('#fe_vgw_duration').val() );
 			
-			Dialog.showProgress( 1.0, duration ? "Setting Watch..." : "Removing Watch..." );
+			Dialog.showProgress( 1.0, duration ? 'set_watch' : 'remove_watch' );
 			app.api.post( 'app/watch_group', { id: group.id, duration }, function(resp) {
 				// update complete
 				Dialog.hideProgress();
-				app.showMessage('success', "The group watch was " + (duration ? 'set' : 'removed') + " successfully.");
+				app.showMessage('success', duration ? 'group_watch_set' : 'group_watch_removed');
 			}); // api.post
 		}); // Dialog.confirm
 		
@@ -2149,13 +2094,13 @@ Page.Groups = class Groups extends Page.ServerUtils {
 	createSnapshot() {
 		// create snapshot for group
 		app.clearError();
-		Dialog.showProgress( 1.0, "Creating snapshot..." );
+		Dialog.showProgress( 1.0, 'create_snapshot' );
 		
 		app.api.post( 'app/create_group_snapshot', { group: this.group.id }, function(resp) {
 			Dialog.hideProgress();
 			app.cacheBust = hires_time_now();
 			var loc = 'Snapshots?sub=view&id=' + resp.id;
-			app.showMessage('success', "Your snapshot was created successfully.  Click here to view it, or find it on the Snapshots page.", 8, loc);
+			app.showMessage('success', 'snapshot_created', 8, loc);
 		} ); // api.post
 	}
 	

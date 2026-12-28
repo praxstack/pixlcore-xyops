@@ -19,8 +19,8 @@ Page.Conductors = class Conductors extends Page.PageUtils {
 		this.args = args;
 		
 		app.showSidebar(true);
-		app.setHeaderTitle( '<i class="mdi mdi-database">&nbsp;</i>Conductor Servers' );
-		app.setWindowTitle( "Conductor Servers" );
+		app.setHeaderTitle('conductor_servers');
+		app.setWindowTitle('conductor_servers');
 		
 		this.render_masters();
 		
@@ -45,21 +45,29 @@ Page.Conductors = class Conductors extends Page.PageUtils {
 		// save local copy for actions
 		this.masters = rows;
 		
-		var cols = ['Host ID', 'Status', 'xyOps', 'Load Avg', 'Ping', 'Uptime', 'Actions'];
-		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'All Conductors';
+			html += config.ui.titles.all_conductors;
 		html += '</div>';
 		html += '<div class="box_content table">';
 		
-		html += this.getBasicGrid( rows, cols, 'conductor', function(item, idx) {
+		// Column order must match the collapse rules for .conductor_grid in responsive.css.
+		var grid_opts = {
+			id: 't_ec_conductors',
+			rows: rows,
+			class: 'data_grid conductor_grid'
+		};
+		
+		html += this.getBasicGrid( grid_opts, function(item, idx) {
 			var actions = [
-				// '<button class="link" onClick="$P().upgrade_master(' + idx + ')"><b>Upgrade</b></button>',
-				'<button class="link" onClick="$P().restart_master(' + idx + ')"><b>Restart</b></button>',
-				'<button class="link" onClick="$P().shutdown_master(' + idx + ')"><b>Shutdown</b></button>',
+				`<button class="link" onClick="$P().restart_master(${idx})"><b>${config.ui.links.restart}</b></button>`,
+				`<button class="link" onClick="$P().shutdown_master(${idx})"><b>${config.ui.links.shutdown}</b></button>`
 			];
-			var status = item.online ? (item.master ? '<span class="color_label green"><i class="mdi mdi-check-circle">&nbsp;</i>Primary</span>' : '<span class="color_label blue">Online</span>') : '<span class="color_label gray"><i class="mdi mdi-alert-circle">&nbsp;</i>Offline</span>';
+			
+			var status;
+			if (!item.online) status = `<span class="color_label gray"><i class="mdi mdi-alert-circle">&nbsp;</i>${config.ui.labels.server_offline}</span>`;
+			else if (item.master) status = `<span class="color_label green"><i class="mdi mdi-check-circle">&nbsp;</i>${config.ui.labels.primary}</span>`;
+			else status = `<span class="color_label blue">${config.ui.labels.server_online}</span>`;
 			
 			if (!item.stats) item.stats = {};
 			if (!item.online) {
@@ -68,7 +76,7 @@ Page.Conductors = class Conductors extends Page.PageUtils {
 				item.date = null;
 				item.stats = {};
 				actions = [
-					'<button class="link" onClick="$P().remove_master(' + idx + ')"><b>Remove</b></button>'
+					`<button class="link" onClick="$P().remove_master(${idx})"><b>${config.ui.links.remove}</b></button>`
 				];
 			}
 			
@@ -77,8 +85,8 @@ Page.Conductors = class Conductors extends Page.PageUtils {
 				status,
 				'<div id="d_ec_ver_' + item.id + '"><i class="mdi mdi-tag-text-outline">&nbsp;</i>v' + (item.version || '-') + '</div>',
 				'<div style=""><i class="mdi mdi-chip">&nbsp;</i>' + short_float(item.stats.load || 0) + '</div>',
-				'<div style=""><i class="mdi mdi-timer-outline">&nbsp;</i>' + item.ping + ' ms</div>',
-				'<div style="">' + (item.date ? self.getNiceUptime( app.epoch - item.date ) : 'n/a') + '</div>',
+				'<div style=""><i class="mdi mdi-timer-outline">&nbsp;</i>' + format_display_unit(item.ping, 'millisecond', 'short') + '</div>',
+				'<div style="">' + (item.date ? self.getNiceUptime( app.epoch - item.date ) : config.ui.labels.not_available) + '</div>',
 				actions.join(' | ')
 			];
 			if (!item.online) row.className = 'disabled';
@@ -117,13 +125,14 @@ Page.Conductors = class Conductors extends Page.PageUtils {
 			var master_int = get_int_version( item.version );
 			if (master_int < latest_int) {
 				// outdated!
+				var tooltip = substitute(config.ui.tooltips.xyops_version_available, { version: app.latestMasterVersion });
 				self.div.find('#d_ec_ver_' + CSS.escape(item.id)).html(
-					`<button class="link outdated" data-host="${item.id}" onClick="$P().go_nav_upgrade(this)" title="A new xyOps version is available (${app.latestMasterVersion})."><i class="mdi mdi-alert-rhombus">&nbsp;</i>v${item.version}</span>`
+					`<button class="link outdated" data-host="${encode_attrib_entities(item.id)}" onClick="$P().go_nav_upgrade(this)" title="${encode_attrib_entities(tooltip)}"><i class="mdi mdi-alert-rhombus">&nbsp;</i>v${item.version}</button>`
 				);
 			}
 			else {
-				self.div.find('#d_ec_ver_' + CSS.escape(item.id)).attr('title', 'xyOps is up to date.').css({ color: 'var(--green)', fontWeight: 'bold' }).html(
-					`<i class="mdi mdi-check-circle">&nbsp;</i>v${item.version}</span>`
+				self.div.find('#d_ec_ver_' + CSS.escape(item.id)).attr('title', config.ui.tooltips.xyops_up_to_date).css({ color: 'var(--green)', fontWeight: 'bold' }).html(
+					`<i class="mdi mdi-check-circle">&nbsp;</i>v${item.version}`
 				);
 			}
 		} );
@@ -131,7 +140,7 @@ Page.Conductors = class Conductors extends Page.PageUtils {
 	
 	go_nav_upgrade(elem) {
 		// jump over to system tab and open the upgrade dialog with master pre-selected
-		if (!app.isAdmin()) return app.doError("Administrator privileges required to upgrade servers.");
+		if (!app.isAdmin()) return app.doError('upgrade_requires_admin');
 		
 		var host_id = $(elem).data('host');
 		Nav.go('System?upgrade_master=' + host_id);
@@ -144,12 +153,14 @@ Page.Conductors = class Conductors extends Page.PageUtils {
 			host: item.id,
 			commands: cmds
 		};
+		var title_key = cmds[0] + '_conductor';
+		var message = substitute(config.ui.messages[title_key + '_confirm'], { host: encode_entities(item.id) });
 		
-		Dialog.confirmDanger( '<span style="">' + ucfirst(cmds[0]) + ' Conductor Server</span>', "Are you sure you want to " + cmds[0] + " the conductor server &ldquo;" + item.id + "&rdquo;?", ['alert-decagram', 'Confirm'], function(result) {
+		Dialog.confirmDanger( title_key, message, ['alert-decagram', config.ui.buttons.confirm], function(result) {
 			if (result) {
 				Dialog.hide();
 				app.api.post( 'app/master_command', params, function(resp) {
-					app.showMessage('success', "Your request was successfully sent to the target server.");
+					app.showMessage('success', 'server_command_sent');
 				} ); // api resp
 			}
 		} ); // confirm

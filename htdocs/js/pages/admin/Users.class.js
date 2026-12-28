@@ -30,8 +30,8 @@ Page.Users = class Users extends Page.PageUtils {
 	
 	gosub_list(args) {
 		// list all users
-		app.setWindowTitle( "Users" );
-		app.setHeaderTitle( '<i class="mdi mdi-account-supervisor">&nbsp;</i>Users' );
+		app.setWindowTitle('user_list');
+		app.setHeaderTitle('user_list');
 		
 		// show user list
 		this.loading();
@@ -58,32 +58,35 @@ Page.Users = class Users extends Page.PageUtils {
 			} );
 		}
 		
-		// NOTE: Don't change these columns without also changing the responsive css column collapse rules in style.css
-		var cols = ['Display Name', 'Username', 'Email Address', 'Status', 'Type', 'Created', 'Actions'];
-		
 		html += '<div class="box">';
 		
 		html += '<div class="box_title">';
-			html += 'User Accounts';
-			html += '<div class="box_title_widget" style="overflow:visible"><i class="mdi mdi-magnify" onClick="$(\'#fe_ul_search\').focus()">&nbsp;</i><input type="text" id="fe_ul_search" placeholder="Find user..."/></div>';
+			html += config.ui.titles.user_accounts;
+			html += '<div class="box_title_widget" style="overflow:visible">';
+				html += '<i class="mdi mdi-magnify" onClick="$(\'#fe_ul_search\').focus()">&nbsp;</i>';
+				html += this.getFormText({ id: 'fe_ul_search' });
+			html += '</div>';
 			html += '<div class="clear"></div>';
 		html += '</div>';
 		
 		html += '<div class="box_content table">';
 		
+		// Column order must match the collapse rules for .user_grid in responsive.css.
 		var grid_args = {
+			id: 't_ul_users',
 			resp: resp,
-			cols: cols,
-			data_type: 'user',
+			class: 'data_grid user_grid',
 			offset: args.offset || 0,
 			limit: args.limit,
 			primary: true
 		};
 		
+		var ui = config.ui.pages.Users;
+		
 		html += this.getPaginatedGrid( grid_args, function(user, idx) {
 			var actions = [
-				'<button class="link" onClick="$P().edit_user('+idx+')"><b>Edit</b></button>',
-				'<button class="link danger" onClick="$P().delete_user('+idx+')"><b>Delete</b></button>'
+				'<button class="link" onClick="$P().edit_user('+idx+')"><b>' + config.ui.links.edit + '</b></button>',
+				'<button class="link danger" onClick="$P().delete_user('+idx+')"><b>' + config.ui.links.delete + '</b></button>'
 			];
 			var privs = self.getComputedPrivileges(user);
 			
@@ -91,8 +94,8 @@ Page.Users = class Users extends Page.PageUtils {
 				'<b>' + self.getNiceUser(user, true) + '</b>',
 				'<span class="mono" data-private>' + user.username + '</span>',
 				'<a href="mailto:'+user.email+'" data-private>'+user.email+'</a>',
-				user.active ? '<span class="color_label green"><i class="mdi mdi-check-circle">&nbsp;</i>Active</span>' : '<span class="color_label red"><i class="mdi mdi-alert-circle">&nbsp;</i>Suspended</span>',
-				privs.admin ? '<span class="color_label purple"><i class="mdi mdi-lock">&nbsp;</i>Admin</span>' : '<span class="color_label gray">Standard</span>',
+				user.active ? '<span class="color_label green"><i class="mdi mdi-check-circle">&nbsp;</i>' + config.ui.labels.active + '</span>' : '<span class="color_label red"><i class="mdi mdi-alert-circle">&nbsp;</i>' + config.ui.labels.suspended + '</span>',
+				privs.admin ? '<span class="color_label purple"><i class="mdi mdi-lock">&nbsp;</i>' + ui.account_types.admin + '</span>' : '<span class="color_label gray">' + ui.account_types.standard + '</span>',
 				'<span title="'+self.getNiceDateTimeText(user.created)+'">'+self.getNiceDate(user.created)+'</span>',
 				actions.join(' | ')
 			];
@@ -101,8 +104,8 @@ Page.Users = class Users extends Page.PageUtils {
 		html += '</div>'; // box_content
 		
 		html += '<div class="box_buttons">';
-			html += '<div class="button secondary phone_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>Revision History...</span></div>';
-			html += '<div class="button default" id="btn_new" onClick="$P().edit_user(-1)"><i class="mdi mdi-account-plus">&nbsp;</i><span>New User...</span></div>';
+			html += '<div class="button secondary phone_collapse" onClick="$P().go_history()"><i class="mdi mdi-history">&nbsp;</i><span>' + config.ui.buttons.revision_history + '</span></div>';
+			html += '<div class="button default" id="btn_new" onClick="$P().edit_user(-1)"><i class="mdi mdi-account-plus">&nbsp;</i><span>' + config.ui.buttons.new_user + '</span></div>';
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -148,7 +151,7 @@ Page.Users = class Users extends Page.PageUtils {
 				Nav.go('Users?sub=edit&username=' + text);
 			},
 			function(resp) {
-				app.doError("User not found: " + text);
+				app.doError('user_not_found', { username: encode_entities(text) });
 			}
 		);
 	}
@@ -172,17 +175,17 @@ Page.Users = class Users extends Page.PageUtils {
 	gosub_new(args) {
 		// create new user
 		var html = '';
-		app.setWindowTitle( "New User" );
+		app.setWindowTitle('new_user');
 		
 		app.setHeaderNav([
-			{ icon: 'account-supervisor', loc: '#Users?sub=list', title: 'Users' },
-			{ icon: 'account-plus', title: "New User" }
+			'user_list',
+			'new_user'
 		]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += 'Add New User';
-			html += '<div class="box_subtitle"><a href="#Users?sub=list">&laquo; Back to User List</a></div>';
+			html += config.ui.titles.add_new_user;
+			html += `<div class="box_subtitle"><a href="#Users?sub=list">${config.ui.links.back_to_user_list}</a></div>`;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
@@ -195,21 +198,19 @@ Page.Users = class Users extends Page.PageUtils {
 		
 		// notify user
 		html += this.getFormRow({
-			label: 'Notify:',
+			id: 'd_eu_send_email',
 			content: this.getFormCheckbox({
 				id: 'fe_eu_send_email',
-				checked: true,
-				label: "Send Welcome Email"
-			}),
-			caption: 'Select notification options for the new user.'
+				checked: true
+			})
 		});
 		
 		html += '</div>'; // box_content
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button phone_collapse" onClick="$P().cancel_user_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Cancel</span></div>';
-			html += '<div class="button save" id="btn_save" onClick="$P().do_new_user()"><i class="mdi mdi-floppy">&nbsp;</i><span>Create User</span></div>';
+			html += '<div class="button phone_collapse" onClick="$P().cancel_user_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>' + config.ui.buttons.cancel + '</span></div>';
+			html += '<div class="button save" id="btn_save" onClick="$P().do_new_user()"><i class="mdi mdi-floppy">&nbsp;</i><span>' + config.ui.buttons.create_user + '</span></div>';
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -236,29 +237,29 @@ Page.Users = class Users extends Page.PageUtils {
 		if (!user) return; // error
 		
 		if (!user.username.length) {
-			return app.badField('#fe_eu_username', "Please enter a username for the new account.");
+			return app.badField('#fe_eu_username');
 		}
 		if (!user.username.match(/^[\w\-\.]+$/)) {
-			return app.badField('#fe_eu_username', "Please make sure the username contains only alphanumerics, periods and dashes.");
+			return app.badField('#fe_eu_username', config.ui.errors.new_user_invalid_username);
 		}
 		if (!user.email.length) {
-			return app.badField('#fe_eu_email', "Please enter an e-mail address where the user can be reached.");
+			return app.badField('#fe_eu_email');
 		}
 		if (!user.email.match(/^\S+\@\S+$/)) {
-			return app.badField('#fe_eu_email', "The e-mail address you entered does not appear to be correct.");
+			return app.badField('#fe_eu_email', config.ui.errors.new_user_invalid_email);
 		}
 		if (!user.full_name.length) {
-			return app.badField('#fe_eu_fullname', "Please enter the user's first and last names.");
+			return app.badField('#fe_eu_fullname');
 		}
 		if (!user.password.length) {
-			return app.badField('#fe_eu_password', "Please enter a secure password to protect the account.");
+			return app.badField('#fe_eu_password');
 		}
 		
 		user.send_email = $('#fe_eu_send_email').is(':checked') ? 1 : 0;
 		
 		this.user = user;
 		
-		Dialog.showProgress( 1.0, "Creating user..." );
+		Dialog.showProgress( 1.0, 'create_user' );
 		app.api.post( 'user/admin_create', user, this.new_user_finish.bind(this) );
 	}
 	
@@ -271,7 +272,7 @@ Page.Users = class Users extends Page.PageUtils {
 		$('.button.save').removeClass('primary');
 		Nav.go( 'Users?sub=list' );
 		
-		app.showMessage('success', "The new user account was created successfully.");
+		app.showMessage('success', 'user_created');
 	}
 	
 	gosub_edit(args) {
@@ -288,18 +289,18 @@ Page.Users = class Users extends Page.PageUtils {
 		
 		this.user = resp.user;
 		
-		app.setWindowTitle( "Editing User \"" + (this.args.username) + "\"" );
+		app.setWindowTitle( substitute(config.ui.titles.edit_user, { username: this.args.username }) );
 		
 		app.setHeaderNav([
-			{ icon: 'account-supervisor', loc: '#Users?sub=list', title: 'Users' },
-			{ icon: this.user.icon || 'account', title: this.user.full_name || this.user.username }
+			'user_list',
+			{ icon: this.user.icon || 'account', title: encode_entities(this.user.full_name || this.user.username) }
 		]);
 		
 		html += '<div class="box">';
 		html += '<div class="box_title">';
-			html += '<div class="button icon right secondary" title="Revision History..." onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>';
-			html += 'Edit User Details';
-			html += '<div class="box_subtitle"><a href="#Users?sub=list">&laquo; Back to User List</a></div>';
+			html += `<div class="button icon right secondary" title="${encode_attrib_entities(config.ui.tooltips.revision_history)}" onClick="$P().go_edit_history()"><i class="mdi mdi-history"></i></div>`;
+			html += config.ui.titles.edit_user_details;
+			html += `<div class="box_subtitle"><a href="#Users?sub=list">${config.ui.links.back_to_user_list}</a></div>`;
 		html += '</div>';
 		html += '<div class="box_content">';
 		
@@ -307,24 +308,22 @@ Page.Users = class Users extends Page.PageUtils {
 		
 		// reset lockout
 		html += this.getFormRow({
-			label: 'Restore:',
+			id: 'd_eu_unlock',
 			content: this.getFormCheckbox({
 				id: 'fe_eu_unlock',
-				label: 'Reset Lockouts',
 				checked: false
-			}),
-			caption: 'Check this box to reset any lockouts on the account (too many incorrect password attempts).'
+			})
 		});
 		
 		html += '</div>'; // box_content
 		
 		// buttons at bottom
 		html += '<div class="box_buttons">';
-			html += '<div class="button cancel mobile_collapse" onClick="$P().cancel_user_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>Close</span></div>';
-			html += '<div class="button danger mobile_collapse" onClick="$P().show_delete_account_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>Delete...</span></div>';
-			html += '<div class="button danger mobile_collapse" onClick="$P().logout_all()"><i class="mdi mdi-power-standby">&nbsp;</i><span>Logout...</span></div>';
+			html += '<div class="button cancel mobile_collapse" onClick="$P().cancel_user_edit()"><i class="mdi mdi-close-circle-outline">&nbsp;</i><span>' + config.ui.buttons.close + '</span></div>';
+			html += '<div class="button danger mobile_collapse" onClick="$P().show_delete_account_dialog()"><i class="mdi mdi-trash-can-outline">&nbsp;</i><span>' + config.ui.buttons.delete + '</span></div>';
+			html += '<div class="button danger mobile_collapse" onClick="$P().logout_all()"><i class="mdi mdi-power-standby">&nbsp;</i><span>' + config.ui.buttons.logout_user + '</span></div>';
 			// html += '<div class="button secondary mobile_collapse" onClick="$P().go_edit_history()"><i class="mdi mdi-history">&nbsp;</i><span>History...</span></div>';
-			html += '<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_user()"><i class="mdi mdi-floppy">&nbsp;</i><span>Save Changes</span></div>';
+			html += '<div class="button save phone_collapse" id="btn_save" onClick="$P().do_save_user()"><i class="mdi mdi-floppy">&nbsp;</i><span>' + config.ui.buttons.save_changes + '</span></div>';
 		html += '</div>'; // box_buttons
 		
 		html += '</div>'; // box
@@ -359,7 +358,7 @@ Page.Users = class Users extends Page.PageUtils {
 		if ($('#fe_eu_unlock').is(':checked')) user.unlock = true;
 		
 		this.user = user;
-		Dialog.showProgress( 1.0, "Saving user account..." );
+		Dialog.showProgress( 1.0, 'save_user' );
 		
 		app.api.post( 'user/admin_update', this.user, this.save_user_finish.bind(this) );
 	}
@@ -373,7 +372,7 @@ Page.Users = class Users extends Page.PageUtils {
 		// Nav.go( 'Users?sub=list' );
 		this.div.find('#fe_eu_password').val('');
 		this.triggerSaveComplete();
-		app.showMessage('success', "The user was saved successfully.");
+		app.showMessage('success', 'user_saved');
 		
 		// if we edited ourself, update header
 		if (this.args.username == app.username) {
@@ -386,11 +385,11 @@ Page.Users = class Users extends Page.PageUtils {
 	show_delete_account_dialog() {
 		// show dialog confirming account delete action
 		var self = this;
-		var msg = "Are you sure you want to <b>permanently delete</b> the user account &ldquo;" + this.user.username + "&rdquo;?  There is no way to undo this action, and no way to recover the data.";
+		var msg = substitute(config.ui.messages.user_delete_confirm, { username: encode_entities(this.user.username) });
 		
-		Dialog.confirmDanger( 'Delete Account', msg, ['trash-can', 'Delete'], function(result) {
+		Dialog.confirmDanger( 'delete_user_account', msg, ['trash-can', config.ui.buttons.delete_confirm], function(result) {
 			if (result) {
-				Dialog.showProgress( 1.0, "Deleting Account..." );
+				Dialog.showProgress( 1.0, 'delete_user_account' );
 				app.api.post( 'user/admin_delete', {
 					username: self.user.username
 				}, self.delete_user_finish.bind(self) );
@@ -406,22 +405,23 @@ Page.Users = class Users extends Page.PageUtils {
 		
 		$('.button.save').removeClass('primary');
 		Nav.go('Users?sub=list', 'force');
-		app.showMessage('success', "The user account &ldquo;" + this.user.username + "&rdquo; was deleted successfully.");
+		app.showMessage('success', substitute(config.ui.messages.user_deleted, { username: encode_entities(this.user.username) }));
 	}
 	
 	logout_all() {
 		// logout all user sessions, after prompt
 		var self = this;
 		var user = this.user;
-		var msg = "Are you sure you want to <b>logout all sessions</b> for the user account &ldquo;" + user.username + "&rdquo;?";
+		var username = encode_entities(user.username);
+		var msg = substitute(config.ui.messages.user_logout_all_confirm, { username });
 		
-		Dialog.confirmDanger( 'Logout All Sessions', msg, ['power-standby', 'Logout All'], function(result) {
+		Dialog.confirmDanger( 'logout_user_sessions', msg, ['power-standby', config.ui.buttons.logout_all], function(result) {
 			if (!result) return;
-			Dialog.showProgress( 1.0, "Logging User Out..." );
+			Dialog.showProgress( 1.0, 'logout_user_sessions' );
 			
 			app.api.post( 'app/admin_logout_all', { username: user.username }, function(resp) {
 				Dialog.hideProgress();
-				app.showMessage('success', "User sessions for account &ldquo;" + user.username + "&rdquo; are being logged out in the background.");
+				app.showMessage('success', substitute(config.ui.messages.user_logout_all_started, { username }));
 			} ); // api.post
 		} ); // confirmDanger
 	}
@@ -433,7 +433,7 @@ Page.Users = class Users extends Page.PageUtils {
 		
 		// user id
 		html += this.getFormRow({
-			label: 'Username:',
+			id: 'd_eu_username',
 			content: this.getFormText({
 				id: 'fe_eu_username',
 				class: 'monospace',
@@ -442,40 +442,32 @@ Page.Users = class Users extends Page.PageUtils {
 				value: user.username,
 				'data-private': ''
 			}),
-			suffix: '<div class="checker"></div>',
-			caption: 'Enter the username which identifies this account.  Once entered, it cannot be changed.'
+			suffix: '<div class="checker"></div>'
 		});
 		
 		// status
 		html += this.getFormRow({
-			label: 'Account Status:',
+			id: 'd_eu_status',
 			content: this.getFormMenuSingle({
 				id: 'fe_eu_status',
-				title: 'Select Status',
-				options: [
-					{ "id": "1", title: "Active", icon: "check-circle" },
-					{ "id": "0", title: "Suspended", icon: "cancel" }
-				],
 				value: user.active ? '1' : '0'
-			}),
-			caption: '&ldquo;Suspended&rdquo; means that the account remains in the system, but the user cannot log in.'
+			})
 		});
 		
 		// full name
 		html += this.getFormRow({
-			label: 'Display Name:',
+			id: 'd_eu_fullname',
 			content: this.getFormText({
 				id: 'fe_eu_fullname',
 				spellcheck: 'false',
 				value: user.full_name,
 				'data-private': ''
-			}),
-			caption: 'The user\'s first and last names, or display name.  This will not be shared with anyone outside the server.'
+			})
 		});
 		
 		// email
 		html += this.getFormRow({
-			label: 'Email Address:',
+			id: 'd_eu_email',
 			content: this.getFormText({
 				id: 'fe_eu_email',
 				type: 'email',
@@ -483,13 +475,12 @@ Page.Users = class Users extends Page.PageUtils {
 				autocomplete: 'off',
 				value: user.email,
 				'data-private': ''
-			}),
-			caption: 'This can be used to recover the password if the user forgets.  It will not be shared with anyone outside the server.'
+			})
 		});
 		
 		// password
 		html += this.getFormRow({
-			label: user.modified ? 'Change Password:' : 'Password:',
+			id: user.modified ? 'd_eu_change_password' : 'd_eu_password',
 			content: this.getFormText({
 				// type: 'password',
 				id: 'fe_eu_password',
@@ -497,33 +488,27 @@ Page.Users = class Users extends Page.PageUtils {
 				spellcheck: 'false',
 				value: ''
 			}),
-			suffix: '<div class="form_suffix_icon mdi mdi-dice-5" title="Generate Random Password" onClick="$P().generate_password()"></div>',
-			caption: user.modified ? "Optionally enter a new password here to reset it.  Please make it secure." : "Enter a password for the account.  Please make it secure."
+			suffix: `<div class="form_suffix_icon mdi mdi-dice-5" title="${encode_attrib_entities(config.ui.tooltips.generate_random_password)}" onClick="$P().generate_password()"></div>`
 		});
 		
 		// roles
 		html += this.getFormRow({
-			label: 'Roles:',
+			id: 'd_eu_roles',
 			content: this.getFormMenuMulti({
 				id: 'fe_eu_roles',
-				title: 'Assign roles to user',
-				placeholder: '(None)',
 				options: app.roles,
 				values: user.roles || [],
 				default_icon: 'account-group-outline',
 				onChange: '$P().onRoleChange(this)',
 				'data-hold': 1
-			}),
-			caption: 'Assign one or more roles to the user.  These automatically import privileges, which are additive.'
+			})
 		});
 		
 		// privilege list
 		html += this.getFormRow({
-			label: 'Privileges:',
+			id: 'd_eu_privs',
 			content: this.getFormMenuMulti({
 				id: 'fe_eu_privs',
-				title: 'Select Privileges',
-				placeholder: 'Click to assign privileges...',
 				options: config.ui.privilege_list,
 				values: hash_keys_to_array( user.privileges ),
 				default_icon: 'card-bulleted-outline',
@@ -532,43 +517,36 @@ Page.Users = class Users extends Page.PageUtils {
 				'data-volatile': 1,
 				'data-admin_set': user.privileges.admin ? 1 : '',
 				'data-inherited': this.getInheritedPrivList(user.roles || []).join(','),
-				'data-itooltip': "Inherited from role"
-			}),
-			caption: 'Select which privileges the user account should have. Administrators have <b>all</b> privileges.'
+				'data-itooltip': config.ui.tooltips.inherited_from_role
+			})
 		});
 		
 		// category privileges
 		html += this.getFormRow({
-			label: 'Categories:',
+			id: 'd_eu_cats',
 			content: this.getFormMenuMulti({
 				id: 'fe_eu_cats',
-				title: 'Limit user to categories',
-				placeholder: '(All Categories)',
 				options: app.categories,
 				values: user.categories || [],
 				default_icon: 'folder-open-outline',
 				'data-hold': 1,
 				'data-inherited': this.getInheritedCatList(user.roles || []).join(','),
-				'data-itooltip': "Inherited from role"
-			}),
-			caption: 'Optionally limit the user\'s access to specific categories.  This only applies for non-administrators.'
+				'data-itooltip': config.ui.tooltips.inherited_from_role
+			})
 		});
 		
 		// group privileges
 		html += this.getFormRow({
-			label: 'Groups:',
+			id: 'd_eu_groups',
 			content: this.getFormMenuMulti({
 				id: 'fe_eu_groups',
-				title: 'Limit user to server groups',
-				placeholder: '(All Groups)',
 				options: app.groups,
 				values: user.groups || [],
 				default_icon: 'server-network',
 				'data-hold': 1,
 				'data-inherited': this.getInheritedGroupList(user.roles || []).join(','),
-				'data-itooltip': "Inherited from role"
-			}),
-			caption: 'Optionally limit the user\'s access to specific server groups.  This only applies for non-administrators.'
+				'data-itooltip': config.ui.tooltips.inherited_from_role
+			})
 		});
 		
 		return html;
