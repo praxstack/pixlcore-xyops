@@ -41,7 +41,132 @@ function createListener() {
 	return { conductor, ws };
 }
 
+function createUserAuthListener() {
+	// Hold the session callback so tests can deliver a hello before, during,
+	// or after browser authentication using the real receive and close handlers.
+	var { conductor, ws } = createListener();
+	var socket = Object.values(conductor.sockets)[0];
+	var messages = [], sessions = [], removed = [];
+	ws.readyState = WebSocket.OPEN;
+	ws.send = json => messages.push(JSON.parse(json));
+	socket.request.headers.cookie = 'session_id=' + 'a'.repeat(64);
+	Object.assign(conductor, {
+		master: true,
+		terminals: {},
+		usermgr: { config: { get: () => true } },
+		server: { __version: 'test' },
+		getExtensionChecksum() { return ''; },
+		getComputedUser() { return { privileges: {} }; },
+		validateServer() { return true; },
+		loadSession(args, callback) { sessions.push(callback); },
+		removeServer(server) { removed.push(server); }
+	});
+	
+	return {
+		conductor, ws, socket, messages, sessions, removed,
+		send(cmd) {
+			var data = (cmd == 'hello') ? { id: 'stest', hostname: 'test', groups: [] } : { csrf_token: 'private-token' };
+			ws.emit('message', JSON.stringify({ cmd, data }));
+		},
+		completeAuth() {
+			assert.equal(sessions.length, 1, 'one browser session lookup is pending');
+			sessions.shift()(null, { id: 'test', csrf_token: 'private-token' }, { username: 'test' });
+		}
+	};
+}
+
 exports.tests = [
+	function test_user_login_then_hello_cannot_become_server(test) {
+		var client = createUserAuthListener();
+		client.send('authenticate');
+		client.completeAuth();
+		assert.equal(client.socket.auth, true, 'browser login succeeds');
+		client.send('hello');
+		assert.equal(client.socket.server, undefined, 'authenticated user cannot establish server state');
+		assert.deepEqual(client.messages.map(message => message.cmd), ['login'], 'hello is ignored');
+		
+		// The rejected hello must not subscribe the user to satellite secrets
+		// or trigger server removal when the browser connection closes.
+		client.conductor.doServerBroadcastAll('update', { commands: [{ sec: { TEST: 'private' } }] });
+		assert.equal(client.messages.length, 1, 'user receives no satellite broadcast');
+		client.ws.emit('close');
+		assert.deepEqual(client.removed, [], 'user disconnect does not remove a server');
+		assert.deepEqual(client.conductor.errors, [], 'no handler errors were swallowed');
+		test.done();
+	},
+	
+	function test_hello_then_user_login_cannot_authenticate_server(test) {
+		var client = createUserAuthListener();
+		client.send('hello');
+		assert.equal(client.socket.server.pending, true, 'ordinary satellite hello remains accepted');
+		client.send('authenticate');
+		assert.equal(client.sessions.length, 0, 'pending satellite cannot start a browser session lookup');
+		assert.equal(client.socket.user, undefined, 'satellite is never marked as a browser');
+		assert.equal(client.socket.auth, false, 'browser login cannot authenticate a pending satellite');
+		assert.deepEqual(client.messages.map(message => message.cmd), ['hello'], 'no browser login is sent');
+		client.ws.emit('close');
+		assert.deepEqual(client.removed, [], 'unauthenticated satellite disconnect does not remove a server');
+		assert.deepEqual(client.conductor.errors, [], 'no handler errors were swallowed');
+		test.done();
+	},
+	
+	function test_hello_during_user_login_cannot_become_server(test) {
+		var client = createUserAuthListener();
+		client.send('authenticate');
+		assert.equal(client.socket.auth, false, 'session lookup has not authenticated the socket');
+		assert.equal(client.socket.user, true, 'browser role is reserved before the session lookup completes');
+		client.send('hello');
+		assert.equal(client.socket.server, undefined, 'hello cannot create server state during session lookup');
+		client.completeAuth();
+		assert.equal(client.socket.auth, true, 'pending browser login still succeeds');
+		assert.equal(client.socket.type, 'user');
+		assert.equal(client.socket.server, undefined, 'completed browser login has no server state');
+		assert.deepEqual(client.messages.map(message => message.cmd), ['login'], 'hello is ignored');
+		assert.deepEqual(client.conductor.errors, [], 'no handler errors were swallowed');
+		test.done();
+	},
+	
+	function test_authenticated_socket_cannot_replace_server_hello(test) {
+		// The auth guard also prevents an authenticated satellite from replacing
+		// its identity with another hello, even without the browser user flag.
+		var client = createUserAuthListener();
+		var server = { id: 'soriginal', hostname: 'original' };
+		client.socket.auth = true;
+		client.socket.type = 'server';
+		client.socket.server = server;
+		client.send('hello');
+		assert.equal(client.socket.server, server, 'authenticated satellite identity is preserved');
+		assert.deepEqual(client.messages, [], 'repeated hello is ignored');
+		assert.deepEqual(client.conductor.errors, [], 'no handler errors were swallowed');
+		test.done();
+	},
+	
+	function test_server_labels_escape_titles(test) {
+		// Render the actual browser method with the shared HTML encoders.  Both
+		// linked and plain labels must display markup as text, including cached servers.
+		var context = { Page: class {}, app: { formatHostname: value => value } };
+		vm.runInNewContext(fs.readFileSync(require.resolve('pixl-xyapp/js/tools.js'), 'utf8'), context);
+		vm.runInNewContext(fs.readFileSync(require.resolve('../../htdocs/js/pages/Base.class.js'), 'utf8'), context);
+		var page = new context.Page.Base();
+		var title = '<img src=x onerror="alert(1)"> & "Server"';
+		var server = { id: 'stest', title, hostname: 'test' };
+		context.app.serverCache = { stest: server };
+		context.app.servers = {};
+		context.find_object = (items, criteria) => Object.values(items || {}).find(item => item.id == criteria.id);
+		
+		for (var item of [server, 'stest']) {
+			for (var link of [false, true]) {
+				var html = page.getNiceServer(item, link);
+				assert.ok(html.includes('<span data-private>' + context.encode_entities(title) + '</span>'), 'title appears as escaped text');
+				assert.ok(html.includes('title="' + context.encode_attrib_entities(title) + '"'), 'tooltip is escaped exactly once');
+				assert.doesNotMatch(html, /<img\b/, 'title never creates an HTML element');
+				assert.equal(html.includes('<a href="#Servers?id=stest"'), link, 'server link behavior is preserved');
+			}
+		}
+		assert.ok(page.getNiceServer({ id: 'stest', hostname: 'ordinary-host' }).includes('<span data-private>ordinary-host</span>'), 'hostname fallback is preserved');
+		test.done();
+	},
+	
 	function test_browser_socket_requires_session_csrf_token(test) {
 		// Browser authentication requires the session's CSRF token when present.
 		// The configured email URL must not restrict the browser's origin.
@@ -166,7 +291,8 @@ exports.tests = [
 		}
 		assert.deepEqual(calls, [], 'no user computation or protected command handler runs');
 		assert.equal(socket.auth, false, 'compatibility login leaves the socket unauthenticated');
-		for (var field of ['type', 'user', 'username', 'session_id', 'admin', 'computed', 'loc']) {
+		assert.equal(socket.user, true, 'pending browser role remains reserved without granting access');
+		for (var field of ['type', 'username', 'session_id', 'admin', 'computed', 'loc']) {
 			assert.equal(socket[field], undefined, 'no authenticated socket field: ' + field);
 		}
 		assert.ok(!conductor.navChanged, 'unauthenticated navigation has no side effects');
@@ -243,6 +369,69 @@ exports.tests = [
 		assert.match(html, /&lt;img/, 'the malicious tag is shown as text');
 		assert.doesNotMatch(html, /<img/, 'the malicious tag is never emitted as HTML');
 		assert.doesNotMatch(html, /href="javascript:/, 'unsafe Markdown links are filtered');
+		test.done();
+	},
+	
+	function test_diagnostic_report_uses_safe_markdown_for_existing_entries(test) {
+		// Existing Activity rows may contain unauthenticated peer host names.
+		// Exercise the real report builder and dialog renderer, including critical
+		// details, so removing the safe-rendering flag exposes the regression.
+		var payload = 'h<img src=x onerror="alert(1)">';
+		var rows = [
+			{ id: 'old_warning', action: 'warning', epoch: 1, description: 'Conductor authentication failure: ' + payload },
+			{ id: 'normal_warning', action: 'warning', epoch: 1, description: 'Conductor authentication failure: host-b' },
+			{ id: 'old_critical', action: 'critical', epoch: 1, description: '<svg onload="alert(1)">',
+				details: '<script>alert(1)</script>\n[click](javascript:alert(1))\n\n**Readable details**\n\n```\ncount < 5\n```' }
+		];
+		var html;
+		var context = vm.createContext({
+			Page: class {}, config: { ui, tz: 'UTC' }, marked,
+			time_now: () => 1, num_keys: value => Object.keys(value).length, commify: String,
+			hash_keys_to_array: Object.keys, substitute: Tools.sub.bind(Tools),
+			ucfirst: value => value[0].toUpperCase() + value.slice(1),
+			escape_regexp: value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+			encode_entities: value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+			encode_attrib_entities: value => value.replace(/"/g, '&quot;'),
+			CodeMirror: { defineMode() {} }, $: { fn: {} },
+			Dialog: { showProgress() {}, hide() {} },
+			CodeEditor: { showSimpleDialog(title, content) { html = content; } },
+			app: {
+				users: [{ username: 'reviewer' }], user: { timezone: 'UTC' }, masters: {}, servers: {}, stats: {},
+				api: { get(name, opts, callback) {
+					assert.equal(name, 'app/search_activity');
+					assert.equal(opts.limit, 50);
+					assert.match(opts.query, /action:critical\|error\|warning date:>=/);
+					callback({ rows });
+				} }
+			}
+		});
+		
+		// Keep the real Base dialog method and Markdown helper. Only unrelated
+		// UI setup, date formatting and the Activity API transport need stubs.
+		for (var file of ['../../htdocs/js/utils.js', '../../htdocs/js/pages/Base.class.js']) {
+			vm.runInContext(fs.readFileSync(require.resolve(file), 'utf8'), context);
+		}
+		context.Page.PageUtils = context.Page.Base;
+		vm.runInContext(fs.readFileSync(require.resolve('../../htdocs/js/pages/admin/System.class.js'), 'utf8'), context);
+		var page = new context.Page.System();
+		Object.assign(page, {
+			data: { storage_engine: 'Test', db: { records: { jobs: 0 } } },
+			getNiceDateTimeText: () => 'date', getShortDateTimeText: () => 'date',
+			getDateArgsTZ: () => ({ year: 2026, month: 12 }), parseDateTZ: () => 1,
+			highlightCodeBlocks() {}, expandInlineImages() {}
+		});
+		page.do_diag_report();
+		
+		assert.doesNotMatch(html, /<img|<svg|<script|href="javascript:/i, 'stored HTML and unsafe links never become active markup');
+		assert.match(html, /&lt;img/, 'warning payload remains visible as text');
+		assert.match(html, /&lt;svg/, 'critical description remains visible as text');
+		assert.match(html, /&lt;script/, 'critical details remain visible as text');
+		assert.match(html, /host-b/, 'ordinary host names are preserved');
+		assert.match(html, /<table>/, 'the Activity summary remains a Markdown table');
+		assert.match(html, /<strong>Readable details<\/strong>/, 'normal Markdown remains formatted');
+		assert.match(html, /<pre><code>count &lt; 5/, 'code blocks preserve literal comparisons');
+		assert.ok(page._temp_code.includes(payload), 'clipboard Markdown retains the original warning text');
+		assert.ok(page._temp_code.includes(rows[2].details), 'clipboard Markdown retains the original critical details');
 		test.done();
 	},
 	

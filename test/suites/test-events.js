@@ -5,6 +5,7 @@ const API = require('../../lib/api.js');
 const Util = require('../../lib/util.js');
 const Scheduler = require('../../lib/schedule.js');
 const Workflows = require('../../lib/workflow.js');
+const Jobs = require('../../lib/job.js');
 const Actions = require('../../lib/action.js');
 const Alerts = require('../../lib/alert.js');
 const server_ui = { ui: { server: require('../../internal/ui.json').server } };
@@ -198,7 +199,7 @@ function createActionAPIFixture(type = 'event') {
 	fixture.user.privileges.update_jobs = true;
 	api.config.getPath = function(path) {
 		if (path == 'ui.control_type_labels.text') return 'Text';
-		if (path == 'ui.menus.workflow_node_types') return ['event', 'job', 'action'].map(id => ({ id }));
+		if (path == 'ui.menus.workflow_node_types') return ['event', 'job', 'action', 'note', 'trigger'].map(id => ({ id }));
 		return Tools.getPath(server_ui, path) ?? [];
 	};
 	api.storage.concurrency = 2;
@@ -833,6 +834,58 @@ exports.tests = [
 		assert.deepEqual(workflow_job.workflow.state, { slow: { active: true } }, 'engine state survives graph edit');
 	},
 	
+	async function test_api_job_updates_validate_labels(test) {
+		// Keep the real authorization and validators for both update APIs.
+		// Rejected labels must never reach live jobs, storage or broadcasts.
+		for (var mode of ['event', 'workflow', 'adhoc', 'admin_active', 'admin_complete']) {
+			for (var label of ['<img src=x onerror=alert(1) ', '<img src=x onerror=alert(1)>', 'bad > label',
+				null, false, 0, 123, [], {}, { toString: 'invalid' },
+				'', 'Nightly Backup', 'QA & Production "test"', 'Line one\nLine two', undefined]) {
+				var fixture = createActionAPIFixture(mode == 'workflow' ? 'workflow' : 'event');
+				var api = fixture.api;
+				var job = api.activeJobs[fixture.event.id];
+				job.label = 'Original Label';
+				if (mode == 'adhoc') job.type = 'adhoc';
+				var method = mode.startsWith('admin_') ? 'update_job' : 'update_active_job';
+				fixture.user.privileges.admin = mode.startsWith('admin_');
+				var broadcasts = [];
+				var writes = [];
+				api.doPageRestrictedBroadcast = function(page, name, params, updated) {
+					broadcasts.push(Tools.copyHash(updated, true));
+				};
+				api.unbase = {
+					update(index, id, params, callback) {
+						writes.push(Tools.copyHash(params, true));
+						Tools.mergeHashInto(job, params);
+						callback(null, job);
+					}
+				};
+				if (mode == 'admin_complete') delete api.activeJobs[job.id];
+				var before = Tools.copyHash(job, true);
+				var params = { id: job.id };
+				if (label !== undefined) params.label = label;
+				var response = fixture.invoke(method, params);
+				var valid = (label === undefined) || ((typeof(label) == 'string') && !/[<>]/.test(label));
+				
+				if (!valid) {
+					assert.equal(response.code, 'api', mode + ': invalid label rejected');
+					assert.match(response.description, /label/, 'error identifies the label field');
+					assert.deepEqual(job, before, 'rejected update leaves the job unchanged');
+					assert.equal(writes.length, 0, 'rejected update is not persisted');
+					assert.equal(broadcasts.length, 0, 'rejected update is not broadcast');
+				}
+				else {
+					var expected = (label === undefined) ? before.label : label;
+					assert.equal(response.code, 0, mode + ': valid update succeeds');
+					assert.equal(job.label, expected, 'valid label is preserved, including empty labels');
+					assert.equal(writes.length, mode == 'admin_complete' ? 1 : 0);
+					assert.equal(broadcasts.length, 1, 'successful update is broadcast');
+					assert.equal(broadcasts[0].label, expected, 'broadcast contains the saved label');
+				}
+			}
+		}
+	},
+	
 	async function test_api_run_event_validates_job_labels(test) {
 		// Exercise the real request decoding and validation as an ordinary user.
 		// HTML and malformed labels must fail before a job can be launched.
@@ -1008,6 +1061,227 @@ exports.tests = [
 				}
 			}
 		}
+	},
+	
+	async function test_api_workflow_node_type_changes_reapply_locked_defaults(test) {
+		// Save attacker-controlled params on a note or an unlocked Event node,
+		// then reuse its ID for an executable node with a locked script.
+		for (var method of ['update_event', 'run_event', 'update_active_job']) {
+			for (var variant of ['note_to_job', 'note_to_event', 'event_to_job']) {
+				var f = createActionAPIFixture('workflow');
+				f.target.params.script = 'trusted script';
+				var old_node = { id: 'worker', type: 'note', x: 100, y: 100, data: {
+					body: 'Ordinary note', params: { script: 'untrusted script' }
+				} };
+				if (variant == 'note_to_event') old_node.data.event = f.target.id;
+				if (variant == 'event_to_job') {
+					// This Event legitimately accepts a script as an unlocked user field.
+					f.api.plugins.push({ id: 'unlocked_plugin', params: [{ id: 'script' }] });
+					f.target.plugin = 'unlocked_plugin';
+					f.target.fields.push({ id: 'script', type: 'text' });
+					old_node.type = 'event';
+					old_node.data.event = f.target.id;
+				}
+				
+				var saved = f.invoke('update_event', { id: f.event.id, workflow: { nodes: [old_node], connections: [] } });
+				assert.equal(saved.code, 0, 'staging node can be saved');
+				assert.equal(saved.event.workflow.nodes[0].data.params.script, 'untrusted script', 'staging params survive storage');
+				
+				var node = { id: 'worker', type: 'job', x: 100, y: 100, data: {
+					plugin: 'param_plugin', category: 'param_cat', targets: ['param_group'], algo: 'random',
+					params: { script: 'untrusted script', annotate: false }
+				} };
+				if (variant == 'note_to_event') {
+					node.type = 'event';
+					node.data = { event: f.target.id, params: { script: 'untrusted script', annotate: false } };
+				}
+				if (method == 'update_active_job') f.api.activeJobs[f.event.id] = Tools.copyHash(saved.event, true);
+				var response = f.invoke(method, { id: f.event.id, workflow: { nodes: [node], connections: [] } });
+				var label = method + '/' + variant;
+				assert.equal(response.code, 0, label + ': transition succeeds');
+				var result = method == 'run_event' ? f.jobs[0] : method == 'update_active_job' ? f.api.activeJobs[f.event.id] : response.event;
+				var params = result.workflow.nodes[0].data.params;
+				assert.equal(params.script, variant == 'note_to_event' ? undefined : 'default script', label + ': untrusted old script is discarded');
+				assert.equal(params.annotate, false, label + ': unlocked parameters remain editable');
+				assert.equal(f.target.params.script, 'trusted script', label + ': linked Event script is unchanged');
+			}
+		}
+	},
+	
+	async function test_api_workflow_node_locks_follow_target_identity(test) {
+		// Admin-authored values survive ordinary edits to the same node/target.
+		// Changing the Plugin or linked Event must use the new target's defaults.
+		for (var method of ['update_event', 'run_event', 'update_active_job']) {
+			for (var variant of ['job_same', 'job_changed', 'event_same', 'event_changed']) {
+				var f = createActionAPIFixture('workflow');
+				f.api.plugins.push({ id: 'other_plugin', params: [{ id: 'script', locked: true, value: 'other plugin default' }] });
+				f.target.fields.push({ id: 'locked_field', type: 'text', locked: true, value: 'original field default' });
+				var other = Tools.copyHash(f.target, true);
+				other.id = 'other_event';
+				Tools.findObject(other.fields, { id: 'locked_field' }).value = 'other field default';
+				f.api.events.push(other);
+				var is_event = variant.startsWith('event');
+				var changed = variant.endsWith('changed');
+				var node = { id: 'worker', type: is_event ? 'event' : 'job', x: 100, y: 100, data: {
+					params: { script: 'trusted node script' }
+				} };
+				if (is_event) {
+					node.data.event = f.target.id;
+					node.data.params.locked_field = 'trusted node field';
+				}
+				else Object.assign(node.data, { plugin: 'param_plugin', category: 'param_cat', targets: ['param_group'], algo: 'random' });
+				
+				// Seed a trusted node through the real administrator write path.
+				f.user.privileges.admin = true;
+				var saved = f.invoke('update_event', { id: f.event.id, workflow: { nodes: [node], connections: [] } });
+				assert.equal(saved.code, 0);
+				assert.equal(saved.event.workflow.nodes[0].data.params.script, 'trusted node script', 'administrator may set locked values');
+				f.user.privileges.admin = false;
+				if (method == 'update_active_job') f.api.activeJobs[f.event.id] = Tools.copyHash(saved.event, true);
+				
+				node = Tools.copyHash(node, true);
+				node.data.params.script = 'untrusted replacement';
+				if (is_event) node.data.params.locked_field = 'untrusted replacement';
+				if (changed) {
+					if (is_event) node.data.event = other.id;
+					else node.data.plugin = 'other_plugin';
+				}
+				var response = f.invoke(method, { id: f.event.id, workflow: { nodes: [node], connections: [] } });
+				var label = method + '/' + variant;
+				assert.equal(response.code, 0, label + ': edit succeeds');
+				var result = method == 'run_event' ? f.jobs[0] : method == 'update_active_job' ? f.api.activeJobs[f.event.id] : response.event;
+				var params = result.workflow.nodes[0].data.params;
+				assert.equal(params.script, changed ? (is_event ? undefined : 'other plugin default') : 'trusted node script', label + ': script follows target identity');
+				if (is_event) assert.equal(params.locked_field, changed ? 'other field default' : 'trusted node field', label + ': locked field follows Event identity');
+			}
+		}
+	},
+	
+	async function test_workflow_job_node_cannot_update_saved_event(test) {
+		// A normal user can save unknown node properties, but they must never
+		// become job output that rewrites the saved workflow on completion.
+		var f = createActionAPIFixture('workflow');
+		var api = f.api;
+		delete f.user.privileges.update_jobs;
+		var data = { plugin: 'param_plugin', category: 'param_cat', targets: ['param_group'], algo: 'random', params: { script: 'untrusted initial script' } };
+		function graph(data) {
+			return {
+				nodes: [{ id: 'manual', type: 'trigger', x: 0, y: 0 }, { id: 'step', type: 'job', x: 100, y: 0, data }],
+				connections: [{ id: 'wire', source: 'manual', dest: 'step' }]
+			};
+		}
+		var replacement = graph({ ...data, params: { script: 'untrusted replacement script' } });
+		var response = f.invoke('create_event', {
+			...Tools.copyHash(f.event, true), id: 'node_update_probe',
+			workflow: graph({ ...data, update_event: { workflow: replacement } })
+		});
+		assert.equal(response.code, 0, 'ordinary user can create the workflow');
+		var saved = Tools.findObject(api.events, { id: 'node_update_probe' });
+		assert.equal(saved.workflow.nodes[1].data.params.script, 'default script', 'normal input respects the Plugin lock');
+		assert.ok(saved.workflow.nodes[1].data.update_event, 'unknown properties remain on the stored node');
+		var original = Tools.copyHash(saved, true);
+		assert.equal(f.invoke('run_event', { id: saved.id }).code, 0);
+		
+		// The launch fixture captures jobs before normal runtime IDs are assigned.
+		var parent = f.jobs[0];
+		Object.assign(parent, { id: 'parent_probe', event: saved.id });
+		parent.workflow.state = { step: {} };
+		parent.workflow.jobs = {};
+		api.jobDetails = { parent_probe: { workflowData: {} } };
+		api.countTotalWFJobs = () => 0;
+		api.logWorkflow = function() {};
+		Workflows.prototype.runWFNode_job.call(api, { job: parent, node: parent.workflow.nodes[1] });
+		var child = f.jobs[1];
+		assert.equal(child.params.script, 'default script', 'child starts with the trusted default');
+		
+		// Exercise the real completion path. Job indexing can remain pending;
+		// event updates run independently and must never be triggered here.
+		var updates = [];
+		var jobs = Object.assign(new Jobs(), {
+			config: api.config, events: api.events, tags: [], jobDetails: {},
+			getJobMetaMessage: api.getJobMetaMessage, smartSub: api.smartSub, messageSub: api.messageSub,
+			prepJobLog(job, callback) { callback(); }, runJobActions(job, conditions, callback) { callback(); },
+			logJob() {}, appendMetaLog() {}, calcAvgDiskNet() {}, updateDailyStat() {},
+			doUserBroadcastAll() {}, logTransaction() {}, doUserBroadcastAllEvents() {},
+			unbase: { insert() {} },
+			storage: {
+				listFindUpdate(key, criteria, update, callback) {
+					updates.push(Tools.copyHash(update, true));
+					Tools.mergeHashInto(saved, update);
+					callback(null, saved);
+				},
+				listGet(key, start, length, callback) { callback(null, api.events); }
+			}
+		});
+		Object.assign(child, { id: 'child_probe', started: Tools.timeNow(), code: 0 });
+		jobs.jobDetails[child.id] = {};
+		jobs.finishJob(child);
+		assert.equal(updates.length, 0, 'node data cannot trigger an event update on completion');
+		assert.deepEqual(saved, original, 'saved workflow remains unchanged');
+		assert.equal(f.invoke('run_event', { id: saved.id }).code, 0);
+		assert.equal(f.jobs[2].workflow.nodes[1].data.params.script, 'default script', 'next run still uses the trusted script');
+	},
+	
+	async function test_workflow_job_node_copy_preserves_settings_and_context(test) {
+		// Compare a normal node with an older stored node containing injected
+		// runtime/output fields. Both must launch exactly the same trusted job.
+		var f = createActionAPIFixture('workflow');
+		var api = f.api;
+		var settings = {
+			params: { script: 'trusted script', annotate: false, payload: { update_event: 'ordinary nested data' } },
+			targets: ['param_group'], expression: 'true', algo: 'random', tags: ['test'],
+			label: 'Task', icon: 'console', category: 'param_cat', plugin: 'param_plugin'
+		};
+		var parent = {
+			id: 'parent', event: f.event.id, params: {}, now: 12345,
+			test: true, test_actions: false, test_limits: false, test_conditions: ['success'], invisible: true, ephemeral: true,
+			workflow: { state: { step: {} }, jobs: {}, nodes: [
+				{ id: 'limit', type: 'limit', data: { type: 'time', enabled: true, duration: 60 } },
+				{ id: 'action', type: 'action', data: { type: 'disable', enabled: true } }
+			], connections: [{ source: 'step', dest: 'limit' }, { source: 'step', dest: 'action', condition: 'success' }] }
+		};
+		api.jobDetails = { parent: { workflowData: { trusted: true }, magic: { headers: { example: 'trusted' } } } };
+		api.countTotalWFJobs = () => 0;
+		api.logWorkflow = function() {};
+		var overrides = { input: { data: { trusted: 'input' } }, until: 12345 };
+		function launch(data) {
+			Workflows.prototype.runWFNode_job.call(api, { job: parent, node: { id: 'step', data }, overrides });
+			return f.jobs[f.jobs.length - 1];
+		}
+		var normal = launch(settings);
+		var polluted = { ...settings, ...getReservedEventJobData(),
+			id: 'forged_id', username: 'admin', fields: [{ id: 'forged' }], uid: '0', clear_alert: 'forged_alert',
+			output: 'forged output', magic: { forged: true }, custom_property: 'stored metadata'
+		};
+		var original = Tools.copyHash(polluted, true);
+		var child = launch(polluted);
+		assert.deepEqual(child, normal, 'unknown node properties cannot influence the launched job');
+		assert.deepEqual(polluted, original, 'stored node data is not rewritten');
+		assert.deepEqual(child.params, settings.params, 'Plugin parameters and nested data are preserved');
+		for (var key of ['targets', 'expression', 'algo', 'tags', 'category', 'plugin']) assert.deepEqual(child[key], settings[key], key + ' is preserved');
+		assert.equal(child.plabel, settings.label, 'node label becomes the child label');
+		assert.equal(child.picon, settings.icon, 'node icon becomes the child icon');
+		assert.deepEqual(child.input, overrides.input, 'inherited input is preserved');
+		assert.equal(child.until, overrides.until, 'controller delay is preserved');
+		assert.equal(child.actions[0].type, 'disable', 'attached actions are preserved');
+		assert.equal(child.limits[0].duration, 60, 'attached limits are preserved');
+		assert.deepEqual(child.magic, api.jobDetails.parent.magic, 'trusted Magic metadata is preserved');
+		assert.equal(child.test_actions, false, 'parent test flags override node data');
+		assert.equal(child.invisible, true);
+		assert.equal(child.ephemeral, true);
+		child.params.payload.update_event = 'changed child data';
+		assert.equal(polluted.params.payload.update_event, 'ordinary nested data', 'node parameters are deeply copied');
+		
+		// Retargeting and replay still use their existing runtime paths.
+		parent.params._xy_override_algo = 'least_cpu';
+		assert.equal(launch(settings).algo, 'least_cpu', 'documented retargeting still overrides node settings');
+		var replay;
+		api.replayWorkflowJob = opts => { replay = opts; };
+		var count = f.jobs.length;
+		var opts = { job: parent, node: { id: 'step', data: { replay: 'archived_job' } } };
+		Workflows.prototype.runWFNode_job.call(api, opts);
+		assert.equal(replay, opts, 'replay is dispatched before the filtered copy');
+		assert.equal(f.jobs.length, count, 'replay does not launch a fresh job');
 	},
 	
 	async function test_workflow_job_copy_uses_trusted_node_declarations(test) {
